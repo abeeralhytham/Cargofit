@@ -1,0 +1,24 @@
+import { Stack } from 'expo-router'
+
+import { en } from '@/lib/i18n/en'
+import { colors } from '@/theme/colors'
+
+export const unstable_settings = {
+  anchor: '(tabs)',
+}
+
+export default function CustomerLayout() {
+  return (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.surface },
+        headerTintColor: colors.accent,
+        headerTitleStyle: { color: colors.text },
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    >
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="requests/[id]" options={{ title: en.customer.requestDetailsTitle }} />
+    </Stack>
+  )
+}

@@ -1,0 +1,18 @@
+export const colors = {
+  background: '#F4F6F8',
+  surface: '#FFFFFF',
+  text: '#1A1D21',
+  textMuted: '#5C6770',
+  border: '#D5DDE3',
+  accent: '#0F4C81',
+  accentText: '#FFFFFF',
+  danger: '#B42318',
+  warning: '#B54708',
+  success: '#067647',
+  info: '#175CD3',
+  teal: '#0F766E',
+  purple: '#6941C6',
+  neutral: '#667085',
+  banner: '#FEF4E6',
+  bannerText: '#93370D',
+}
