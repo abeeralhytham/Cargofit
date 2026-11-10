@@ -28,7 +28,7 @@ import { text } from '@/theme/typography'
 
 export default function NewRequestScreen() {
   return (
-    <Screen>
+    <Screen bottomInset={108}>
       <Text style={text.title}>{en.customer.newRequestTitle}</Text>
       <EmptyState title={en.common.comingSoon} message={en.customer.newRequestHint} />
     </Screen>

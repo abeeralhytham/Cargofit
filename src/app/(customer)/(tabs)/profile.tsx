@@ -13,7 +13,7 @@ export default function CustomerProfileScreen() {
   const { profile, session, signOut } = useAuth()
 
   return (
-    <Screen>
+    <Screen bottomInset={108}>
       <Text style={text.title}>{en.profile.title}</Text>
       <Card>
         <Text style={text.heading}>{profile?.full_name}</Text>

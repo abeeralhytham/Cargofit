@@ -22,29 +22,14 @@
  * Pull-to-refresh on the list.
  */
 
-import { router } from 'expo-router'
-import { Text } from 'react-native'
-
-import { Button } from '@/components/ui/Button'
-import { EmptyState } from '@/components/ui/EmptyState'
+import { CustomerHome } from '@/components/customer/CustomerHome'
 import { Screen } from '@/components/ui/Screen'
-import { en } from '@/lib/i18n/en'
-import { text } from '@/theme/typography'
+import { colors } from '@/theme/colors'
 
 export default function MyRequestsScreen() {
   return (
-    <Screen>
-      <Text style={text.title}>{en.customer.requestsTitle}</Text>
-      <EmptyState title={en.common.comingSoon} message={en.customer.requestsHint} />
-      <Button
-        label={en.common.openSample}
-        onPress={() =>
-          router.push({
-            pathname: '/(customer)/requests/[id]',
-            params: { id: 'sample' },
-          })
-        }
-      />
+    <Screen backgroundColor={colors.ice} bottomInset={108}>
+      <CustomerHome />
     </Screen>
   )
 }

@@ -1,0 +1,462 @@
+import { router } from 'expo-router'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+
+import { StatusBadge } from '@/components/shared/StatusBadge'
+import { en } from '@/lib/i18n/en'
+import { formatDate, formatWeight } from '@/lib/format'
+import { statusMeta } from '@/lib/constants'
+import { useAuth } from '@/providers/auth-provider'
+import { colors } from '@/theme/colors'
+import { spacing } from '@/theme/spacing'
+
+/**
+ * Sample rows for the customer home layout.
+ * Real reads belong in src/lib/queries/requests.ts. Do not call Supabase here.
+ */
+const SAMPLE_REQUESTS = [
+  {
+    id: 'CF-104821',
+    cargo: 'Office furniture',
+    fromCity: 'Diriyah, Riyadh',
+    toCity: 'Al Hamra, Jeddah',
+    createdAt: '2026-10-18',
+    estimatedAt: '2026-10-19',
+    status: 'offered',
+    offerCount: 3,
+    packageCount: 2,
+    weightKg: 180,
+  },
+  {
+    id: 'CF-104655',
+    cargo: 'Retail cartons',
+    fromCity: 'Riyadh',
+    toCity: 'Dammam',
+    createdAt: '2026-10-12',
+    estimatedAt: '2026-10-13',
+    status: 'in_transit',
+    offerCount: 1,
+    packageCount: 4,
+    weightKg: 96,
+  },
+  {
+    id: 'CF-104102',
+    cargo: 'Home appliances',
+    fromCity: 'Riyadh',
+    toCity: 'Madinah',
+    createdAt: '2026-10-02',
+    estimatedAt: '2026-10-04',
+    status: 'delivered',
+    offerCount: 2,
+    packageCount: 1,
+    weightKg: 40,
+  },
+] as const
+
+type SampleRequest = (typeof SAMPLE_REQUESTS)[number]
+
+function firstName(fullName: string | undefined) {
+  const name = fullName?.trim().split(/\s+/)[0]
+  return name || en.preview.userName
+}
+
+function packageLabel(count: number) {
+  const unit = count === 1 ? en.customer.packageOne : en.customer.packageMany
+  return `${count} ${unit}`
+}
+
+function routeLabel(request: SampleRequest) {
+  if (request.offerCount > 0) {
+    return `${request.offerCount} ${en.customer.offers}`
+  }
+  return statusMeta('request', request.status).label
+}
+
+function openRequest(id: string) {
+  router.push({
+    pathname: '/(customer)/requests/[id]',
+    params: { id },
+  })
+}
+
+export function CustomerHome() {
+  const { profile } = useAuth()
+  const current = SAMPLE_REQUESTS[0]
+  const initial = firstName(profile?.full_name).slice(0, 1).toUpperCase()
+
+  return (
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.header}>
+        <View style={styles.headerCopy}>
+          <Text style={styles.hello}>
+            {en.customer.homeHello}, {firstName(profile?.full_name)}
+          </Text>
+          <Text style={styles.areaLabel}>{en.customer.homeAreaLabel}</Text>
+          <Text style={styles.area}>{en.customer.homeArea}</Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={en.tabs.profile}
+          onPress={() => router.push('/(customer)/(tabs)/profile')}
+          style={styles.avatar}
+        >
+          <Text style={styles.avatarLabel}>{initial}</Text>
+        </Pressable>
+      </View>
+
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/(customer)/(tabs)/new-request')}
+          style={[styles.action, styles.actionPrimary]}
+        >
+          <View style={styles.actionIconPrimary}>
+            <Text style={styles.actionIconPrimaryLabel}>+</Text>
+          </View>
+          <Text style={styles.actionTitleLight}>{en.customer.newRequestCard}</Text>
+          <Text style={styles.actionHintLight}>{en.customer.newRequestCardHint}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => openRequest(current.id)}
+          style={[styles.action, styles.actionSecondary]}
+        >
+          <View style={styles.actionIconSecondary}>
+            <Text style={styles.actionIconSecondaryLabel}>SAR</Text>
+          </View>
+          <Text style={styles.actionTitle}>{en.customer.offersCard}</Text>
+          <Text style={styles.actionHint}>{en.customer.offersCardHint}</Text>
+        </Pressable>
+      </View>
+
+      <Text style={styles.section}>{en.customer.currentShipment}</Text>
+      <Pressable accessibilityRole="button" onPress={() => openRequest(current.id)} style={styles.hero}>
+        <View style={styles.heroTop}>
+          <View style={styles.parcel}>
+            <View style={styles.parcelLid} />
+            <View style={styles.parcelBody} />
+          </View>
+          <View style={styles.heroCopy}>
+            <Text style={styles.requestId}>ID: {current.id}</Text>
+            <Text style={styles.cargo}>{current.cargo}</Text>
+          </View>
+          <StatusBadge kind="request" value={current.status} />
+        </View>
+        <RouteTrack request={current} />
+        <Text style={styles.meta}>
+          {packageLabel(current.packageCount)} · {formatWeight(current.weightKg)}
+        </Text>
+      </Pressable>
+
+      <Text style={styles.section}>{en.customer.requestsTitle}</Text>
+      {SAMPLE_REQUESTS.map((request) => (
+        <Pressable
+          key={request.id}
+          accessibilityRole="button"
+          onPress={() => openRequest(request.id)}
+          style={styles.row}
+        >
+          <View style={styles.rowMark}>
+            <Text style={styles.rowMarkLabel}>{request.toCity.slice(0, 1)}</Text>
+          </View>
+          <View style={styles.rowCopy}>
+            <Text style={styles.requestId}>ID: {request.id}</Text>
+            <Text style={styles.rowRoute} numberOfLines={1}>
+              {request.fromCity} → {request.toCity}
+            </Text>
+            <Text style={styles.meta}>{request.cargo}</Text>
+          </View>
+          <StatusBadge kind="request" value={request.status} />
+        </Pressable>
+      ))}
+    </ScrollView>
+  )
+}
+
+function RouteTrack({ request }: { request: SampleRequest }) {
+  return (
+    <View style={styles.track}>
+      <View style={styles.trackLine}>
+        <View style={styles.dot} />
+        <View style={styles.line} />
+        <View style={styles.pill}>
+          <Text style={styles.pillLabel}>{routeLabel(request)}</Text>
+        </View>
+        <View style={styles.line} />
+        <View style={[styles.dot, styles.dotEnd]} />
+      </View>
+      <View style={styles.ends}>
+        <View style={styles.end}>
+          <Text style={styles.endCaption}>{en.customer.created}</Text>
+          <Text style={styles.endDate}>{formatDate(request.createdAt)}</Text>
+          <Text style={styles.endCity}>{request.fromCity}</Text>
+        </View>
+        <View style={[styles.end, styles.endAlign]}>
+          <Text style={styles.endCaption}>{en.customer.estimated}</Text>
+          <Text style={styles.endDate}>{formatDate(request.estimatedAt)}</Text>
+          <Text style={styles.endCity}>{request.toCity}</Text>
+        </View>
+      </View>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  scroll: {
+    flex: 1,
+  },
+  content: {
+    gap: spacing.md,
+    paddingBottom: spacing.xl,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  headerCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  hello: {
+    color: colors.petrol,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  areaLabel: {
+    marginTop: spacing.xs,
+    color: '#5E7A80',
+    fontSize: 13,
+  },
+  area: {
+    color: colors.petrol,
+    fontSize: 28,
+    fontWeight: '700',
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.lime,
+  },
+  avatarLabel: {
+    color: colors.petrol,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: spacing.sm + spacing.xs,
+  },
+  action: {
+    flex: 1,
+    minHeight: 136,
+    borderRadius: 26,
+    padding: spacing.md,
+    justifyContent: 'flex-end',
+    gap: spacing.xs,
+  },
+  actionPrimary: {
+    backgroundColor: colors.petrol,
+  },
+  actionSecondary: {
+    backgroundColor: colors.surface,
+  },
+  actionIconPrimary: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.lime,
+    marginBottom: spacing.sm,
+  },
+  actionIconPrimaryLabel: {
+    color: colors.petrol,
+    fontSize: 22,
+    fontWeight: '600',
+    lineHeight: 24,
+  },
+  actionIconSecondary: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.ice,
+    marginBottom: spacing.sm,
+  },
+  actionIconSecondaryLabel: {
+    color: colors.petrol,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  actionTitle: {
+    color: colors.petrol,
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  actionTitleLight: {
+    color: colors.ice,
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  actionHint: {
+    color: '#5E7A80',
+    fontSize: 13,
+  },
+  actionHintLight: {
+    color: colors.lime,
+    fontSize: 13,
+  },
+  section: {
+    color: colors.petrol,
+    fontSize: 18,
+    fontWeight: '700',
+    marginTop: spacing.xs,
+  },
+  hero: {
+    backgroundColor: colors.surface,
+    borderRadius: 26,
+    padding: spacing.md,
+    gap: spacing.md,
+  },
+  heroTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  heroCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  parcel: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: colors.ice,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  parcelLid: {
+    width: 18,
+    height: 6,
+    borderTopStartRadius: 3,
+    borderTopEndRadius: 3,
+    backgroundColor: colors.petrol,
+  },
+  parcelBody: {
+    width: 22,
+    height: 14,
+    borderBottomStartRadius: 3,
+    borderBottomEndRadius: 3,
+    backgroundColor: colors.lime,
+  },
+  requestId: {
+    color: colors.petrol,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  cargo: {
+    color: '#5E7A80',
+    fontSize: 13,
+  },
+  track: {
+    gap: spacing.sm,
+  },
+  trackLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  dot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.petrol,
+  },
+  dotEnd: {
+    backgroundColor: colors.lime,
+    borderWidth: 2,
+    borderColor: colors.petrol,
+  },
+  line: {
+    flex: 1,
+    height: 2,
+    backgroundColor: '#D5E4E7',
+  },
+  pill: {
+    borderRadius: 999,
+    backgroundColor: colors.lime,
+    paddingVertical: spacing.xs,
+    paddingStart: spacing.sm,
+    paddingEnd: spacing.sm,
+  },
+  pillLabel: {
+    color: colors.petrol,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  ends: {
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  end: {
+    flex: 1,
+    gap: 2,
+  },
+  endAlign: {
+    alignItems: 'flex-end',
+  },
+  endCaption: {
+    color: '#5E7A80',
+    fontSize: 12,
+  },
+  endDate: {
+    color: colors.petrol,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  endCity: {
+    color: colors.petrol,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  meta: {
+    color: '#5E7A80',
+    fontSize: 13,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: 22,
+    padding: spacing.md,
+  },
+  rowMark: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.ice,
+  },
+  rowMarkLabel: {
+    color: colors.petrol,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  rowCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  rowRoute: {
+    color: colors.petrol,
+    fontSize: 13,
+  },
+})

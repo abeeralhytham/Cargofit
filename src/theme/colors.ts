@@ -1,4 +1,7 @@
 export const colors = {
+  petrol: '#102D35',
+  ice: '#E8F7F9',
+  lime: '#DFFA57',
   background: '#F4F6F8',
   surface: '#FFFFFF',
   text: '#1A1D21',

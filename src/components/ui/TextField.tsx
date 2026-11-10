@@ -12,6 +12,7 @@ type Props = {
   keyboardType?: 'default' | 'email-address' | 'phone-pad'
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters'
   editable?: boolean
+  appearance?: 'default' | 'brand'
 }
 
 export function TextField({
@@ -22,10 +23,12 @@ export function TextField({
   keyboardType = 'default',
   autoCapitalize = 'sentences',
   editable = true,
+  appearance = 'default',
 }: Props) {
+  const brand = appearance === 'brand'
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, brand ? styles.brandLabel : null]}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
         value={value}
@@ -36,7 +39,7 @@ export function TextField({
         autoCorrect={false}
         editable={editable}
         placeholderTextColor={colors.textMuted}
-        style={[styles.input, editable ? null : styles.locked]}
+        style={[styles.input, brand ? styles.brandInput : null, editable ? null : styles.locked]}
       />
     </View>
   )
@@ -64,5 +67,14 @@ const styles = StyleSheet.create({
   },
   locked: {
     opacity: 0.6,
+  },
+  brandLabel: {
+    color: colors.petrol,
+  },
+  brandInput: {
+    borderColor: 'transparent',
+    backgroundColor: colors.ice,
+    borderRadius: 16,
+    color: colors.petrol,
   },
 })

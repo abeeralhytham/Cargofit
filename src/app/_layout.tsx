@@ -2,6 +2,7 @@ import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
+import { WebPhoneFrame } from '@/components/shared/WebPhoneFrame'
 import { AuthProvider, useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 
@@ -13,8 +14,10 @@ export const unstable_settings = {
 export default function RootLayout() {
   return (
     <AuthProvider>
-      <StatusBar style="dark" />
-      <RootNavigator />
+      <WebPhoneFrame>
+        <StatusBar style="dark" />
+        <RootNavigator />
+      </WebPhoneFrame>
     </AuthProvider>
   )
 }
