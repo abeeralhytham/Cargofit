@@ -1,4 +1,4 @@
-import type { ShipmentPackage } from '@/lib/queries/packages'
+import { validateNewPackage, type NewPackageInput, type ShipmentPackage } from '@/lib/queries/packages'
 import {
   cancellationWindow,
   validateRequestEdits,
@@ -172,6 +172,57 @@ export function reopenPreviewRequest(id: string): CustomerRequestDetail {
   }
   row.status = 'open'
   row.offersCount = 0
+  return copyDetail(row)
+}
+
+function nextPreviewId(): string {
+  const highest = previewRequests.reduce((max, request) => {
+    const match = /^CF-(\d+)$/.exec(request.id)
+    const value = match ? Number(match[1]) : 0
+    return Number.isFinite(value) ? Math.max(max, value) : max
+  }, 0)
+  return `CF-${highest + 1}`
+}
+
+/** In-memory create. Newest row is first so My Requests matches created-at order. */
+export function createPreviewRequest(edits: RequestEdits, packages: NewPackageInput[]): CustomerRequestDetail {
+  const invalid = validateRequestEdits(edits)
+  if (invalid) {
+    throw new Error(invalid)
+  }
+  if (packages.length === 0) {
+    throw new Error('packages_required')
+  }
+  for (const item of packages) {
+    const packageError = validateNewPackage(item)
+    if (packageError) {
+      throw new Error(packageError)
+    }
+  }
+  const id = nextPreviewId()
+  const row: PreviewRequest = {
+    id,
+    pickupAddress: edits.pickupAddress.trim(),
+    pickupCity: edits.pickupCity.trim(),
+    destinationAddress: edits.destinationAddress.trim(),
+    destinationCity: edits.destinationCity.trim(),
+    preferredPickupDate: edits.preferredPickupDate.trim(),
+    status: 'open',
+    offersCount: 0,
+    cancellation: null,
+    packages: packages.map((item, index) =>
+      packageLine(
+        `${id}-p${index + 1}`,
+        item.description.trim(),
+        item.lengthCm,
+        item.widthCm,
+        item.heightCm,
+        item.weightKg,
+        item.quantity,
+      ),
+    ),
+  }
+  previewRequests.unshift(row)
   return copyDetail(row)
 }
 

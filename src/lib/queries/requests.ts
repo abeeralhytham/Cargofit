@@ -91,6 +91,18 @@ export function cancellationWindow(
   return now.getTime() <= cutoff ? 'free' : 'late'
 }
 
+const riyadhDate: Intl.DateTimeFormatOptions = {
+  timeZone: 'Asia/Riyadh',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+}
+
+/** Today in Asia/Riyadh, as YYYY-MM-DD. */
+export function riyadhToday(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', riyadhDate).format(now)
+}
+
 export function validateRequestEdits(edits: RequestEdits): string | null {
   const pickupAddress = edits.pickupAddress.trim()
   const pickupCity = edits.pickupCity.trim()
@@ -106,13 +118,7 @@ export function validateRequestEdits(edits: RequestEdits): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(preferredPickupDate)) {
     return 'invalid_date'
   }
-  const today = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Riyadh',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date())
-  if (preferredPickupDate < today) {
+  if (preferredPickupDate < riyadhToday()) {
     return 'invalid_date'
   }
   return null
@@ -308,6 +314,54 @@ export async function getCustomerRequest(customerId: string, requestId: string):
   }
   const packages = await listRequestPackages(requestId)
   return parseDetail(row, packages)
+}
+
+function readInsertedId(data: unknown): string | null {
+  const row = Array.isArray(data) ? data[0] : data
+  if (!row || typeof row !== 'object' || !('id' in row)) {
+    return null
+  }
+  const id = (row as { id: unknown }).id
+  return typeof id === 'string' && id.trim() !== '' ? id : null
+}
+
+/**
+ * Inserts one open shipment request. There is no create RPC.
+ * Status and cancellation columns are left to the database defaults.
+ * Coordinates stay null until maps exist.
+ */
+export async function createCustomerRequest(customerId: string, edits: RequestEdits): Promise<string> {
+  assertRealCustomer(customerId)
+  if (!supabase) {
+    throw new Error('Supabase is not configured')
+  }
+  const invalid = validateRequestEdits(edits)
+  if (invalid) {
+    throw new Error(invalid)
+  }
+  const { data, error } = await supabase
+    .from('shipment_requests')
+    .insert({
+      customer_id: customerId,
+      pickup_address: edits.pickupAddress.trim(),
+      pickup_city: edits.pickupCity.trim(),
+      pickup_lat: null,
+      pickup_lng: null,
+      destination_address: edits.destinationAddress.trim(),
+      destination_city: edits.destinationCity.trim(),
+      destination_lat: null,
+      destination_lng: null,
+      preferred_pickup_date: edits.preferredPickupDate.trim(),
+    })
+    .select('id')
+  if (error) {
+    throw new Error(error.message)
+  }
+  const id = readInsertedId(data)
+  if (!id) {
+    throw new Error('create_unconfirmed')
+  }
+  return id
 }
 
 export async function updateCustomerRequest(

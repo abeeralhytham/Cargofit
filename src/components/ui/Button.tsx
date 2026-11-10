@@ -4,7 +4,7 @@ import { colors } from '@/theme/colors'
 import { radius, spacing } from '@/theme/spacing'
 import { fontSize } from '@/theme/typography'
 
-type Variant = 'primary' | 'secondary'
+type Variant = 'primary' | 'secondary' | 'brand'
 
 type Props = {
   label: string
@@ -14,6 +14,7 @@ type Props = {
 }
 
 export function Button({ label, onPress, disabled = false, variant = 'primary' }: Props) {
+  const brand = variant === 'brand'
   const primary = variant === 'primary'
   return (
     <Pressable
@@ -23,12 +24,23 @@ export function Button({ label, onPress, disabled = false, variant = 'primary' }
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        primary ? styles.primary : styles.secondary,
+        brand ? styles.brand : null,
+        primary ? styles.primary : null,
+        !brand && !primary ? styles.secondary : null,
         pressed && !disabled ? styles.pressed : null,
         disabled ? styles.disabled : null,
       ]}
     >
-      <Text style={[styles.label, primary ? styles.primaryLabel : styles.secondaryLabel]}>{label}</Text>
+      <Text
+        style={[
+          styles.label,
+          brand ? styles.brandLabel : null,
+          primary ? styles.primaryLabel : null,
+          !brand && !primary ? styles.secondaryLabel : null,
+        ]}
+      >
+        {label}
+      </Text>
     </Pressable>
   )
 }
@@ -55,6 +67,15 @@ const styles = StyleSheet.create({
   },
   secondaryLabel: {
     color: colors.text,
+  },
+  brand: {
+    minHeight: 48,
+    borderRadius: 16,
+    backgroundColor: colors.petrol,
+    justifyContent: 'center',
+  },
+  brandLabel: {
+    color: colors.lime,
   },
   label: {
     fontSize: fontSize.body,

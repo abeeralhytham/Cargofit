@@ -86,7 +86,7 @@ export const en = {
     requestsErrorMessage: 'Check your connection and try again.',
     retry: 'Try again',
     newRequestTitle: 'New request',
-    newRequestHint: 'The form for a new shipment request will go here.',
+    newRequestHint: 'Add the pickup, the destination, and every package in the shipment.',
     requestDetailsTitle: 'Request',
     requestDetailsHint: 'Packages, offers, and tracking will be shown here.',
     requestNumber: 'Request number',
@@ -128,6 +128,37 @@ export const en = {
     requestReopened: 'Request reopened. You can edit it now.',
     requestCancelled: 'Request cancelled.',
     dateHint: 'YYYY-MM-DD',
+    datePickerHint: 'Choose today or a later day.',
+    fieldRequired: 'Enter this field.',
+    cityLabel: 'City',
+    descriptionLabel: 'Description',
+    descriptionRequired: 'Enter a description of this package.',
+    lengthLabel: 'Length (cm)',
+    widthLabel: 'Width (cm)',
+    heightLabel: 'Height (cm)',
+    weightKgLabel: 'Weight (kg)',
+    lengthInvalid: 'Enter a length greater than 0.',
+    widthInvalid: 'Enter a width greater than 0.',
+    heightInvalid: 'Enter a height greater than 0.',
+    weightInvalid: 'Enter a weight greater than 0.',
+    quantityInvalid: 'Enter a whole number of 1 or more.',
+    packageHeading: 'Package',
+    addPackage: 'Add a package',
+    removePackage: 'Remove package',
+    submitRequest: 'Post request',
+    savingRequest: 'Posting request',
+    requestPosted: 'Request posted.',
+    viewPostedRequest: 'View request',
+    packagesRequired: 'Add at least one package before you post.',
+    packageSizeInvalid: 'Enter a length, width, and height greater than 0.',
+    noPackagesTitle: 'No packages yet',
+    noPackagesMessage: 'Add a package to describe what you are shipping.',
+    packagesSaveFailed:
+      'The request was saved, but the packages were not. Your details are still on this screen. Post again to attach the packages.',
+    packagesRetryHint: 'This request is already saved. Posting again only adds the packages.',
+    requestSaveFailed: 'The request could not be posted. Try again.',
+    createUnconfirmed:
+      'The request may have been saved, but its number did not come back. Check My Requests before you post again.',
   },
   carrier: {
     tripsTitle: 'My trips',
@@ -197,6 +228,18 @@ export function requestErrorText(message: string): string {
       return en.customer.cancelBlocked
     case 'not_found':
       return en.customer.requestMissing
+    case 'package_description':
+      return en.customer.descriptionRequired
+    case 'package_size':
+      return en.customer.packageSizeInvalid
+    case 'package_weight':
+      return en.customer.weightInvalid
+    case 'package_quantity':
+      return en.customer.quantityInvalid
+    case 'packages_required':
+      return en.customer.packagesRequired
+    case 'create_unconfirmed':
+      return en.customer.createUnconfirmed
     default:
       return message
   }
