@@ -1,5 +1,6 @@
-import { Stack } from 'expo-router'
+import { router, Stack } from 'expo-router'
 
+import { BackButton } from '@/components/shared/BackButton'
 import { en } from '@/lib/i18n/en'
 import { colors } from '@/theme/colors'
 
@@ -14,6 +15,7 @@ export default function CarrierLayout() {
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.accent,
         headerTitleStyle: { color: colors.text },
+        headerLeft: ({ canGoBack }) => (canGoBack ? <BackButton onPress={() => router.back()} /> : null),
         contentStyle: { backgroundColor: colors.background },
       }}
     >

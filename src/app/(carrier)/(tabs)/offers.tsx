@@ -13,6 +13,7 @@
  * While pending, update only price_sar and proposed_pickup_at.
  * Withdraw with supabase.rpc('withdraw_offer', { p_offer }).
  * Do not write offers.status from the client.
+ * A carrier with carrier_verified false in auth metadata cannot send offers.
  *
  * States: loading, empty, error, and preview (do not call Supabase).
  * Pull-to-refresh on the list. See src/lib/queries/offers.ts.
@@ -23,13 +24,20 @@ import { Text } from 'react-native'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Screen } from '@/components/ui/Screen'
 import { en } from '@/lib/i18n/en'
+import { useAuth } from '@/providers/auth-provider'
 import { text } from '@/theme/typography'
 
 export default function OffersScreen() {
+  const { profile } = useAuth()
+  const locked = profile?.role === 'carrier' && !profile.carrierVerified
+
   return (
     <Screen>
       <Text style={text.title}>{en.carrier.offersTitle}</Text>
-      <EmptyState title={en.common.comingSoon} message={en.carrier.offersHint} />
+      <EmptyState
+        title={locked ? en.carrier.offersLockedTitle : en.common.comingSoon}
+        message={locked ? en.carrier.offersLockedMessage : en.carrier.offersHint}
+      />
     </Screen>
   )
 }

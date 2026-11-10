@@ -1,0 +1,60 @@
+import { SymbolView } from 'expo-symbols'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+
+import { colors } from '@/theme/colors'
+import { spacing } from '@/theme/spacing'
+
+type Props = {
+  onPress: () => void
+  label?: string
+}
+
+/** Shared back control. The box is the arrow; the label is optional. */
+export function BackButton({ onPress, label }: Props) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label ?? 'Back'}
+      onPress={onPress}
+      hitSlop={6}
+      style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+    >
+      <View style={styles.box}>
+        <SymbolView
+          name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
+          tintColor={colors.petrol}
+          size={16}
+        />
+      </View>
+      {label ? <Text style={styles.label}>{label}</Text> : null}
+    </Pressable>
+  )
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    alignSelf: 'flex-start',
+    minHeight: 40,
+  },
+  box: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.ice,
+    borderWidth: 1,
+    borderColor: '#D5E6EA',
+  },
+  label: {
+    color: colors.petrol,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  pressed: {
+    opacity: 0.82,
+  },
+})

@@ -11,6 +11,8 @@ export type AppProfile = {
   phone: string
   role: 'customer' | 'carrier' | 'admin'
   account_status: 'active' | 'suspended'
+  /** False only when sign-up stored carrier_verified: false. Legacy accounts stay allowed. */
+  carrierVerified: boolean
 }
 
 type AuthContextValue = {
@@ -25,7 +27,14 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-function readProfile(value: unknown): AppProfile | null {
+function isUnverifiedCarrier(metadata: unknown): boolean {
+  if (!metadata || typeof metadata !== 'object') {
+    return false
+  }
+  return (metadata as Record<string, unknown>).carrier_verified === false
+}
+
+function readProfile(value: unknown, metadata: unknown): AppProfile | null {
   if (!value || typeof value !== 'object') {
     return null
   }
@@ -40,7 +49,14 @@ function readProfile(value: unknown): AppProfile | null {
   if (account_status !== 'active' && account_status !== 'suspended') {
     return null
   }
-  return { id, full_name, phone, role, account_status }
+  return {
+    id,
+    full_name,
+    phone,
+    role,
+    account_status,
+    carrierVerified: role !== 'carrier' || !isUnverifiedCarrier(metadata),
+  }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -125,7 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      const next = readProfile(data)
+      const next = readProfile(data, session?.user.user_metadata)
       if (error || !next) {
         await rejectSession(en.auth.profileError)
         return
@@ -147,7 +163,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false
     }
-  }, [userId])
+  }, [session, userId])
 
   const signOut = useCallback(async () => {
     setAuthMessage(null)

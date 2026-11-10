@@ -45,10 +45,10 @@ function RootNavigator() {
       >
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
-      <Stack.Protected guard={isCustomer} redirectTo={isCarrier ? '/(carrier)/(tabs)' : '/(auth)/login'}>
+      <Stack.Protected guard={isCustomer} redirectTo={isCarrier ? '/(carrier)/(tabs)' : '/welcome'}>
         <Stack.Screen name="(customer)" />
       </Stack.Protected>
-      <Stack.Protected guard={isCarrier} redirectTo={isCustomer ? '/(customer)/(tabs)' : '/(auth)/login'}>
+      <Stack.Protected guard={isCarrier} redirectTo={isCustomer ? '/(customer)/(tabs)' : '/welcome'}>
         <Stack.Screen name="(carrier)" />
       </Stack.Protected>
     </Stack>

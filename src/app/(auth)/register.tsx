@@ -1,44 +1,83 @@
-import { router } from 'expo-router'
-import { useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { router, useLocalSearchParams } from 'expo-router'
+import { useEffect, useState } from 'react'
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
-import { Screen } from '@/components/ui/Screen'
-import { TextField } from '@/components/ui/TextField'
+import { AuthBackdrop } from '@/components/auth/AuthBackdrop'
+import { AuthField } from '@/components/auth/AuthField'
+import { gccCountries, normalizeGccPhone, readAuthRole, type GccDial } from '@/components/auth/auth-role'
+import { PhoneField } from '@/components/auth/PhoneField'
+import { BackButton } from '@/components/shared/BackButton'
 import { en } from '@/lib/i18n/en'
-import { canUsePreview, type PreviewRole } from '@/lib/preview'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { useAuth } from '@/providers/auth-provider'
+import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
-import { text } from '@/theme/typography'
 
 /**
  * UC-01. full_name, phone, and role go in signUp options.data.
- * handle_new_user reads raw_user_meta_data and accepts only customer or carrier.
+ * handle_new_user reads those three and accepts only customer or carrier.
+ * The license stays in auth user metadata. profiles has no license column.
+ * carrier_verified stays false until an admin sets it true.
  */
 export default function RegisterScreen() {
-  const { authMessage, enterPreview } = useAuth()
+  const { authMessage } = useAuth()
+  const params = useLocalSearchParams<{ role?: string | string[] }>()
+  const role = readAuthRole(params.role)
   const [fullName, setFullName] = useState('')
-  const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
+  const [dial, setDial] = useState<GccDial>(gccCountries[0].dial)
+  const [license, setLicense] = useState('')
   const [password, setPassword] = useState('')
-  const [role, setRole] = useState<PreviewRole>('customer')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const showPreview = canUsePreview()
   const fieldsLocked = !isSupabaseConfigured
 
+  useEffect(() => {
+    if (!role) {
+      router.replace('/welcome')
+    }
+  }, [role])
+
   async function onSubmit() {
-    if (!supabase) {
+    if (!supabase || !role) {
       return
     }
-    if (fullName.trim() === '' || phone.trim() === '' || email.trim() === '' || password === '') {
-      setError(en.auth.missingRegister)
+    const formattedPhone = normalizeGccPhone(phone, dial)
+    if (fullName.trim() === '') {
+      setError(en.auth.enterName)
       setInfo(null)
       return
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError(en.auth.invalidEmail)
+      setInfo(null)
+      return
+    }
+    if (!formattedPhone) {
+      setError(en.auth.invalidPhone)
+      setInfo(null)
+      return
+    }
+    if (password.length < 6) {
+      setError(en.auth.shortPassword)
+      setInfo(null)
+      return
+    }
+    if (password !== confirmPassword) {
+      setError(en.auth.passwordMismatch)
+      setInfo(null)
+      return
+    }
+    if (role === 'carrier' && license.trim().length < 3) {
+      setError(en.auth.missingLicense)
+      setInfo(null)
+      return
+    }
+
     setSubmitting(true)
     setError(null)
     setInfo(null)
@@ -48,8 +87,11 @@ export default function RegisterScreen() {
       options: {
         data: {
           full_name: fullName.trim(),
-          phone: phone.trim(),
+          phone: formattedPhone,
           role,
+          ...(role === 'carrier'
+            ? { transport_license: license.trim(), carrier_verified: false }
+            : {}),
         },
       },
     })
@@ -63,107 +105,157 @@ export default function RegisterScreen() {
     }
   }
 
+  if (!role) {
+    return null
+  }
+
+  const hint = role === 'carrier' ? en.auth.carrierHint : en.auth.customerHint
+  const submitDisabled = fieldsLocked || submitting
+
   return (
-    <Screen edges={['top', 'bottom']}>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Text style={text.title}>{en.auth.registerTitle}</Text>
-        {fieldsLocked ? (
-          <Card>
-            <Text style={text.body}>{en.preview.notice}</Text>
-          </Card>
-        ) : null}
-        <TextField
-          label={en.auth.fullName}
-          value={fullName}
-          onChangeText={setFullName}
-          autoCapitalize="words"
-          editable={!fieldsLocked}
-        />
-        <TextField
-          label={en.auth.phone}
-          value={phone}
-          onChangeText={setPhone}
-          keyboardType="phone-pad"
-          editable={!fieldsLocked}
-        />
-        <TextField
-          label={en.auth.email}
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          editable={!fieldsLocked}
-        />
-        <TextField
-          label={en.auth.password}
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          autoCapitalize="none"
-          editable={!fieldsLocked}
-        />
-        <Text style={text.caption}>{en.auth.role}</Text>
-        <View style={styles.roles}>
-          <View style={styles.role}>
-            <Button
-              label={en.auth.customer}
-              variant={role === 'customer' ? 'primary' : 'secondary'}
-              onPress={() => setRole('customer')}
-              disabled={fieldsLocked}
-            />
-          </View>
-          <View style={styles.role}>
-            <Button
-              label={en.auth.carrier}
-              variant={role === 'carrier' ? 'primary' : 'secondary'}
-              onPress={() => setRole('carrier')}
-              disabled={fieldsLocked}
-            />
-          </View>
-        </View>
-        {error ? <Text style={text.error}>{error}</Text> : null}
-        {info ? <Text style={text.info}>{info}</Text> : null}
-        {authMessage ? <Text style={text.error}>{authMessage}</Text> : null}
-        <Button
-          label={en.auth.createAccount}
-          onPress={() => void onSubmit()}
-          disabled={fieldsLocked || submitting}
-        />
-        {showPreview ? (
-          <>
-            <Button label={en.preview.asCustomer} variant="secondary" onPress={() => enterPreview('customer')} />
-            <Button label={en.preview.asCarrier} variant="secondary" onPress={() => enterPreview('carrier')} />
-          </>
-        ) : null}
-        <Pressable onPress={() => router.push('/(auth)/login')}>
-          <Text style={[text.info, styles.link]}>{en.auth.haveAccount}</Text>
-        </Pressable>
-      </ScrollView>
-    </Screen>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <AuthBackdrop />
+      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <BackButton label={en.auth.changeAccount} onPress={() => router.replace('/welcome')} />
+
+          <Text style={styles.title}>{en.auth.registerTitle}</Text>
+          <Text style={styles.hint}>{hint}</Text>
+          <Text style={styles.switchRow}>
+            {en.auth.alreadyAccount}{' '}
+            <Text style={styles.switchLink} onPress={() => router.replace(`/(auth)/login?role=${role}`)}>
+              {en.auth.signIn}
+            </Text>
+          </Text>
+
+          {fieldsLocked ? (
+            <View style={styles.notice}>
+              <Text style={styles.noticeText}>{en.preview.notice}</Text>
+            </View>
+          ) : null}
+
+          <AuthField
+            label={en.auth.fullName}
+            value={fullName}
+            onChangeText={setFullName}
+            autoCapitalize="words"
+          />
+          <AuthField
+            label={en.auth.email}
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+          />
+          <PhoneField value={phone} onChangeText={setPhone} dial={dial} onDialChange={setDial} />
+          {role === 'carrier' ? (
+            <AuthField label={en.auth.license} value={license} onChangeText={setLicense} />
+          ) : null}
+          <AuthField
+            label={en.auth.password}
+            value={password}
+            onChangeText={setPassword}
+            secure
+          />
+          <AuthField
+            label={en.auth.confirmPassword}
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            secure
+          />
+
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {info ? <Text style={styles.info}>{info}</Text> : null}
+          {authMessage ? <Text style={styles.error}>{authMessage}</Text> : null}
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: submitDisabled }}
+            disabled={submitDisabled}
+            onPress={() => void onSubmit()}
+            style={({ pressed }) => [styles.action, pressed && !submitDisabled ? styles.pressed : null, submitDisabled ? styles.disabled : null]}
+          >
+            <Text style={styles.actionLabel}>{en.auth.createAccount}</Text>
+          </Pressable>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
-  scroll: {
+  safe: {
+    flex: 1,
+    backgroundColor: colors.surface,
+  },
+  fill: {
     flex: 1,
   },
   content: {
     flexGrow: 1,
+    padding: spacing.lg,
     gap: spacing.md,
-    paddingBottom: spacing.lg,
+    paddingBottom: spacing.xl,
   },
-  roles: {
-    flexDirection: 'row',
-    gap: spacing.sm,
+  title: {
+    color: colors.petrol,
+    fontSize: 34,
+    fontWeight: '700',
   },
-  role: {
-    flex: 1,
+  hint: {
+    color: '#5E7A80',
+    fontSize: 16,
+    marginTop: -spacing.sm,
   },
-  link: {
+  switchRow: {
+    color: '#5E7A80',
+    fontSize: 15,
+  },
+  switchLink: {
+    color: colors.petrol,
+    fontWeight: '800',
+  },
+  notice: {
+    backgroundColor: colors.lime,
+    borderRadius: 16,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+  },
+  noticeText: {
+    color: colors.petrol,
+    fontSize: 13,
+    fontWeight: '700',
     textAlign: 'center',
+  },
+  error: {
+    color: colors.danger,
+    fontSize: 13,
+  },
+  info: {
+    color: colors.success,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  action: {
+    minHeight: 54,
+    borderRadius: 27,
+    backgroundColor: colors.petrol,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.sm,
+  },
+  actionLabel: {
+    color: colors.lime,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  pressed: {
+    opacity: 0.88,
+  },
+  disabled: {
+    opacity: 0.45,
   },
 })

@@ -13,6 +13,7 @@ export type PreviewProfile = {
   phone: ''
   role: PreviewRole
   account_status: 'active'
+  carrierVerified: true
 }
 
 /** Preview exists only in local dev, and only before the env vars are set. */
@@ -27,5 +28,6 @@ export function createPreviewProfile(role: PreviewRole): PreviewProfile {
     phone: '',
     role,
     account_status: 'active',
+    carrierVerified: true,
   }
 }
