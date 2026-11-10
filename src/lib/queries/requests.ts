@@ -24,6 +24,7 @@
  */
 
 import { requestStatus } from '@/lib/constants'
+import { listRequestPackages, type ShipmentPackage } from '@/lib/queries/packages'
 import { supabase } from '@/lib/supabase'
 
 export type RequestStatus = keyof typeof requestStatus
@@ -35,6 +36,86 @@ export type CustomerRequestSummary = {
   preferredPickupDate: string
   status: RequestStatus
   offersCount: number
+}
+
+export type CustomerRequestDetail = CustomerRequestSummary & {
+  pickupAddress: string
+  destinationAddress: string
+  packages: ShipmentPackage[]
+  cancellation: 'free' | 'late' | null
+}
+
+export type RequestEdits = {
+  pickupAddress: string
+  pickupCity: string
+  destinationAddress: string
+  destinationCity: string
+  preferredPickupDate: string
+}
+
+export type CancellationWindow = 'free' | 'late' | 'closed'
+
+const LATE_CANCEL_REASON = 'Late cancellation: within 24 hours of the preferred pickup.'
+const FREE_CANCEL_REASON = 'Cancelled more than 24 hours before the preferred pickup.'
+
+export function canEditRequest(status: RequestStatus): boolean {
+  return status === 'open'
+}
+
+export function canReopenRequest(status: RequestStatus): boolean {
+  return status === 'offered'
+}
+
+export function canCancelRequest(status: RequestStatus): boolean {
+  return status === 'open' || status === 'offered' || status === 'confirmed'
+}
+
+/** Free until 24 hours before 00:00 Asia/Riyadh on the preferred pickup date. */
+export function cancellationWindow(
+  status: RequestStatus,
+  preferredPickupDate: string,
+  now = new Date(),
+): CancellationWindow {
+  if (!canCancelRequest(status)) {
+    return 'closed'
+  }
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(preferredPickupDate)
+  if (!match) {
+    return 'late'
+  }
+  const appointment = new Date(`${match[1]}T00:00:00+03:00`)
+  if (Number.isNaN(appointment.getTime())) {
+    return 'late'
+  }
+  const cutoff = appointment.getTime() - 24 * 60 * 60 * 1000
+  return now.getTime() <= cutoff ? 'free' : 'late'
+}
+
+export function validateRequestEdits(edits: RequestEdits): string | null {
+  const pickupAddress = edits.pickupAddress.trim()
+  const pickupCity = edits.pickupCity.trim()
+  const destinationAddress = edits.destinationAddress.trim()
+  const destinationCity = edits.destinationCity.trim()
+  const preferredPickupDate = edits.preferredPickupDate.trim()
+  if (pickupAddress === '' || pickupCity === '' || destinationAddress === '' || destinationCity === '') {
+    return 'Enter the pickup and destination city and address.'
+  }
+  if (pickupAddress.toLowerCase() === destinationAddress.toLowerCase()) {
+    return 'Pickup and destination must be different.'
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(preferredPickupDate)) {
+    return 'Use a pickup date of today or later, as YYYY-MM-DD.'
+  }
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Riyadh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
+  if (preferredPickupDate < today) {
+    return 'Use a pickup date of today or later, as YYYY-MM-DD.'
+  }
+  return null
 }
 
 const REQUEST_COLUMNS = 'id, pickup_city, destination_city, preferred_pickup_date, status'
@@ -161,4 +242,152 @@ export async function listCustomerRequests(customerId: string): Promise<Customer
     ...row,
     offersCount: counts.get(row.id) ?? 0,
   }))
+}
+
+const DETAIL_COLUMNS =
+  'id, pickup_address, pickup_city, destination_address, destination_city, preferred_pickup_date, status, cancel_reason'
+
+function readCancellation(status: RequestStatus, reason: string): 'free' | 'late' | null {
+  if (status !== 'cancelled') {
+    return null
+  }
+  if (reason.startsWith('Late cancellation')) {
+    return 'late'
+  }
+  return reason.trim() === '' ? null : 'free'
+}
+
+function parseDetail(value: unknown, packages: ShipmentPackage[]): CustomerRequestDetail | null {
+  const summary = parseRequestRow(value)
+  if (!summary || !value || typeof value !== 'object') {
+    return null
+  }
+  const row = value as Record<string, unknown>
+  return {
+    ...summary,
+    pickupAddress: readText(row.pickup_address),
+    destinationAddress: readText(row.destination_address),
+    packages,
+    cancellation: readCancellation(summary.status, readText(row.cancel_reason)),
+  }
+}
+
+async function selectRequest(customerId: string, requestId: string) {
+  if (!supabase) {
+    throw new Error('Supabase is not configured')
+  }
+  const embedded = await supabase
+    .from('shipment_requests')
+    .select(`${DETAIL_COLUMNS}, offers(count)`)
+    .eq('id', requestId)
+    .eq('customer_id', customerId)
+    .maybeSingle()
+  if (!embedded.error) {
+    return embedded.data
+  }
+  const plain = await supabase
+    .from('shipment_requests')
+    .select(DETAIL_COLUMNS)
+    .eq('id', requestId)
+    .eq('customer_id', customerId)
+    .maybeSingle()
+  if (plain.error) {
+    throw new Error(plain.error.message)
+  }
+  return plain.data
+}
+
+export async function getCustomerRequest(customerId: string, requestId: string): Promise<CustomerRequestDetail | null> {
+  assertRealCustomer(customerId)
+  if (requestId.trim() === '') {
+    return null
+  }
+  const row = await selectRequest(customerId, requestId)
+  if (!row) {
+    return null
+  }
+  const packages = await listRequestPackages(requestId)
+  return parseDetail(row, packages)
+}
+
+export async function updateCustomerRequest(
+  customerId: string,
+  requestId: string,
+  edits: RequestEdits,
+): Promise<CustomerRequestDetail> {
+  assertRealCustomer(customerId)
+  if (!supabase) {
+    throw new Error('Supabase is not configured')
+  }
+  const invalid = validateRequestEdits(edits)
+  if (invalid) {
+    throw new Error(invalid)
+  }
+  const { data, error } = await supabase
+    .from('shipment_requests')
+    .update({
+      pickup_address: edits.pickupAddress.trim(),
+      pickup_city: edits.pickupCity.trim(),
+      destination_address: edits.destinationAddress.trim(),
+      destination_city: edits.destinationCity.trim(),
+      preferred_pickup_date: edits.preferredPickupDate.trim(),
+    })
+    .eq('id', requestId)
+    .eq('customer_id', customerId)
+    .eq('status', 'open')
+    .select('id')
+  if (error) {
+    throw new Error(error.message)
+  }
+  if (!Array.isArray(data) || data.length === 0) {
+    throw new Error('Only an open request can be edited')
+  }
+  const next = await getCustomerRequest(customerId, requestId)
+  if (!next) {
+    throw new Error('Request not found')
+  }
+  return next
+}
+
+export async function reopenCustomerRequest(customerId: string, requestId: string): Promise<CustomerRequestDetail> {
+  assertRealCustomer(customerId)
+  if (!supabase) {
+    throw new Error('Supabase is not configured')
+  }
+  const { error } = await supabase.rpc('reopen_request', { p_request: requestId })
+  if (error) {
+    throw new Error(error.message)
+  }
+  const next = await getCustomerRequest(customerId, requestId)
+  if (!next) {
+    throw new Error('Request not found')
+  }
+  return next
+}
+
+export async function cancelCustomerRequest(customerId: string, requestId: string): Promise<CustomerRequestDetail> {
+  assertRealCustomer(customerId)
+  if (!supabase) {
+    throw new Error('Supabase is not configured')
+  }
+  const current = await getCustomerRequest(customerId, requestId)
+  if (!current) {
+    throw new Error('Request not found')
+  }
+  const window = cancellationWindow(current.status, current.preferredPickupDate)
+  if (window === 'closed') {
+    throw new Error('This shipment can no longer be cancelled')
+  }
+  const { error } = await supabase.rpc('cancel_request', {
+    p_request: requestId,
+    p_reason: window === 'late' ? LATE_CANCEL_REASON : FREE_CANCEL_REASON,
+  })
+  if (error) {
+    throw new Error(error.message)
+  }
+  const next = await getCustomerRequest(customerId, requestId)
+  if (!next) {
+    throw new Error('Request not found')
+  }
+  return { ...next, cancellation: next.cancellation ?? window }
 }

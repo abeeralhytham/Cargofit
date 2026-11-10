@@ -29,7 +29,17 @@ export default function CustomerLayout() {
           contentStyle: { backgroundColor: colors.ice },
         }}
       />
-      <Stack.Screen name="requests/[id]" options={{ title: en.customer.requestDetailsTitle }} />
+      <Stack.Screen
+        name="requests/[id]"
+        options={{
+          title: en.customer.requestDetailsTitle,
+          headerStyle: { backgroundColor: colors.ice },
+          headerTintColor: colors.petrol,
+          headerTitleStyle: { color: colors.petrol },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.ice },
+        }}
+      />
     </Stack>
   )
 }
