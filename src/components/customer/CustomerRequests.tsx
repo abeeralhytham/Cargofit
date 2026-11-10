@@ -1,3 +1,4 @@
+import { en, requestErrorText } from '@/lib/i18n/en'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 import {
@@ -16,7 +17,6 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { requestStatus, statusMeta } from '@/lib/constants'
 import { formatDate } from '@/lib/format'
-import { en } from '@/lib/i18n/en'
 import { getPreviewCustomerRequests } from '@/lib/preview-requests'
 import {
   listCustomerRequests,
@@ -101,7 +101,10 @@ export function CustomerRequests() {
         if (ticket !== seq.current) {
           return
         }
-        const message = err instanceof Error && err.message.trim() !== '' ? err.message : en.customer.requestsErrorMessage
+        const message =
+          err instanceof Error && err.message.trim() !== ''
+            ? requestErrorText(err.message)
+            : en.customer.requestsErrorMessage
         setError(message)
       } finally {
         if (ticket === seq.current) {
@@ -240,7 +243,7 @@ function RequestCard({ request }: { request: CustomerRequestSummary }) {
           />
         </View>
         <Text style={styles.cardTitle} numberOfLines={1}>
-          {displayValue(request.pickupCity)} → {displayValue(request.destinationCity)}
+          {displayValue(request.pickupCity)} {en.customer.routeArrow} {displayValue(request.destinationCity)}
         </Text>
         <SymbolView
           name={{ ios: 'chevron.forward', android: 'chevron_right', web: 'chevron_right' }}

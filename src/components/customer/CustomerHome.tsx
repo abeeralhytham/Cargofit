@@ -1,9 +1,9 @@
+import { en } from '@/lib/i18n/en'
 import { router } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { StatusBadge } from '@/components/shared/StatusBadge'
-import { en } from '@/lib/i18n/en'
 import { formatDate, formatWeight } from '@/lib/format'
 import { statusMeta } from '@/lib/constants'
 import { useAuth } from '@/providers/auth-provider'
@@ -130,7 +130,7 @@ export function CustomerHome() {
           style={[styles.action, styles.actionSecondary]}
         >
           <View style={styles.actionIconSecondary}>
-            <Text style={styles.actionIconSecondaryLabel}>SAR</Text>
+            <Text style={styles.actionIconSecondaryLabel}>{en.customer.currencyCode}</Text>
           </View>
           <Text style={styles.actionTitle}>{en.customer.offersCard}</Text>
           <Text style={styles.actionHint}>{en.customer.offersCardHint}</Text>
@@ -171,7 +171,7 @@ export function CustomerHome() {
             <View style={styles.parcelBody} />
           </View>
           <View style={styles.heroCopy}>
-            <Text style={styles.requestId}>ID: {current.id}</Text>
+            <Text style={styles.requestId}>{en.customer.requestIdLabel}: {current.id}</Text>
             <Text style={styles.cargo}>{current.cargo}</Text>
           </View>
           <StatusBadge kind="request" value={current.status} />
@@ -194,9 +194,9 @@ export function CustomerHome() {
             <Text style={styles.rowMarkLabel}>{request.toCity.slice(0, 1)}</Text>
           </View>
           <View style={styles.rowCopy}>
-            <Text style={styles.requestId}>ID: {request.id}</Text>
+            <Text style={styles.requestId}>{en.customer.requestIdLabel}: {request.id}</Text>
             <Text style={styles.rowRoute} numberOfLines={1}>
-              {request.fromCity} → {request.toCity}
+              {request.fromCity} {en.customer.routeArrow} {request.toCity}
             </Text>
             <Text style={styles.meta}>{request.cargo}</Text>
           </View>

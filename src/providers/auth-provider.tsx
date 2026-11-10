@@ -1,7 +1,7 @@
+import { en } from '@/lib/i18n/en'
 import type { Session } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
-import { en } from '@/lib/i18n/en'
 import { canUsePreview, createPreviewProfile, type PreviewProfile, type PreviewRole } from '@/lib/preview'
 import { supabase } from '@/lib/supabase'
 

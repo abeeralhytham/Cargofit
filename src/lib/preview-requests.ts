@@ -127,7 +127,7 @@ function copyDetail(row: PreviewRequest): CustomerRequestDetail {
 function findRequest(id: string): PreviewRequest {
   const row = previewRequests.find((request) => request.id === id)
   if (!row) {
-    throw new Error('Request not found')
+    throw new Error('not_found')
   }
   return row
 }
@@ -151,7 +151,7 @@ export function getPreviewRequestDetail(id: string): CustomerRequestDetail | nul
 export function updatePreviewRequest(id: string, edits: RequestEdits): CustomerRequestDetail {
   const row = findRequest(id)
   if (row.status !== 'open') {
-    throw new Error('Only an open request can be edited')
+    throw new Error('edit_only_open')
   }
   const invalid = validateRequestEdits(edits)
   if (invalid) {
@@ -168,7 +168,7 @@ export function updatePreviewRequest(id: string, edits: RequestEdits): CustomerR
 export function reopenPreviewRequest(id: string): CustomerRequestDetail {
   const row = findRequest(id)
   if (row.status !== 'offered') {
-    throw new Error('Only an offered request can be reopened')
+    throw new Error('reopen_only_offered')
   }
   row.status = 'open'
   row.offersCount = 0
@@ -179,7 +179,7 @@ export function cancelPreviewRequest(id: string): CustomerRequestDetail {
   const row = findRequest(id)
   const window = cancellationWindow(row.status, row.preferredPickupDate)
   if (window === 'closed') {
-    throw new Error('This shipment can no longer be cancelled')
+    throw new Error('cancel_closed')
   }
   row.status = 'cancelled'
   row.cancellation = window

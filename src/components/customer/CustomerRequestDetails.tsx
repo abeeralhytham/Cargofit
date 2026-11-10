@@ -1,3 +1,4 @@
+import { en, requestErrorText } from '@/lib/i18n/en'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 import {
@@ -15,7 +16,6 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TextField } from '@/components/ui/TextField'
 import { formatDate, formatDimensions, formatVolume, formatWeight } from '@/lib/format'
-import { en } from '@/lib/i18n/en'
 import {
   cancelPreviewRequest,
   getPreviewRequestDetail,
@@ -107,7 +107,10 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
           setEditing(false)
         }
       } catch (err) {
-        const message = err instanceof Error && err.message.trim() !== '' ? err.message : en.customer.requestsErrorMessage
+        const message =
+          err instanceof Error && err.message.trim() !== ''
+            ? requestErrorText(err.message)
+            : en.customer.requestsErrorMessage
         setError(message)
       } finally {
         setLoading(false)
@@ -137,7 +140,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
       setEditing(false)
       setNotice(message)
     } catch (err) {
-      const text = err instanceof Error && err.message.trim() !== '' ? err.message : en.customer.requestsErrorMessage
+      const text = err instanceof Error && err.message.trim() !== '' ? requestErrorText(err.message) : en.customer.requestsErrorMessage
       setFormError(text)
     } finally {
       setBusy(false)
@@ -161,7 +164,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
     }
     const invalid = validateRequestEdits(draft)
     if (invalid) {
-      setFormError(invalid)
+      setFormError(requestErrorText(invalid))
       return
     }
     void run(() => {

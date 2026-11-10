@@ -98,13 +98,13 @@ export function validateRequestEdits(edits: RequestEdits): string | null {
   const destinationCity = edits.destinationCity.trim()
   const preferredPickupDate = edits.preferredPickupDate.trim()
   if (pickupAddress === '' || pickupCity === '' || destinationAddress === '' || destinationCity === '') {
-    return 'Enter the pickup and destination city and address.'
+    return 'missing'
   }
   if (pickupAddress.toLowerCase() === destinationAddress.toLowerCase()) {
-    return 'Pickup and destination must be different.'
+    return 'same_address'
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(preferredPickupDate)) {
-    return 'Use a pickup date of today or later, as YYYY-MM-DD.'
+    return 'invalid_date'
   }
   const today = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Riyadh',
@@ -113,7 +113,7 @@ export function validateRequestEdits(edits: RequestEdits): string | null {
     day: '2-digit',
   }).format(new Date())
   if (preferredPickupDate < today) {
-    return 'Use a pickup date of today or later, as YYYY-MM-DD.'
+    return 'invalid_date'
   }
   return null
 }
@@ -340,11 +340,11 @@ export async function updateCustomerRequest(
     throw new Error(error.message)
   }
   if (!Array.isArray(data) || data.length === 0) {
-    throw new Error('Only an open request can be edited')
+    throw new Error('edit_only_open')
   }
   const next = await getCustomerRequest(customerId, requestId)
   if (!next) {
-    throw new Error('Request not found')
+    throw new Error('not_found')
   }
   return next
 }
@@ -360,7 +360,7 @@ export async function reopenCustomerRequest(customerId: string, requestId: strin
   }
   const next = await getCustomerRequest(customerId, requestId)
   if (!next) {
-    throw new Error('Request not found')
+    throw new Error('not_found')
   }
   return next
 }
@@ -372,11 +372,11 @@ export async function cancelCustomerRequest(customerId: string, requestId: strin
   }
   const current = await getCustomerRequest(customerId, requestId)
   if (!current) {
-    throw new Error('Request not found')
+    throw new Error('not_found')
   }
   const window = cancellationWindow(current.status, current.preferredPickupDate)
   if (window === 'closed') {
-    throw new Error('This shipment can no longer be cancelled')
+    throw new Error('cancel_closed')
   }
   const { error } = await supabase.rpc('cancel_request', {
     p_request: requestId,
@@ -387,7 +387,7 @@ export async function cancelCustomerRequest(customerId: string, requestId: strin
   }
   const next = await getCustomerRequest(customerId, requestId)
   if (!next) {
-    throw new Error('Request not found')
+    throw new Error('not_found')
   }
   return { ...next, cancellation: next.cancellation ?? window }
 }

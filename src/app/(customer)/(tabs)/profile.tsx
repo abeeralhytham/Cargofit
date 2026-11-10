@@ -1,10 +1,10 @@
+import { en } from '@/lib/i18n/en'
 import { Text } from 'react-native'
 
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Screen } from '@/components/ui/Screen'
-import { en } from '@/lib/i18n/en'
 import { useAuth } from '@/providers/auth-provider'
 import { text } from '@/theme/typography'
 

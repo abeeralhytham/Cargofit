@@ -2,50 +2,50 @@ import { en } from '@/lib/i18n/en'
 import { colors } from '@/theme/colors'
 
 /**
- * Label and color for every enum in the schema.
- * user_role, account_status, trip_status, request_status, offer_status, dimension_source.
+ * Color for every enum in the schema.
+ * Labels come from the English copy. Values stay the stored database codes.
  */
 
 type StatusMeta = { label: string; color: string }
 
 export const requestStatus = {
-  open: { label: en.status.request.open, color: colors.info },
-  offered: { label: en.status.request.offered, color: colors.warning },
-  confirmed: { label: en.status.request.confirmed, color: colors.accent },
-  picked_up: { label: en.status.request.picked_up, color: colors.teal },
-  in_transit: { label: en.status.request.in_transit, color: colors.purple },
-  delivered: { label: en.status.request.delivered, color: colors.success },
-  cancelled: { label: en.status.request.cancelled, color: colors.neutral },
-} as const satisfies Record<string, StatusMeta>
+  open: colors.info,
+  offered: colors.warning,
+  confirmed: colors.accent,
+  picked_up: colors.teal,
+  in_transit: colors.purple,
+  delivered: colors.success,
+  cancelled: colors.neutral,
+} as const
 
 export const offerStatus = {
-  pending: { label: en.status.offer.pending, color: colors.warning },
-  accepted: { label: en.status.offer.accepted, color: colors.success },
-  rejected: { label: en.status.offer.rejected, color: colors.danger },
-  withdrawn: { label: en.status.offer.withdrawn, color: colors.neutral },
-} as const satisfies Record<string, StatusMeta>
+  pending: colors.warning,
+  accepted: colors.success,
+  rejected: colors.danger,
+  withdrawn: colors.neutral,
+} as const
 
 export const tripStatus = {
-  active: { label: en.status.trip.active, color: colors.success },
-  completed: { label: en.status.trip.completed, color: colors.info },
-  cancelled: { label: en.status.trip.cancelled, color: colors.neutral },
-} as const satisfies Record<string, StatusMeta>
+  active: colors.success,
+  completed: colors.info,
+  cancelled: colors.neutral,
+} as const
 
 export const accountStatus = {
-  active: { label: en.status.account.active, color: colors.success },
-  suspended: { label: en.status.account.suspended, color: colors.danger },
-} as const satisfies Record<string, StatusMeta>
+  active: colors.success,
+  suspended: colors.danger,
+} as const
 
 export const userRole = {
-  customer: { label: en.status.role.customer, color: colors.info },
-  carrier: { label: en.status.role.carrier, color: colors.teal },
-  admin: { label: en.status.role.admin, color: colors.neutral },
-} as const satisfies Record<string, StatusMeta>
+  customer: colors.info,
+  carrier: colors.teal,
+  admin: colors.neutral,
+} as const
 
 export const dimensionSource = {
-  manual: { label: en.status.dimension.manual, color: colors.neutral },
-  estimated: { label: en.status.dimension.estimated, color: colors.purple },
-} as const satisfies Record<string, StatusMeta>
+  manual: colors.neutral,
+  estimated: colors.purple,
+} as const
 
 const tables = {
   request: requestStatus,
@@ -59,6 +59,7 @@ const tables = {
 export type StatusKind = keyof typeof tables
 
 export function statusMeta(kind: StatusKind, value: string): StatusMeta {
-  const table: Record<string, StatusMeta> = tables[kind]
-  return table[value] ?? { label: value, color: colors.neutral }
+  const color = (tables[kind] as Record<string, string>)[value] ?? colors.neutral
+  const labels = en.status[kind] as Record<string, string>
+  return { label: labels[value] ?? value, color }
 }

@@ -60,6 +60,9 @@ export const en = {
     offersCardHint: 'Prices and status',
     currentShipment: 'Current shipment',
     offers: 'offers',
+    requestIdLabel: 'ID',
+    currencyCode: 'SAR',
+    routeArrow: '→',
     created: 'Created',
     estimated: 'Estimated',
     packageOne: 'package',
@@ -115,6 +118,12 @@ export const en = {
     freeCancellationRecord: 'Cancelled with no fee.',
     notFoundTitle: 'Request not found',
     notFoundMessage: 'This request is not on your account.',
+    editMissing: 'Enter the pickup and destination city and address.',
+    editSameAddress: 'Pickup and destination must be different.',
+    editInvalidDate: 'Use a pickup date of today or later, as YYYY-MM-DD.',
+    editOnlyOpen: 'Only an open request can be edited.',
+    reopenOnlyOffered: 'Only an offered request can be reopened.',
+    requestMissing: 'Request not found.',
     changesSaved: 'Changes saved.',
     requestReopened: 'Request reopened. You can edit it now.',
     requestCancelled: 'Request cancelled.',
@@ -170,3 +179,25 @@ export const en = {
     },
   },
 } as const
+
+/** Maps stored error codes from request actions to English copy. */
+export function requestErrorText(message: string): string {
+  switch (message) {
+    case 'missing':
+      return en.customer.editMissing
+    case 'same_address':
+      return en.customer.editSameAddress
+    case 'invalid_date':
+      return en.customer.editInvalidDate
+    case 'edit_only_open':
+      return en.customer.editOnlyOpen
+    case 'reopen_only_offered':
+      return en.customer.reopenOnlyOffered
+    case 'cancel_closed':
+      return en.customer.cancelBlocked
+    case 'not_found':
+      return en.customer.requestMissing
+    default:
+      return message
+  }
+}
