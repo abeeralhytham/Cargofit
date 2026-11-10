@@ -346,15 +346,15 @@ const styles = StyleSheet.create({
   parcelLid: {
     width: 18,
     height: 6,
-    borderTopStartRadius: 3,
-    borderTopEndRadius: 3,
+    borderTopLeftRadius: 3,
+    borderTopRightRadius: 3,
     backgroundColor: colors.petrol,
   },
   parcelBody: {
     width: 22,
     height: 14,
-    borderBottomStartRadius: 3,
-    borderBottomEndRadius: 3,
+    borderBottomLeftRadius: 3,
+    borderBottomRightRadius: 3,
     backgroundColor: colors.lime,
   },
   requestId: {
