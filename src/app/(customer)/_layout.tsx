@@ -18,6 +18,17 @@ export default function CustomerLayout() {
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="my-requests"
+        options={{
+          title: en.customer.requestsTitle,
+          headerStyle: { backgroundColor: colors.ice },
+          headerTintColor: colors.petrol,
+          headerTitleStyle: { color: colors.petrol },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.ice },
+        }}
+      />
       <Stack.Screen name="requests/[id]" options={{ title: en.customer.requestDetailsTitle }} />
     </Stack>
   )

@@ -1,4 +1,5 @@
 import { router } from 'expo-router'
+import { SymbolView } from 'expo-symbols'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { StatusBadge } from '@/components/shared/StatusBadge'
@@ -78,6 +79,10 @@ function openRequest(id: string) {
   })
 }
 
+function openMyRequests() {
+  router.push('/(customer)/my-requests')
+}
+
 export function CustomerHome() {
   const { profile } = useAuth()
   const current = SAMPLE_REQUESTS[0]
@@ -131,6 +136,32 @@ export function CustomerHome() {
           <Text style={styles.actionHint}>{en.customer.offersCardHint}</Text>
         </Pressable>
       </View>
+
+      {profile?.role === 'customer' ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={en.customer.requestsTitle}
+          onPress={openMyRequests}
+          style={styles.requestsEntry}
+        >
+          <View style={styles.requestsEntryIcon}>
+            <SymbolView
+              name={{ ios: 'shippingbox.fill', android: 'inventory_2', web: 'inventory_2' }}
+              tintColor={colors.petrol}
+              size={20}
+            />
+          </View>
+          <View style={styles.requestsEntryCopy}>
+            <Text style={styles.actionTitle}>{en.customer.requestsTitle}</Text>
+            <Text style={styles.actionHint}>{en.customer.requestsHint}</Text>
+          </View>
+          <SymbolView
+            name={{ ios: 'chevron.forward', android: 'chevron_right', web: 'chevron_right' }}
+            tintColor={colors.petrol}
+            size={16}
+          />
+        </Pressable>
+      ) : null}
 
       <Text style={styles.section}>{en.customer.currentShipment}</Text>
       <Pressable accessibilityRole="button" onPress={() => openRequest(current.id)} style={styles.hero}>
@@ -313,6 +344,27 @@ const styles = StyleSheet.create({
   actionHintLight: {
     color: colors.lime,
     fontSize: 13,
+  },
+  requestsEntry: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 84,
+    borderRadius: 26,
+    backgroundColor: colors.surface,
+    padding: spacing.md,
+  },
+  requestsEntryIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.lime,
+  },
+  requestsEntryCopy: {
+    flex: 1,
+    gap: 2,
   },
   section: {
     color: colors.petrol,
