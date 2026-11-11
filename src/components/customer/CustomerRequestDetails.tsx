@@ -12,6 +12,7 @@ import {
 } from 'react-native'
 import { SymbolView } from 'expo-symbols'
 
+import { CustomerOffers } from '@/components/customer/CustomerOffers'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TextField } from '@/components/ui/TextField'
@@ -377,6 +378,8 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
           </Text>
         </View>
       </View>
+
+      <CustomerOffers requestId={request.id} />
 
       {notice ? <Text style={styles.note}>{notice}</Text> : null}
       {formError ? <Text style={styles.late}>{formError}</Text> : null}

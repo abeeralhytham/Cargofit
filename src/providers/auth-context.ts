@@ -1,0 +1,24 @@
+import type { Session } from '@supabase/supabase-js'
+import { createContext } from 'react'
+
+export type AppProfile = {
+  id: string
+  full_name: string
+  phone: string
+  role: 'customer' | 'carrier' | 'admin'
+  account_status: 'active' | 'suspended'
+  /** False only when sign-up stored carrier_verified: false. Legacy accounts stay allowed. */
+  carrierVerified: boolean
+}
+
+export type AuthContextValue = {
+  session: Session | null
+  profile: AppProfile | null
+  loading: boolean
+  isPreview: boolean
+  authMessage: string | null
+  signOut: () => Promise<void>
+  enterPreview: (role: 'customer' | 'carrier') => void
+}
+
+export const AuthContext = createContext<AuthContextValue | null>(null)

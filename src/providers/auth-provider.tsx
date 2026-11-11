@@ -1,31 +1,11 @@
 import { en } from '@/lib/i18n/en'
-import type { Session } from '@supabase/supabase-js'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import { canUsePreview, createPreviewProfile, type PreviewProfile, type PreviewRole } from '@/lib/preview'
 import { supabase } from '@/lib/supabase'
+import { AuthContext, type AppProfile, type AuthContextValue } from '@/providers/auth-context'
 
-export type AppProfile = {
-  id: string
-  full_name: string
-  phone: string
-  role: 'customer' | 'carrier' | 'admin'
-  account_status: 'active' | 'suspended'
-  /** False only when sign-up stored carrier_verified: false. Legacy accounts stay allowed. */
-  carrierVerified: boolean
-}
-
-type AuthContextValue = {
-  session: Session | null
-  profile: AppProfile | null
-  loading: boolean
-  isPreview: boolean
-  authMessage: string | null
-  signOut: () => Promise<void>
-  enterPreview: (role: PreviewRole) => void
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null)
+export type { AppProfile } from '@/providers/auth-context'
 
 function isUnverifiedCarrier(metadata: unknown): boolean {
   if (!metadata || typeof metadata !== 'object') {

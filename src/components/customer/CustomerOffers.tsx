@@ -1,0 +1,312 @@
+import { en } from '@/lib/i18n/en'
+import { useEffect, useState } from 'react'
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+import { SymbolView } from 'expo-symbols'
+
+import { StatusBadge } from '@/components/shared/StatusBadge'
+import { Button } from '@/components/ui/Button'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { formatDate, formatSAR } from '@/lib/format'
+import { acceptMockOffer, loadMockOffers, type MockOffer } from '@/lib/preview-offers'
+import { colors } from '@/theme/colors'
+import { spacing } from '@/theme/spacing'
+
+type Phase = 'loading' | 'ready' | 'error'
+
+function availabilityText(offer: MockOffer): string | null {
+  if (offer.availability === 'insufficient_capacity') {
+    return en.customer.offerCapacity
+  }
+  if (offer.availability === 'unavailable') {
+    return en.customer.offerUnavailable
+  }
+  return null
+}
+
+function canAccept(offer: MockOffer): boolean {
+  return offer.status === 'pending' && offer.availability === 'available'
+}
+
+export function CustomerOffers({ requestId }: { requestId: string }) {
+  const [phase, setPhase] = useState<Phase>('loading')
+  const [offers, setOffers] = useState<MockOffer[]>([])
+  const [reload, setReload] = useState(0)
+  const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const requestKey = `${requestId}:${reload}`
+  const [seenKey, setSeenKey] = useState(requestKey)
+  const selected = offers.find((offer) => offer.id === confirmId) ?? null
+
+  if (seenKey !== requestKey) {
+    setSeenKey(requestKey)
+    setPhase('loading')
+    setOffers([])
+    setConfirmId(null)
+    setNotice(null)
+    setActionError(null)
+  }
+
+  useEffect(() => {
+    let active = true
+    void loadMockOffers(requestId)
+      .then((rows) => {
+        if (!active) {
+          return
+        }
+        setOffers(rows)
+        setPhase('ready')
+      })
+      .catch(() => {
+        if (!active) {
+          return
+        }
+        setOffers([])
+        setPhase('error')
+      })
+    return () => {
+      active = false
+    }
+  }, [requestId, reload])
+
+  function acceptSelected() {
+    if (!selected) {
+      return
+    }
+    try {
+      setOffers(acceptMockOffer(requestId, selected.id))
+      setConfirmId(null)
+      setActionError(null)
+      setNotice(en.customer.offerAccepted)
+    } catch {
+      setConfirmId(null)
+      setNotice(null)
+      setActionError(en.customer.offerUnavailable)
+    }
+  }
+
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.heading}>
+        <Text style={styles.section}>{en.customer.offersCompareTitle}</Text>
+        {phase === 'ready' && offers.length > 0 ? <Text style={styles.muted}>{en.customer.offersSortedByPrice}</Text> : null}
+      </View>
+
+      {phase === 'loading' ? (
+        <View style={styles.card}>
+          <ActivityIndicator color={colors.petrol} />
+          <Text style={styles.muted}>{en.customer.loadingOffers}</Text>
+        </View>
+      ) : null}
+
+      {phase === 'error' ? (
+        <View style={styles.card}>
+          <EmptyState title={en.customer.offersErrorTitle} message={en.customer.offersErrorMessage} />
+          <Button label={en.customer.retry} variant="brand" onPress={() => setReload((count) => count + 1)} />
+        </View>
+      ) : null}
+
+      {phase === 'ready' && offers.length === 0 ? (
+        <View style={styles.card}>
+          <EmptyState title={en.customer.noOffersTitle} message={en.customer.noOffersMessage} />
+        </View>
+      ) : null}
+
+      {phase === 'ready'
+        ? offers.map((offer, index) => {
+            const blocked = availabilityText(offer)
+            const lowest = index === 0
+            const selectedOffer = offer.status === 'accepted'
+            return (
+              <View key={offer.id} style={[styles.card, selectedOffer ? styles.selectedCard : null]}>
+                {selectedOffer ? (
+                  <View style={styles.selectedBadge}>
+                    <Text style={styles.selectedLabel}>{en.customer.selectedOffer}</Text>
+                  </View>
+                ) : null}
+                <View style={styles.cardTop}>
+                  <View style={styles.mark}>
+                    <Text style={styles.rank}>{index + 1}</Text>
+                  </View>
+                  <View style={styles.priceCopy}>
+                    <Text style={styles.caption}>{en.customer.offerPriceLabel}</Text>
+                    <Text style={styles.price}>{formatSAR(offer.priceSar)}</Text>
+                    {lowest ? (
+                      <View style={styles.lowestBadge}>
+                        <Text style={styles.lowestLabel}>{en.customer.lowestPrice}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <StatusBadge kind="offer" value={offer.status} />
+                </View>
+                <OfferLine
+                  icon={{ ios: 'person.fill', android: 'person', web: 'person' }}
+                  label={en.customer.carrierLabel}
+                  value={offer.carrierName}
+                />
+                <OfferLine
+                  icon={{ ios: 'truck.box.fill', android: 'local_shipping', web: 'local_shipping' }}
+                  label={en.customer.vehicleTypeLabel}
+                  value={offer.vehicleType}
+                />
+                <OfferLine
+                  icon={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }}
+                  label={en.customer.proposedPickupAtLabel}
+                  value={formatDate(offer.proposedPickupAt)}
+                />
+                {blocked ? <Text style={styles.blocked}>{blocked}</Text> : null}
+                {canAccept(offer) ? (
+                  <Button label={en.customer.acceptOffer} variant="brand" onPress={() => setConfirmId(offer.id)} />
+                ) : null}
+              </View>
+            )
+          })
+        : null}
+
+      {notice ? <Text style={styles.note}>{notice}</Text> : null}
+      {actionError ? <Text style={styles.blocked}>{actionError}</Text> : null}
+
+      {selected ? (
+        <View style={styles.card}>
+          <Text style={styles.section}>{en.customer.acceptOfferTitle}</Text>
+          <Text style={styles.value}>
+            {selected.carrierName} · {formatSAR(selected.priceSar)}
+          </Text>
+          <Text style={styles.muted}>{en.customer.acceptOfferMessage}</Text>
+          <Button label={en.customer.confirmAccept} variant="brand" onPress={acceptSelected} />
+          <Button label={en.customer.keepComparing} variant="secondary" onPress={() => setConfirmId(null)} />
+        </View>
+      ) : null}
+    </View>
+  )
+}
+
+function OfferLine({
+  icon,
+  label,
+  value,
+}: {
+  icon: { ios: 'person.fill' | 'truck.box.fill' | 'calendar'; android: 'person' | 'local_shipping' | 'calendar_month'; web: 'person' | 'local_shipping' | 'calendar_month' }
+  label: string
+  value: string
+}) {
+  return (
+    <View style={styles.line}>
+      <View style={styles.mark}>
+        <SymbolView name={icon} tintColor={colors.petrol} size={14} />
+      </View>
+      <View style={styles.lineCopy}>
+        <Text style={styles.caption}>{label}</Text>
+        <Text style={styles.value}>{value}</Text>
+      </View>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  wrap: {
+    gap: spacing.sm + spacing.xs,
+  },
+  heading: {
+    gap: 2,
+  },
+  section: {
+    color: colors.petrol,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: 22,
+    padding: spacing.md,
+    gap: spacing.sm + spacing.xs,
+  },
+  selectedCard: {
+    borderWidth: 1.5,
+    borderColor: colors.lime,
+  },
+  selectedBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.lime,
+    borderRadius: 999,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+  },
+  selectedLabel: {
+    color: colors.petrol,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  lowestBadge: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.xs,
+    backgroundColor: colors.lime,
+    borderRadius: 999,
+    paddingVertical: 2,
+    paddingHorizontal: spacing.sm,
+  },
+  lowestLabel: {
+    color: colors.petrol,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  cardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  mark: {
+    width: 32,
+    height: 32,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.ice,
+  },
+  rank: {
+    color: colors.petrol,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  priceCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  price: {
+    color: colors.petrol,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  line: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  lineCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  caption: {
+    color: colors.textMuted,
+    fontSize: 12,
+  },
+  value: {
+    color: colors.petrol,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  muted: {
+    color: colors.textMuted,
+    fontSize: 13,
+  },
+  note: {
+    color: colors.petrol,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  blocked: {
+    color: colors.danger,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+})
