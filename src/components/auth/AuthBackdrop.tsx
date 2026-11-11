@@ -3,13 +3,13 @@ import { StyleSheet, Text, View } from 'react-native'
 import { colors } from '@/theme/colors'
 
 /** Soft shapes behind the auth screens. Touches pass through. */
-export function AuthBackdrop() {
+export function AuthBackdrop({ watermark = true }: { watermark?: boolean }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <View style={styles.ice} />
       <View style={styles.lime} />
       <View style={styles.petrol} />
-      <Text style={styles.watermark}>CARGOFIT</Text>
+      {watermark ? <Text style={styles.watermark}>CARGOFIT</Text> : null}
     </View>
   )
 }

@@ -1,3 +1,4 @@
+import { Image } from 'expo-image'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -71,6 +72,14 @@ export default function LoginScreen() {
         >
           <BackButton label={en.auth.changeAccount} onPress={() => router.replace('/welcome')} />
 
+          <View accessibilityRole="image" accessibilityLabel="CARGOFIT" style={styles.logoFrame}>
+            <Image
+              source={require('../../../assets/images/logo-text.svg')}
+              style={styles.logo}
+              contentFit="fill"
+            />
+          </View>
+
           <Text style={styles.title}>{en.auth.loginTitle}</Text>
           <Text style={styles.hint}>{hint}</Text>
           <Text style={styles.switchRow}>
@@ -129,6 +138,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: spacing.lg,
     gap: spacing.md,
+  },
+  logoFrame: {
+    width: 228,
+    height: 78,
+    alignSelf: 'center',
+    overflow: 'hidden',
+    backgroundColor: 'transparent',
+  },
+  logo: {
+    width: 305,
+    height: 305,
+    marginLeft: -39,
+    marginTop: -120,
   },
   title: {
     color: colors.petrol,

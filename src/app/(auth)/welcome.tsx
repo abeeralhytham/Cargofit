@@ -1,3 +1,4 @@
+import { Image } from 'expo-image'
 import { router } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -36,9 +37,15 @@ export default function ChooseRoleScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <AuthBackdrop />
+      <AuthBackdrop watermark={false} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.wordmark}>CARGOFIT</Text>
+        <View accessibilityRole="image" accessibilityLabel="CARGOFIT" style={styles.logoFrame}>
+          <Image
+            source={require('../../../assets/images/logo-text.svg')}
+            style={styles.logo}
+            contentFit="fill"
+          />
+        </View>
         <Text style={styles.title}>{en.auth.welcomeTitle}</Text>
         <Text style={styles.subtitle}>{en.auth.welcomeSubtitle}</Text>
         <View style={styles.cards}>
@@ -98,12 +105,18 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.sm,
   },
-  wordmark: {
-    color: colors.petrol,
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 2,
-    textAlign: 'center',
+  logoFrame: {
+    width: 228,
+    height: 78,
+    alignSelf: 'center',
+    overflow: 'hidden',
+    backgroundColor: 'transparent',
+  },
+  logo: {
+    width: 305,
+    height: 305,
+    marginLeft: -39,
+    marginTop: -120,
   },
   title: {
     color: colors.petrol,
