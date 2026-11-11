@@ -1,6 +1,6 @@
-import { router, Stack } from 'expo-router'
+import { Stack } from 'expo-router'
 
-import { BackButton } from '@/components/shared/BackButton'
+import { stackBackOptions } from '@/components/shared/BackButton'
 import { en } from '@/lib/i18n/en'
 import { colors } from '@/theme/colors'
 
@@ -15,7 +15,7 @@ export default function CustomerLayout() {
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.accent,
         headerTitleStyle: { color: colors.text },
-        headerLeft: ({ canGoBack }) => (canGoBack ? <BackButton onPress={() => router.back()} /> : null),
+        ...stackBackOptions('/(customer)/(tabs)'),
         contentStyle: { backgroundColor: colors.background },
       }}
     >

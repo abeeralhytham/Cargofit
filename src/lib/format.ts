@@ -24,6 +24,20 @@ export function formatDate(value: string | Date): string {
   return new Intl.DateTimeFormat('en-GB', riyadhDate).format(date)
 }
 
+const riyadhDateTime: Intl.DateTimeFormatOptions = {
+  ...riyadhDate,
+  hour: '2-digit',
+  minute: '2-digit',
+}
+
+export function formatDateTime(value: string | Date): string {
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) {
+    return String(value)
+  }
+  return new Intl.DateTimeFormat('en-GB', riyadhDateTime).format(date)
+}
+
 export function formatSAR(amount: number | string): string {
   const value = asNumber(amount)
   if (value === null) {

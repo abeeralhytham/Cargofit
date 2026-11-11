@@ -1,3 +1,4 @@
+import { router, type Href } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
@@ -7,6 +8,24 @@ import { spacing } from '@/theme/spacing'
 type Props = {
   onPress: () => void
   label?: string
+}
+
+/** Stack header options: the shared boxed arrow, never the system chevron. */
+export function stackBackOptions(fallback: Href) {
+  return {
+    headerBackVisible: false,
+    headerLeft: () => (
+      <BackButton
+        onPress={() => {
+          if (router.canGoBack()) {
+            router.back()
+          } else {
+            router.replace(fallback)
+          }
+        }}
+      />
+    ),
+  }
 }
 
 /** Shared back control. The box is the arrow; the label is optional. */

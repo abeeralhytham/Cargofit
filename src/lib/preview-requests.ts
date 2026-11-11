@@ -1,3 +1,4 @@
+import { acceptMockOffer } from '@/lib/preview-offers'
 import { validateNewPackage, type NewPackageInput, type ShipmentPackage } from '@/lib/queries/packages'
 import {
   cancellationWindow,
@@ -5,7 +6,9 @@ import {
   type CustomerRequestDetail,
   type CustomerRequestSummary,
   type RequestEdits,
+  type RequestStatus,
 } from '@/lib/queries/requests'
+import type { ShipmentCarrier, StatusEvent } from '@/lib/queries/status'
 
 /**
  * In-memory shipment requests for preview mode only.
@@ -105,6 +108,152 @@ const previewRequests: PreviewRequest[] = [
   },
 ]
 
+type PreviewTracking = {
+  createdAt: string
+  events: StatusEvent[]
+  transportDocument: string | null
+  carrier: ShipmentCarrier | null
+}
+
+const previewTracking = new Map<string, PreviewTracking>([
+  ['CF-104900', track('2026-11-11T09:00:00+03:00', [], null, null)],
+  [
+    'CF-104821',
+    track('2026-10-18T09:30:00+03:00', [{ status: 'offered', at: '2026-10-18T16:00:00+03:00' }], null, null),
+  ],
+  [
+    'CF-104744',
+    track(
+      '2026-10-15T08:00:00+03:00',
+      [
+        { status: 'offered', at: '2026-10-15T13:00:00+03:00' },
+        { status: 'confirmed', at: '2026-10-15T18:00:00+03:00' },
+      ],
+      null,
+      { name: 'Nora Alsaleh', phone: '+966500000744', vehicleType: 'Box truck' },
+    ),
+  ],
+  [
+    'CF-104510',
+    track(
+      '2026-10-13T08:00:00+03:00',
+      [
+        { status: 'offered', at: '2026-10-13T12:00:00+03:00' },
+        { status: 'confirmed', at: '2026-10-13T15:00:00+03:00' },
+        { status: 'picked_up', at: '2026-10-14T08:30:00+03:00' },
+      ],
+      'TD-510482',
+      { name: 'Omar Alqahtani', phone: '+966500000510', vehicleType: 'Flatbed' },
+    ),
+  ],
+  [
+    'CF-104655',
+    track(
+      '2026-10-12T09:00:00+03:00',
+      [
+        { status: 'offered', at: '2026-10-12T14:00:00+03:00' },
+        { status: 'confirmed', at: '2026-10-12T18:30:00+03:00' },
+        { status: 'picked_up', at: '2026-10-13T16:00:00+03:00' },
+        { status: 'in_transit', at: '2026-10-13T18:10:00+03:00' },
+      ],
+      'TD-655219',
+      { name: 'Sara Alharbi', phone: '+966500000655', vehicleType: 'Box truck' },
+    ),
+  ],
+  [
+    'CF-104102',
+    track(
+      '2026-10-02T10:00:00+03:00',
+      [
+        { status: 'offered', at: '2026-10-02T15:00:00+03:00' },
+        { status: 'confirmed', at: '2026-10-02T19:00:00+03:00' },
+        { status: 'picked_up', at: '2026-10-03T09:00:00+03:00' },
+        { status: 'in_transit', at: '2026-10-03T12:30:00+03:00' },
+        { status: 'delivered', at: '2026-10-04T17:40:00+03:00' },
+      ],
+      'TD-102774',
+      { name: 'Nora Alsaleh', phone: '+966500000102', vehicleType: 'Box truck' },
+    ),
+  ],
+  [
+    'CF-104330',
+    track('2026-09-27T10:00:00+03:00', [{ status: 'cancelled', at: '2026-09-27T19:00:00+03:00' }], null, null),
+  ],
+])
+
+function track(
+  createdAt: string,
+  events: StatusEvent[],
+  transportDocument: string | null,
+  carrier: ShipmentCarrier | null,
+): PreviewTracking {
+  return { createdAt, events, transportDocument, carrier }
+}
+
+function trackingFor(id: string): PreviewTracking {
+  const existing = previewTracking.get(id)
+  if (existing) {
+    return existing
+  }
+  const created: PreviewTracking = { createdAt: new Date().toISOString(), events: [], transportDocument: null, carrier: null }
+  previewTracking.set(id, created)
+  return created
+}
+
+function stamp(events: StatusEvent[], status: RequestStatus, at: string) {
+  if (!events.some((event) => event.status === status)) {
+    events.push({ status, at })
+  }
+}
+
+const CURRENT_ORDER: RequestStatus[] = ['in_transit', 'picked_up', 'confirmed', 'offered', 'open']
+
+export function pickCurrentRequestId(rows: CustomerRequestSummary[]): string | null {
+  for (const status of CURRENT_ORDER) {
+    const match = rows.find((row) => row.status === status)
+    if (match) {
+      return match.id
+    }
+  }
+  return rows[0]?.id ?? null
+}
+
+export function getPreviewShipmentTracking(id: string): {
+  createdAt: string | null
+  events: StatusEvent[]
+  transportDocument: string | null
+  carrier: ShipmentCarrier | null
+} | null {
+  if (!previewRequests.some((request) => request.id === id)) {
+    return null
+  }
+  const row = trackingFor(id)
+  return {
+    createdAt: row.createdAt,
+    events: row.events.map((event) => ({ ...event })),
+    transportDocument: row.transportDocument,
+    carrier: row.carrier ? { ...row.carrier } : null,
+  }
+}
+
+/** Accepts a preview offer and moves an open or offered request to confirmed. */
+export function acceptPreviewShipmentOffer(requestId: string, offerId: string) {
+  const offers = acceptMockOffer(requestId, offerId)
+  const request = previewRequests.find((row) => row.id === requestId)
+  const accepted = offers.find((row) => row.id === offerId)
+  if (request && (request.status === 'open' || request.status === 'offered')) {
+    request.status = 'confirmed'
+    request.offersCount = offers.length
+  }
+  const meta = trackingFor(requestId)
+  const at = new Date().toISOString()
+  stamp(meta.events, 'confirmed', at)
+  if (accepted) {
+    meta.carrier = { name: accepted.carrierName, phone: '', vehicleType: accepted.vehicleType }
+  }
+  return offers
+}
+
 function packageLine(
   id: string,
   description: string,
@@ -172,6 +321,10 @@ export function reopenPreviewRequest(id: string): CustomerRequestDetail {
   }
   row.status = 'open'
   row.offersCount = 0
+  const meta = trackingFor(id)
+  meta.events = []
+  meta.carrier = null
+  meta.transportDocument = null
   return copyDetail(row)
 }
 
@@ -223,6 +376,7 @@ export function createPreviewRequest(edits: RequestEdits, packages: NewPackageIn
     ),
   }
   previewRequests.unshift(row)
+  trackingFor(id)
   return copyDetail(row)
 }
 
@@ -234,5 +388,6 @@ export function cancelPreviewRequest(id: string): CustomerRequestDetail {
   }
   row.status = 'cancelled'
   row.cancellation = window
+  stamp(trackingFor(id).events, 'cancelled', new Date().toISOString())
   return copyDetail(row)
 }

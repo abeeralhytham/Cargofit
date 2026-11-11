@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SymbolView } from 'expo-symbols'
 
+import { BackButton } from '@/components/shared/BackButton'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -385,7 +386,18 @@ export function CustomerNewRequest() {
       automaticallyAdjustKeyboardInsets
     >
       <View style={styles.intro}>
-        <Text style={styles.title}>{en.customer.newRequestTitle}</Text>
+        <View style={styles.titleRow}>
+          <BackButton
+            onPress={() => {
+              if (router.canGoBack()) {
+                router.back()
+              } else {
+                router.navigate('/(customer)/(tabs)')
+              }
+            }}
+          />
+          <Text style={styles.title}>{en.customer.newRequestTitle}</Text>
+        </View>
         <Text style={styles.hint}>{en.customer.newRequestHint}</Text>
       </View>
 
@@ -662,6 +674,11 @@ const styles = StyleSheet.create({
   },
   intro: {
     gap: spacing.xs,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   title: {
     color: colors.petrol,
