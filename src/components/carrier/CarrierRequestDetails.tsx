@@ -1,5 +1,5 @@
 import { en } from '@/lib/i18n/en'
-import { useFocusEffect } from 'expo-router'
+import { router, useFocusEffect, type Href } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { useCallback, useRef, useState, type ComponentProps } from 'react'
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -201,6 +201,21 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
         <View style={styles.divider} />
         <DistanceRow label={en.carrier.browseTotalExtra} value={formatDistanceKm(extraDistanceKm(detail))} emphasis />
       </View>
+
+      {!submitted && tripId.trim() !== '' ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() =>
+            router.push({
+              pathname: '/(carrier)/submit-offer',
+              params: { requestId: detail.requestId, tripId },
+            } as Href)
+          }
+          style={styles.submitButton}
+        >
+          <Text style={styles.submitLabel}>{en.carrier.submitOfferTitle}</Text>
+        </Pressable>
+      ) : null}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
     </ScrollView>
@@ -424,6 +439,18 @@ const styles = StyleSheet.create({
   },
   totalValue: {
     color: routeGreen,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  submitButton: {
+    minHeight: 52,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.petrol,
+  },
+  submitLabel: {
+    color: colors.lime,
     fontSize: 16,
     fontWeight: '700',
   },

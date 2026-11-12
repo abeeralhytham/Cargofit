@@ -86,6 +86,17 @@ export default function CarrierLayout() {
           contentStyle: { backgroundColor: colors.ice },
         }}
       />
+      <Stack.Screen
+        name="submit-offer"
+        options={{
+          title: en.carrier.submitOfferTitle,
+          headerStyle: { backgroundColor: colors.ice },
+          headerTintColor: colors.petrol,
+          headerTitleStyle: { color: colors.petrol },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.ice },
+        }}
+      />
       <Stack.Screen name="shipments/[id]" options={{ title: en.carrier.shipmentTitle }} />
     </Stack>
   )

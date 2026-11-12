@@ -295,20 +295,80 @@ export function listPreviewCompatibleRequests(tripId: string): CompatibleRequest
   return matches(trip).map((row) => row.summary)
 }
 
-export function getPreviewCompatibleDetail(tripId: string, requestId: string): CompatibleRequestDetail | null {
-  const trip = getPreviewTrip(tripId)
-  if (!trip || trip.status !== 'active') {
-    return null
-  }
-  const match = matches(trip).find((row) => row.id === requestId)
-  if (!match) {
-    return null
-  }
+function toDetail(trip: PreviewTrip, load: PreviewLoad, summary: CompatibleRequest): CompatibleRequestDetail {
   return {
-    ...match.summary,
-    pickupAddress: match.pickupAddress,
-    destinationAddress: match.destinationAddress,
-    packages: match.packages.map((item) => ({ ...item })),
+    ...summary,
+    pickupAddress: load.pickupAddress,
+    destinationAddress: load.destinationAddress,
+    packages: load.packages.map((item) => ({ ...item })),
     trip: toCarrierTrip(trip),
   }
+}
+
+export type PreviewOfferCase =
+  | { status: 'incompatible' }
+  | { status: 'capacity'; detail: CompatibleRequestDetail }
+  | { status: 'open'; detail: CompatibleRequestDetail }
+  | { status: 'sent'; detail: CompatibleRequestDetail }
+
+/** Why a preview request can or cannot take an offer on this trip. Does not write anything. */
+export function previewOfferCase(tripId: string, requestId: string): PreviewOfferCase {
+  const trip = getPreviewTrip(tripId)
+  const load = loads.find((item) => item.id === requestId)
+  if (!trip || trip.status !== 'active' || !load) {
+    return { status: 'incompatible' }
+  }
+  const pickupDeadheadKm = deadheadKm(trip.originCity, load.pickupCity)
+  const destinationDeadheadKm = deadheadKm(trip.destinationCity, load.destinationCity)
+  const days = dayDiff(load.preferredPickupDate, trip.departureAt)
+  if (
+    pickupDeadheadKm === null ||
+    destinationDeadheadKm === null ||
+    days === null ||
+    pickupDeadheadKm > trip.matchingRadiusKm ||
+    destinationDeadheadKm > trip.matchingRadiusKm ||
+    Math.abs(days) > DATE_WINDOW_DAYS
+  ) {
+    return { status: 'incompatible' }
+  }
+  const totals = cargoTotals(load.packages)
+  const detail = toDetail(trip, load, {
+    requestId: load.id,
+    pickupCity: load.pickupCity,
+    destinationCity: load.destinationCity,
+    preferredPickupDate: load.preferredPickupDate,
+    packageCount: totals.count,
+    totalWeightKg: round3(totals.weightKg),
+    totalVolumeM3: round3(totals.volumeM3),
+    pickupDeadheadKm: round3(pickupDeadheadKm),
+    destinationDeadheadKm: round3(destinationDeadheadKm),
+    daysFromDeparture: days,
+    offerSent: load.offerSent,
+  })
+  if (totals.weightKg > trip.availableWeightKg || totals.volumeM3 > trip.availableVolumeM3) {
+    return { status: 'capacity', detail }
+  }
+  return { status: load.offerSent ? 'sent' : 'open', detail }
+}
+
+/** Marks one preview request as offered. Rejects a trip that does not fit. */
+export function markPreviewOfferSent(tripId: string, requestId: string): PreviewOfferCase {
+  const current = previewOfferCase(tripId, requestId)
+  if (current.status !== 'open') {
+    return current
+  }
+  const load = loads.find((item) => item.id === requestId)
+  if (!load) {
+    return { status: 'incompatible' }
+  }
+  load.offerSent = true
+  return { status: 'sent', detail: { ...current.detail, offerSent: true } }
+}
+
+export function getPreviewCompatibleDetail(tripId: string, requestId: string): CompatibleRequestDetail | null {
+  const offer = previewOfferCase(tripId, requestId)
+  if (offer.status === 'open' || offer.status === 'sent') {
+    return offer.detail
+  }
+  return null
 }
