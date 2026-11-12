@@ -104,9 +104,6 @@ export function CarrierHome() {
           <Text style={styles.actionTitle}>{en.carrier.browseCard}</Text>
           <Text style={styles.actionHint}>{en.carrier.browseCardHint}</Text>
         </View>
-        <View style={styles.browseNew}>
-          <Text style={styles.browseNewLabel}>{en.carrier.browseNew}</Text>
-        </View>
         <SymbolView
           name={{ ios: 'chevron.forward', android: 'chevron_right', web: 'chevron_right' }}
           tintColor={colors.petrol}
@@ -234,17 +231,6 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderWidth: 1.5,
     borderColor: '#D7EF63',
-  },
-  browseNew: {
-    borderRadius: 999,
-    backgroundColor: '#E7F8D8',
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-  },
-  browseNewLabel: {
-    color: colors.success,
-    fontSize: 12,
-    fontWeight: '700',
   },
   browseCopy: {
     flex: 1,

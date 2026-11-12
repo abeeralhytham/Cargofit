@@ -240,7 +240,6 @@ export const en = {
     vehiclesCardHint: 'Fleet and capacity',
     browseCard: 'Browse Compatible Requests',
     browseCardHint: 'View matching shipping requests for your active trips',
-    browseNew: 'New',
     tripsSection: 'My trips',
     tripsCard: 'My trips',
     tripsCardHint: 'Routes and capacity',
