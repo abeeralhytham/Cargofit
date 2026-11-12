@@ -1,21 +1,11 @@
 /**
- * status_history — read-only timeline (UC-07, UC-13).
- *
- * Select rows for a request the user can see. Order by changed_at.
- * Authenticated users cannot insert, update, or delete history.
- * Triggers and the RPCs write the rows.
- *
- * supabase.rpc('advance_shipment_status', { p_request })
- *   Only the carrier on the accepted offer.
- *   confirmed → picked_up → in_transit → delivered.
- *   Returns the new request_status.
- *
- * Do not call Supabase in preview mode.
+ * Shipment timeline helpers for the customer Request Details screen.
+ * Frontend / preview phase: build the vertical timeline from mock tracking.
+ * Do not call Supabase here.
  */
 
-import { requestStatus } from '@/lib/constants'
+import { en } from '@/lib/i18n/en'
 import type { RequestStatus } from '@/lib/queries/requests'
-import { supabase } from '@/lib/supabase'
 
 export type StatusEvent = {
   status: RequestStatus
@@ -28,101 +18,84 @@ export type ShipmentCarrier = {
   vehicleType: string
 }
 
-const STATUS_KEYS = ['status', 'new_status', 'request_status', 'to_status'] as const
-const DOCUMENT_KEYS = ['transport_document_number', 'transport_document', 'waybill_number'] as const
+export type TimelineStepState = 'done' | 'current' | 'upcoming' | 'cancelled'
 
-function isRequestStatus(value: unknown): value is RequestStatus {
-  return typeof value === 'string' && value in requestStatus
+export type TimelineStepKey =
+  | 'created'
+  | 'offered'
+  | 'confirmed'
+  | 'picked_up'
+  | 'in_transit'
+  | 'delivered'
+  | 'cancelled'
+
+export type TimelineStep = {
+  key: TimelineStepKey
+  label: string
+  state: TimelineStepState
+  at: string | null
 }
 
-function readText(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : ''
+const FLOW: RequestStatus[] = ['open', 'offered', 'confirmed', 'picked_up', 'in_transit', 'delivered']
+
+function flowIndex(status: RequestStatus): number {
+  return FLOW.indexOf(status)
 }
 
-function readStatus(row: Record<string, unknown>): RequestStatus | null {
-  for (const key of STATUS_KEYS) {
-    if (isRequestStatus(row[key])) {
-      return row[key]
+function labelFor(status: RequestStatus): string {
+  if (status === 'open') {
+    return en.customer.created
+  }
+  return en.status.request[status]
+}
+
+function eventAt(events: StatusEvent[], status: RequestStatus): string | null {
+  const match = events.find((event) => event.status === status)
+  return match?.at ?? null
+}
+
+/** Vertical timeline for one request. Future steps never get a fake date. */
+export function buildShipmentTimeline(
+  status: RequestStatus,
+  createdAt: string | null,
+  events: StatusEvent[],
+): TimelineStep[] {
+  if (status === 'cancelled') {
+    const reached = events
+      .map((event) => event.status)
+      .filter((value) => value !== 'cancelled' && flowIndex(value) >= 0)
+    const lastReached = reached.reduce((max, value) => Math.max(max, flowIndex(value)), 0)
+    const steps: TimelineStep[] = FLOW.slice(0, Math.max(lastReached + 1, 1)).map((value) => ({
+      key: value === 'open' ? 'created' : (value as TimelineStepKey),
+      label: labelFor(value),
+      state: 'done' as const,
+      at: value === 'open' ? createdAt : eventAt(events, value),
+    }))
+    steps.push({
+      key: 'cancelled',
+      label: en.customer.timelineCancelled,
+      state: 'cancelled',
+      at: eventAt(events, 'cancelled'),
+    })
+    return steps
+  }
+
+  const current = Math.max(flowIndex(status), 0)
+  return FLOW.map((value, index) => {
+    const state: TimelineStepState = index < current ? 'done' : index === current ? 'current' : 'upcoming'
+    return {
+      key: value === 'open' ? 'created' : (value as TimelineStepKey),
+      label: labelFor(value),
+      state,
+      at: state === 'upcoming' ? null : value === 'open' ? createdAt : eventAt(events, value),
     }
-  }
-  return null
-}
-
-function parseEvent(value: unknown): StatusEvent | null {
-  if (!value || typeof value !== 'object') {
-    return null
-  }
-  const row = value as Record<string, unknown>
-  const status = readStatus(row)
-  const at = readText(row.changed_at)
-  if (!status || at === '') {
-    return null
-  }
-  return { status, at }
-}
-
-/** Empty when the history table cannot be read. Does not throw. */
-export async function listStatusHistory(requestId: string): Promise<StatusEvent[]> {
-  if (!supabase || requestId.trim() === '') {
-    return []
-  }
-  const { data, error } = await supabase
-    .from('status_history')
-    .select('*')
-    .eq('request_id', requestId)
-    .order('changed_at', { ascending: true })
-  if (error || !Array.isArray(data)) {
-    return []
-  }
-  return data.flatMap((row) => {
-    const event = parseEvent(row)
-    return event ? [event] : []
   })
 }
 
-export async function readTransportDocument(requestId: string): Promise<string | null> {
-  if (!supabase || requestId.trim() === '') {
-    return null
-  }
-  const { data, error } = await supabase.from('shipment_requests').select('*').eq('id', requestId).maybeSingle()
-  if (error || !data || typeof data !== 'object') {
-    return null
-  }
-  const row = data as Record<string, unknown>
-  for (const key of DOCUMENT_KEYS) {
-    const value = readText(row[key])
-    if (value !== '') {
-      return value
-    }
-  }
-  return null
+export function showCarrierDetails(status: RequestStatus): boolean {
+  return status === 'confirmed' || status === 'picked_up' || status === 'in_transit' || status === 'delivered'
 }
 
-export async function readAcceptedCarrier(requestId: string): Promise<ShipmentCarrier | null> {
-  if (!supabase || requestId.trim() === '') {
-    return null
-  }
-  const { data, error } = await supabase.rpc('get_offers', { p_request: requestId })
-  if (error || !Array.isArray(data)) {
-    return null
-  }
-  for (const value of data) {
-    if (!value || typeof value !== 'object') {
-      continue
-    }
-    const row = value as Record<string, unknown>
-    if (readText(row.status) !== 'accepted') {
-      continue
-    }
-    const name = readText(row.carrier_name)
-    if (name === '') {
-      continue
-    }
-    return {
-      name,
-      phone: readText(row.carrier_phone),
-      vehicleType: readText(row.vehicle_type),
-    }
-  }
-  return null
+export function showTransportDocument(status: RequestStatus): boolean {
+  return status === 'picked_up' || status === 'in_transit' || status === 'delivered'
 }

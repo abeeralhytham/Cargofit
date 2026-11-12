@@ -1,59 +1,35 @@
 import { en } from '@/lib/i18n/en'
-import { router } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useCallback, useState } from 'react'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { StatusBadge } from '@/components/shared/StatusBadge'
-import { formatDate, formatWeight } from '@/lib/format'
 import { statusMeta } from '@/lib/constants'
+import { formatDate, formatWeight } from '@/lib/format'
+import {
+  getPreviewCustomerRequests,
+  getPreviewRequestDetail,
+  getPreviewShipmentTracking,
+  pickCurrentRequestId,
+} from '@/lib/preview-requests'
+import type { CustomerRequestDetail, CustomerRequestSummary } from '@/lib/queries/requests'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 
-/**
- * Sample rows for the customer home layout.
- * Real reads belong in src/lib/queries/requests.ts. Do not call Supabase here.
- */
-const SAMPLE_REQUESTS = [
-  {
-    id: 'CF-104821',
-    cargo: 'Office furniture',
-    fromCity: 'Diriyah, Riyadh',
-    toCity: 'Al Hamra, Jeddah',
-    createdAt: '2026-10-18',
-    estimatedAt: '2026-10-19',
-    status: 'offered',
-    offerCount: 3,
-    packageCount: 2,
-    weightKg: 180,
-  },
-  {
-    id: 'CF-104655',
-    cargo: 'Retail cartons',
-    fromCity: 'Riyadh',
-    toCity: 'Dammam',
-    createdAt: '2026-10-12',
-    estimatedAt: '2026-10-13',
-    status: 'in_transit',
-    offerCount: 1,
-    packageCount: 4,
-    weightKg: 96,
-  },
-  {
-    id: 'CF-104102',
-    cargo: 'Home appliances',
-    fromCity: 'Riyadh',
-    toCity: 'Madinah',
-    createdAt: '2026-10-02',
-    estimatedAt: '2026-10-04',
-    status: 'delivered',
-    offerCount: 2,
-    packageCount: 1,
-    weightKg: 40,
-  },
-] as const
-
-type SampleRequest = (typeof SAMPLE_REQUESTS)[number]
+type HomeShipment = {
+  id: string
+  cargo: string
+  fromCity: string
+  toCity: string
+  createdAt: string
+  estimatedAt: string
+  status: CustomerRequestSummary['status']
+  offerCount: number
+  packageCount: number
+  weightKg: number
+}
 
 function firstName(fullName: string | undefined) {
   const name = fullName?.trim().split(/\s+/)[0]
@@ -65,7 +41,7 @@ function packageLabel(count: number) {
   return `${count} ${unit}`
 }
 
-function routeLabel(request: SampleRequest) {
+function routeLabel(request: HomeShipment) {
   if (request.offerCount > 0) {
     return `${request.offerCount} ${en.customer.offers}`
   }
@@ -83,10 +59,49 @@ function openMyRequests() {
   router.push('/(customer)/my-requests')
 }
 
+function toHomeShipment(detail: CustomerRequestDetail): HomeShipment {
+  const packageCount = detail.packages.reduce((sum, item) => sum + item.quantity, 0)
+  const weightKg = detail.packages.reduce((sum, item) => sum + item.weightKg * item.quantity, 0)
+  const cargo = detail.packages[0]?.description.trim() || en.customer.packagesTitle
+  const tracking = getPreviewShipmentTracking(detail.id)
+  return {
+    id: detail.id,
+    cargo,
+    fromCity: detail.pickupCity,
+    toCity: detail.destinationCity,
+    createdAt: tracking?.createdAt ?? detail.preferredPickupDate,
+    estimatedAt: detail.preferredPickupDate,
+    status: detail.status,
+    offerCount: detail.offersCount,
+    packageCount,
+    weightKg,
+  }
+}
+
 export function CustomerHome() {
   const { profile } = useAuth()
-  const current = SAMPLE_REQUESTS[0]
+  const [current, setCurrent] = useState<HomeShipment | null>(null)
+  const [recent, setRecent] = useState<HomeShipment[]>([])
+  const [loading, setLoading] = useState(true)
   const initial = firstName(profile?.full_name).slice(0, 1).toUpperCase()
+
+  useFocusEffect(
+    useCallback(() => {
+      setLoading(true)
+      const rows = getPreviewCustomerRequests()
+      const currentId = pickCurrentRequestId(rows)
+      const currentDetail = currentId ? getPreviewRequestDetail(currentId) : null
+      setCurrent(currentDetail ? toHomeShipment(currentDetail) : null)
+      setRecent(
+        rows
+          .slice(0, 3)
+          .map((row) => getPreviewRequestDetail(row.id))
+          .filter((row): row is CustomerRequestDetail => row !== null)
+          .map(toHomeShipment),
+      )
+      setLoading(false)
+    }, []),
+  )
 
   return (
     <ScrollView
@@ -126,7 +141,7 @@ export function CustomerHome() {
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          onPress={() => openRequest(current.id)}
+          onPress={() => (current ? openRequest(current.id) : openMyRequests())}
           style={[styles.action, styles.actionSecondary]}
         >
           <View style={styles.actionIconSecondary}>
@@ -164,26 +179,43 @@ export function CustomerHome() {
       ) : null}
 
       <Text style={styles.section}>{en.customer.currentShipment}</Text>
-      <Pressable accessibilityRole="button" onPress={() => openRequest(current.id)} style={styles.hero}>
-        <View style={styles.heroTop}>
-          <View style={styles.parcel}>
-            <View style={styles.parcelLid} />
-            <View style={styles.parcelBody} />
-          </View>
-          <View style={styles.heroCopy}>
-            <Text style={styles.requestId}>{en.customer.requestIdLabel}: {current.id}</Text>
-            <Text style={styles.cargo}>{current.cargo}</Text>
-          </View>
-          <StatusBadge kind="request" value={current.status} />
+      {loading ? (
+        <View style={styles.heroLoading}>
+          <ActivityIndicator color={colors.petrol} />
         </View>
-        <RouteTrack request={current} />
-        <Text style={styles.meta}>
-          {packageLabel(current.packageCount)} · {formatWeight(current.weightKg)}
-        </Text>
-      </Pressable>
+      ) : current ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${en.customer.currentShipment} ${current.id}`}
+          onPress={() => openRequest(current.id)}
+          style={styles.hero}
+        >
+          <View style={styles.heroTop}>
+            <View style={styles.parcel}>
+              <View style={styles.parcelLid} />
+              <View style={styles.parcelBody} />
+            </View>
+            <View style={styles.heroCopy}>
+              <Text style={styles.requestId}>
+                {en.customer.requestIdLabel}: {current.id}
+              </Text>
+              <Text style={styles.cargo}>{current.cargo}</Text>
+            </View>
+            <StatusBadge kind="request" value={current.status} />
+          </View>
+          <RouteTrack request={current} />
+          <Text style={styles.meta}>
+            {packageLabel(current.packageCount)} · {formatWeight(current.weightKg)}
+          </Text>
+        </Pressable>
+      ) : (
+        <View style={styles.hero}>
+          <Text style={styles.cargo}>{en.customer.emptyMessage}</Text>
+        </View>
+      )}
 
       <Text style={styles.section}>{en.customer.requestsTitle}</Text>
-      {SAMPLE_REQUESTS.map((request) => (
+      {recent.map((request) => (
         <Pressable
           key={request.id}
           accessibilityRole="button"
@@ -194,7 +226,9 @@ export function CustomerHome() {
             <Text style={styles.rowMarkLabel}>{request.toCity.slice(0, 1)}</Text>
           </View>
           <View style={styles.rowCopy}>
-            <Text style={styles.requestId}>{en.customer.requestIdLabel}: {request.id}</Text>
+            <Text style={styles.requestId}>
+              {en.customer.requestIdLabel}: {request.id}
+            </Text>
             <Text style={styles.rowRoute} numberOfLines={1}>
               {request.fromCity} {en.customer.routeArrow} {request.toCity}
             </Text>
@@ -207,7 +241,7 @@ export function CustomerHome() {
   )
 }
 
-function RouteTrack({ request }: { request: SampleRequest }) {
+function RouteTrack({ request }: { request: HomeShipment }) {
   return (
     <View style={styles.track}>
       <View style={styles.trackLine}>
@@ -377,6 +411,12 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     padding: spacing.md,
     gap: spacing.md,
+  },
+  heroLoading: {
+    backgroundColor: colors.surface,
+    borderRadius: 26,
+    padding: spacing.lg,
+    alignItems: 'center',
   },
   heroTop: {
     flexDirection: 'row',

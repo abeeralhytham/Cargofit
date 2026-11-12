@@ -13,6 +13,7 @@ import {
 import { SymbolView } from 'expo-symbols'
 
 import { CustomerOffers } from '@/components/customer/CustomerOffers'
+import { ShipmentTimeline } from '@/components/customer/ShipmentTimeline'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TextField } from '@/components/ui/TextField'
@@ -20,9 +21,11 @@ import { formatDate, formatDimensions, formatVolume, formatWeight } from '@/lib/
 import {
   cancelPreviewRequest,
   getPreviewRequestDetail,
+  getPreviewShipmentTracking,
   reopenPreviewRequest,
   updatePreviewRequest,
 } from '@/lib/preview-requests'
+import type { ShipmentCarrier, StatusEvent } from '@/lib/queries/status'
 import type { ShipmentPackage } from '@/lib/queries/packages'
 import {
   cancelCustomerRequest,
@@ -87,6 +90,10 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
   const [draft, setDraft] = useState<RequestEdits | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<'reopen' | 'cancel' | null>(null)
+  const [timelineCreatedAt, setTimelineCreatedAt] = useState<string | null>(null)
+  const [timelineEvents, setTimelineEvents] = useState<StatusEvent[]>([])
+  const [timelineCarrier, setTimelineCarrier] = useState<ShipmentCarrier | null>(null)
+  const [timelineDocument, setTimelineDocument] = useState<string | null>(null)
   const nextMode = useRef<LoadMode>('initial')
 
   const load = useCallback(
@@ -107,6 +114,12 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
         if (next && !canEditRequest(next.status)) {
           setEditing(false)
         }
+        const tracking =
+          isPreview || customerId === 'preview' ? getPreviewShipmentTracking(requestId) : null
+        setTimelineCreatedAt(tracking?.createdAt ?? null)
+        setTimelineEvents(tracking?.events ?? [])
+        setTimelineCarrier(tracking?.carrier ?? null)
+        setTimelineDocument(tracking?.transportDocument ?? null)
       } catch (err) {
         const message =
           err instanceof Error && err.message.trim() !== ''
@@ -129,6 +142,15 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
     }, [load]),
   )
 
+  function applyTracking(requestId: string) {
+    const tracking =
+      isPreview || customerId === 'preview' ? getPreviewShipmentTracking(requestId) : null
+    setTimelineCreatedAt(tracking?.createdAt ?? null)
+    setTimelineEvents(tracking?.events ?? [])
+    setTimelineCarrier(tracking?.carrier ?? null)
+    setTimelineDocument(tracking?.transportDocument ?? null)
+  }
+
   async function run(action: () => Promise<CustomerRequestDetail> | CustomerRequestDetail, message: string) {
     setBusy(true)
     setNotice(null)
@@ -140,6 +162,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
       setError(null)
       setEditing(false)
       setNotice(message)
+      applyTracking(next.id)
     } catch (err) {
       const text = err instanceof Error && err.message.trim() !== '' ? requestErrorText(err.message) : en.customer.requestsErrorMessage
       setFormError(text)
@@ -379,7 +402,15 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
         </View>
       </View>
 
-      <CustomerOffers requestId={request.id} />
+      <ShipmentTimeline
+        status={request.status}
+        createdAt={timelineCreatedAt}
+        events={timelineEvents}
+        carrier={timelineCarrier}
+        transportDocument={timelineDocument}
+      />
+
+      <CustomerOffers requestId={request.id} onAccepted={() => void load('focus')} />
 
       {notice ? <Text style={styles.note}>{notice}</Text> : null}
       {formError ? <Text style={styles.late}>{formError}</Text> : null}

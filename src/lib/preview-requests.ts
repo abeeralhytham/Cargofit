@@ -247,9 +247,16 @@ export function acceptPreviewShipmentOffer(requestId: string, offerId: string) {
   }
   const meta = trackingFor(requestId)
   const at = new Date().toISOString()
+  if (!meta.events.some((event) => event.status === 'offered')) {
+    stamp(meta.events, 'offered', at)
+  }
   stamp(meta.events, 'confirmed', at)
   if (accepted) {
-    meta.carrier = { name: accepted.carrierName, phone: '', vehicleType: accepted.vehicleType }
+    meta.carrier = {
+      name: accepted.carrierName,
+      phone: '+966501234567',
+      vehicleType: accepted.vehicleType,
+    }
   }
   return offers
 }

@@ -7,7 +7,8 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { formatDate, formatSAR } from '@/lib/format'
-import { acceptMockOffer, loadMockOffers, type MockOffer } from '@/lib/preview-offers'
+import { loadMockOffers, type MockOffer } from '@/lib/preview-offers'
+import { acceptPreviewShipmentOffer } from '@/lib/preview-requests'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 
@@ -27,7 +28,13 @@ function canAccept(offer: MockOffer): boolean {
   return offer.status === 'pending' && offer.availability === 'available'
 }
 
-export function CustomerOffers({ requestId }: { requestId: string }) {
+export function CustomerOffers({
+  requestId,
+  onAccepted,
+}: {
+  requestId: string
+  onAccepted?: () => void
+}) {
   const [phase, setPhase] = useState<Phase>('loading')
   const [offers, setOffers] = useState<MockOffer[]>([])
   const [reload, setReload] = useState(0)
@@ -74,10 +81,11 @@ export function CustomerOffers({ requestId }: { requestId: string }) {
       return
     }
     try {
-      setOffers(acceptMockOffer(requestId, selected.id))
+      setOffers(acceptPreviewShipmentOffer(requestId, selected.id))
       setConfirmId(null)
       setActionError(null)
       setNotice(en.customer.offerAccepted)
+      onAccepted?.()
     } catch {
       setConfirmId(null)
       setNotice(null)
