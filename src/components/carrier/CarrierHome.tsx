@@ -16,6 +16,10 @@ function openVehicles() {
   router.push('/(carrier)/my-vehicles')
 }
 
+function openTrips() {
+  router.push('/(carrier)/my-trips')
+}
+
 function openBrowse() {
   router.push('/(carrier)/(tabs)/browse')
 }
@@ -51,43 +55,61 @@ export function CarrierHome() {
       <View style={styles.actions}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={en.carrier.vehiclesCard}
-          onPress={openVehicles}
+          accessibilityLabel={en.carrier.tripsCard}
+          onPress={openTrips}
           style={[styles.action, styles.actionPrimary]}
         >
           <View style={styles.actionIconPrimary}>
+            <SymbolView
+              name={{ ios: 'map.fill', android: 'map', web: 'map' }}
+              tintColor={colors.petrol}
+              size={20}
+            />
+          </View>
+          <Text style={styles.actionTitleLight}>{en.carrier.tripsCard}</Text>
+          <Text style={styles.actionHintLight}>{en.carrier.tripsCardHint}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={en.carrier.vehiclesCard}
+          onPress={openVehicles}
+          style={[styles.action, styles.actionSecondary]}
+        >
+          <View style={styles.actionIconSecondary}>
             <SymbolView
               name={{ ios: 'truck.box.fill', android: 'local_shipping', web: 'local_shipping' }}
               tintColor={colors.petrol}
               size={20}
             />
           </View>
-          <Text style={styles.actionTitleLight}>{en.carrier.vehiclesCard}</Text>
-          <Text style={styles.actionHintLight}>{en.carrier.vehiclesCardHint}</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={en.carrier.browseCard}
-          onPress={openBrowse}
-          style={[styles.action, styles.actionSecondary]}
-        >
-          <View style={styles.actionIconSecondary}>
-            <SymbolView
-              name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
-              tintColor={colors.petrol}
-              size={18}
-            />
-          </View>
-          <Text style={styles.actionTitle}>{en.carrier.browseCard}</Text>
-          <Text style={styles.actionHint}>{en.carrier.browseCardHint}</Text>
+          <Text style={styles.actionTitle}>{en.carrier.vehiclesCard}</Text>
+          <Text style={styles.actionHint}>{en.carrier.vehiclesCardHint}</Text>
         </Pressable>
       </View>
 
-      <Text style={styles.section}>{en.carrier.tripsSection}</Text>
-      <View style={styles.panel}>
-        <Text style={styles.panelTitle}>{en.common.comingSoon}</Text>
-        <Text style={styles.actionHint}>{en.carrier.tripsEmptyHint}</Text>
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={en.carrier.browseCard}
+        onPress={openBrowse}
+        style={styles.browseRow}
+      >
+        <View style={styles.browseIcon}>
+          <SymbolView
+            name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
+            tintColor={colors.petrol}
+            size={18}
+          />
+        </View>
+        <View style={styles.browseCopy}>
+          <Text style={styles.actionTitle}>{en.carrier.browseCard}</Text>
+          <Text style={styles.actionHint}>{en.carrier.browseCardHint}</Text>
+        </View>
+        <SymbolView
+          name={{ ios: 'chevron.forward', android: 'chevron_right', web: 'chevron_right' }}
+          tintColor={colors.petrol}
+          size={16}
+        />
+      </Pressable>
     </ScrollView>
   )
 }
@@ -173,6 +195,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ice,
     marginBottom: spacing.sm,
   },
+  browseIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.ice,
+  },
   actionTitle: {
     color: colors.petrol,
     fontSize: 17,
@@ -191,21 +221,17 @@ const styles = StyleSheet.create({
     color: colors.lime,
     fontSize: 13,
   },
-  section: {
-    color: colors.petrol,
-    fontSize: 18,
-    fontWeight: '700',
-    marginTop: spacing.xs,
-  },
-  panel: {
-    backgroundColor: colors.surface,
+  browseRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 84,
     borderRadius: 26,
+    backgroundColor: colors.surface,
     padding: spacing.md,
-    gap: spacing.xs,
   },
-  panelTitle: {
-    color: colors.petrol,
-    fontSize: 16,
-    fontWeight: '700',
+  browseCopy: {
+    flex: 1,
+    gap: 2,
   },
 })

@@ -38,6 +38,25 @@ export function formatDateTime(value: string | Date): string {
   return new Intl.DateTimeFormat('en-GB', riyadhDateTime).format(date)
 }
 
+/** Compact local form value for trip inputs, Asia/Riyadh wall clock. */
+export function toDateTimeInputValue(value: string | Date): string {
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) {
+    return ''
+  }
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Riyadh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(date)
+  const read = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? ''
+  return `${read('year')}-${read('month')}-${read('day')} ${read('hour')}:${read('minute')}`
+}
+
 export function formatSAR(amount: number | string): string {
   const value = asNumber(amount)
   if (value === null) {

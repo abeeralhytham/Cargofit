@@ -42,7 +42,39 @@ export default function CarrierLayout() {
           contentStyle: { backgroundColor: colors.ice },
         }}
       />
-      <Stack.Screen name="trips/[id]" options={{ title: en.carrier.tripDetailsTitle }} />
+      <Stack.Screen
+        name="my-trips"
+        options={{
+          title: en.carrier.tripsTitle,
+          headerStyle: { backgroundColor: colors.ice },
+          headerTintColor: colors.petrol,
+          headerTitleStyle: { color: colors.petrol },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.ice },
+        }}
+      />
+      <Stack.Screen
+        name="add-trip"
+        options={{
+          title: en.carrier.addTripTitle,
+          headerStyle: { backgroundColor: colors.ice },
+          headerTintColor: colors.petrol,
+          headerTitleStyle: { color: colors.petrol },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.ice },
+        }}
+      />
+      <Stack.Screen
+        name="trips/[id]"
+        options={{
+          title: en.carrier.tripDetailsTitle,
+          headerStyle: { backgroundColor: colors.ice },
+          headerTintColor: colors.petrol,
+          headerTitleStyle: { color: colors.petrol },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.ice },
+        }}
+      />
       <Stack.Screen name="shipments/[id]" options={{ title: en.carrier.shipmentTitle }} />
     </Stack>
   )

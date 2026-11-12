@@ -26,8 +26,9 @@ export const offerStatus = {
 } as const
 
 export const tripStatus = {
+  upcoming: colors.info,
   active: colors.success,
-  completed: colors.info,
+  completed: colors.accent,
   cancelled: colors.neutral,
 } as const
 

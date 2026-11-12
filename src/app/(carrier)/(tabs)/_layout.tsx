@@ -21,6 +21,10 @@ const TAB_META = {
     label: en.tabs.home,
     icon: { ios: 'house.fill', android: 'home', web: 'home' },
   },
+  trips: {
+    label: en.tabs.trips,
+    icon: { ios: 'map.fill', android: 'map', web: 'map' },
+  },
   browse: {
     label: en.tabs.browse,
     icon: { ios: 'magnifyingglass', android: 'search', web: 'search' },
@@ -43,6 +47,7 @@ export default function CarrierTabs() {
   return (
     <Tabs tabBar={(props) => <CarrierTabBar {...props} />} screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="index" options={{ title: en.tabs.home }} />
+      <Tabs.Screen name="trips" options={{ title: en.tabs.trips }} />
       <Tabs.Screen name="browse" options={{ title: en.tabs.browse }} />
       <Tabs.Screen name="offers" options={{ title: en.tabs.offers }} />
       <Tabs.Screen name="vehicles" options={{ title: en.tabs.vehicles }} />
@@ -84,7 +89,7 @@ function CarrierTabBar({ state, emitter, navigateToTab }: CarrierTabBarProps) {
             onPress={onPress}
             style={styles.item}
           >
-            <SymbolView name={meta.icon} tintColor={color} size={22} />
+            <SymbolView name={meta.icon} tintColor={color} size={20} />
             <Text style={[styles.label, { color }]} numberOfLines={1}>
               {meta.label}
             </Text>
@@ -98,15 +103,15 @@ function CarrierTabBar({ state, emitter, navigateToTab }: CarrierTabBarProps) {
 const styles = StyleSheet.create({
   bar: {
     position: 'absolute',
-    start: 16,
-    end: 16,
+    start: 12,
+    end: 12,
     height: 68,
     borderRadius: 34,
     backgroundColor: colors.petrol,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingStart: 4,
-    paddingEnd: 4,
+    paddingStart: 2,
+    paddingEnd: 2,
   },
   item: {
     flex: 1,
@@ -114,10 +119,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 2,
     minHeight: 52,
-    paddingHorizontal: 2,
+    paddingHorizontal: 1,
   },
   label: {
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: '600',
     textAlign: 'center',
   },

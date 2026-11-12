@@ -56,6 +56,16 @@ export function listPreviewVehicles(): PreviewVehicle[] {
   return vehicles.map(copy)
 }
 
+export function getPreviewVehicle(id: string): PreviewVehicle | null {
+  const row = vehicles.find((vehicle) => vehicle.id === id)
+  return row ? copy(row) : null
+}
+
+/** Cargo volume in m³ from stored centimetres. */
+export function vehicleCargoVolumeM3(vehicle: PreviewVehicle): number {
+  return (vehicle.cargoLengthCm * vehicle.cargoWidthCm * vehicle.cargoHeightCm) / 1_000_000
+}
+
 export function validateVehicleInput(input: VehicleInput): VehicleFieldErrors {
   const errors: VehicleFieldErrors = {}
   if (input.vehicleType.trim() === '') {
