@@ -95,7 +95,7 @@ export function CarrierHome() {
       >
         <View style={styles.browseIcon}>
           <SymbolView
-            name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
+            name={{ ios: 'shippingbox.fill', android: 'inventory_2', web: 'inventory_2' }}
             tintColor={colors.petrol}
             size={18}
           />
@@ -103,6 +103,9 @@ export function CarrierHome() {
         <View style={styles.browseCopy}>
           <Text style={styles.actionTitle}>{en.carrier.browseCard}</Text>
           <Text style={styles.actionHint}>{en.carrier.browseCardHint}</Text>
+        </View>
+        <View style={styles.browseNew}>
+          <Text style={styles.browseNewLabel}>{en.carrier.browseNew}</Text>
         </View>
         <SymbolView
           name={{ ios: 'chevron.forward', android: 'chevron_right', web: 'chevron_right' }}
@@ -229,6 +232,19 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     backgroundColor: colors.surface,
     padding: spacing.md,
+    borderWidth: 1.5,
+    borderColor: '#D7EF63',
+  },
+  browseNew: {
+    borderRadius: 999,
+    backgroundColor: '#E7F8D8',
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+  },
+  browseNewLabel: {
+    color: colors.success,
+    fontSize: 12,
+    fontWeight: '700',
   },
   browseCopy: {
     flex: 1,

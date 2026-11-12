@@ -97,3 +97,11 @@ export function formatVolume(m3: number | string): string {
   }
   return `${value} m³`
 }
+
+export function formatDistanceKm(km: number | string): string {
+  const value = asNumber(km)
+  if (value === null) {
+    return `${km} km`
+  }
+  return `${Math.round(value)} km`
+}

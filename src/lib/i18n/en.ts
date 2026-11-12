@@ -238,8 +238,9 @@ export const en = {
     homeArea: 'Riyadh',
     vehiclesCard: 'My vehicles',
     vehiclesCardHint: 'Fleet and capacity',
-    browseCard: 'Browse',
-    browseCardHint: 'Find matching loads',
+    browseCard: 'Browse Compatible Requests',
+    browseCardHint: 'View matching shipping requests for your active trips',
+    browseNew: 'New',
     tripsSection: 'My trips',
     tripsCard: 'My trips',
     tripsCardHint: 'Routes and capacity',
@@ -287,8 +288,40 @@ export const en = {
     tripClosedActions: 'Completed and cancelled trips cannot be changed.',
     chooseVehicle: 'Choose a vehicle',
     chooseCity: 'Choose a city',
-    browseTitle: 'Browse requests',
-    browseHint: 'Requests that fit a trip you choose will be listed here.',
+    browseTitle: 'Compatible Requests',
+    browseHint: 'Pick an active trip to see requests that fit its route, date, and free capacity.',
+    browseSelectTrip: 'Select active trip',
+    browseClose: 'Close',
+    browseAvailable: 'Available',
+    browseActiveTrip: 'Active trip',
+    browseCompatible: 'Compatible',
+    browseOfferSubmitted: 'Offer submitted',
+    browseOfferSubmittedDetail: 'You already submitted an offer on this request.',
+    browseNoOfferDetail: 'You have not submitted an offer on this request yet.',
+    browseExtraDistance: 'Extra distance',
+    browseExtraPickup: 'Extra Pickup Distance',
+    browseExtraDelivery: 'Extra Delivery Distance',
+    browseViewDetails: 'View Request Details',
+    browseLoading: 'Loading compatible requests',
+    browseErrorTitle: 'Could not load requests',
+    browseNoTripsTitle: 'No active trips',
+    browseNoTripsMessage: 'Create a trip to see shipment requests that fit it.',
+    browseEmptyTitle: 'No compatible requests',
+    browseEmptyMessage: 'No open request fits the route, date, and remaining capacity of this trip.',
+    browsePackagesMissing: 'Package lines could not be loaded. Weight and volume from matching are shown here.',
+    browseForTrip: 'Matched to this trip',
+    browseShipmentRoute: 'Shipment Route',
+    browsePickupLocation: 'Pickup Location',
+    browseDeliveryLocation: 'Delivery Location',
+    browseCountry: 'Saudi Arabia',
+    browseParcelDetails: 'Parcel Details',
+    browseParcelType: 'Parcel Type',
+    browseTripCompatibility: 'Trip Compatibility',
+    browseTotalExtra: 'Total Extra Distance',
+    browseRequestLabel: 'Request',
+    requestTitle: 'Request Details',
+    requestNotFoundTitle: 'Request not found',
+    requestNotFoundMessage: 'This request is not compatible with the selected trip.',
     offersTitle: 'My offers',
     offersHint: 'Offers you send will be listed here.',
     offersLockedTitle: 'Account not verified',
@@ -353,6 +386,18 @@ export const en = {
     },
   },
 } as const
+
+/** How far the preferred pickup sits from the trip departure. */
+export function departureOffsetText(days: number): string {
+  const whole = Math.round(days)
+  if (whole === 0) {
+    return 'Same day as departure'
+  }
+  const count = Math.abs(whole)
+  const unit = count === 1 ? 'day' : 'days'
+  const when = whole > 0 ? 'after departure' : 'before departure'
+  return `${count} ${unit} ${when}`
+}
 
 /** Maps stored error codes from request actions to English copy. */
 export function requestErrorText(message: string): string {

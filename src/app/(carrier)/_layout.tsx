@@ -75,6 +75,17 @@ export default function CarrierLayout() {
           contentStyle: { backgroundColor: colors.ice },
         }}
       />
+      <Stack.Screen
+        name="requests/[id]"
+        options={{
+          title: en.carrier.requestTitle,
+          headerStyle: { backgroundColor: colors.ice },
+          headerTintColor: colors.petrol,
+          headerTitleStyle: { color: colors.petrol },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.ice },
+        }}
+      />
       <Stack.Screen name="shipments/[id]" options={{ title: en.carrier.shipmentTitle }} />
     </Stack>
   )
