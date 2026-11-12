@@ -1,0 +1,205 @@
+import { en } from '@/lib/i18n/en'
+import { router } from 'expo-router'
+import { useState } from 'react'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+
+import { TextField } from '@/components/ui/TextField'
+import {
+  createPreviewVehicle,
+  validateVehicleInput,
+  type VehicleFieldErrors,
+  type VehicleInput,
+} from '@/lib/preview-vehicles'
+import { colors } from '@/theme/colors'
+import { spacing } from '@/theme/spacing'
+import { text } from '@/theme/typography'
+
+const EMPTY: VehicleInput = {
+  vehicleType: '',
+  plateNumber: '',
+  cargoLengthCm: '',
+  cargoWidthCm: '',
+  cargoHeightCm: '',
+  maxPayloadKg: '',
+}
+
+export function CarrierAddVehicle() {
+  const [draft, setDraft] = useState<VehicleInput>(EMPTY)
+  const [errors, setErrors] = useState<VehicleFieldErrors>({})
+  const [saving, setSaving] = useState(false)
+
+  function change<K extends keyof VehicleInput>(key: K, value: VehicleInput[K]) {
+    setDraft((current) => ({ ...current, [key]: value }))
+    setErrors((current) => {
+      if (!current[key]) {
+        return current
+      }
+      const next = { ...current }
+      delete next[key]
+      return next
+    })
+  }
+
+  function save() {
+    if (saving) {
+      return
+    }
+    const nextErrors = validateVehicleInput(draft)
+    setErrors(nextErrors)
+    if (Object.keys(nextErrors).length > 0) {
+      return
+    }
+    setSaving(true)
+    try {
+      createPreviewVehicle(draft)
+      if (router.canGoBack()) {
+        router.back()
+      } else {
+        router.replace('/(carrier)/my-vehicles')
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+    >
+      <View style={styles.intro}>
+        <Text style={styles.title}>{en.carrier.addVehicleTitle}</Text>
+        <Text style={styles.hint}>{en.carrier.addVehicleHint}</Text>
+      </View>
+
+      <View style={styles.card}>
+        <TextField
+          label={en.carrier.vehicleType}
+          value={draft.vehicleType}
+          onChangeText={(value) => change('vehicleType', value)}
+          appearance="brand"
+        />
+        <FieldError message={errors.vehicleType} />
+
+        <TextField
+          label={en.carrier.plateNumber}
+          value={draft.plateNumber}
+          onChangeText={(value) => change('plateNumber', value)}
+          autoCapitalize="characters"
+          appearance="brand"
+        />
+        <FieldError message={errors.plateNumber} />
+
+        <Text style={styles.section}>{en.carrier.cargoSpace}</Text>
+        <TextField
+          label={en.carrier.cargoLength}
+          value={draft.cargoLengthCm}
+          onChangeText={(value) => change('cargoLengthCm', value)}
+          keyboardType="decimal-pad"
+          appearance="brand"
+        />
+        <FieldError message={errors.cargoLengthCm} />
+        <TextField
+          label={en.carrier.cargoWidth}
+          value={draft.cargoWidthCm}
+          onChangeText={(value) => change('cargoWidthCm', value)}
+          keyboardType="decimal-pad"
+          appearance="brand"
+        />
+        <FieldError message={errors.cargoWidthCm} />
+        <TextField
+          label={en.carrier.cargoHeight}
+          value={draft.cargoHeightCm}
+          onChangeText={(value) => change('cargoHeightCm', value)}
+          keyboardType="decimal-pad"
+          appearance="brand"
+        />
+        <FieldError message={errors.cargoHeightCm} />
+
+        <TextField
+          label={en.carrier.maxPayload}
+          value={draft.maxPayloadKg}
+          onChangeText={(value) => change('maxPayloadKg', value)}
+          keyboardType="decimal-pad"
+          appearance="brand"
+        />
+        <FieldError message={errors.maxPayloadKg} />
+      </View>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: saving }}
+        disabled={saving}
+        onPress={save}
+        style={({ pressed }) => [
+          styles.save,
+          pressed && !saving ? styles.pressed : null,
+          saving ? styles.disabled : null,
+        ]}
+      >
+        <Text style={styles.saveLabel}>{en.carrier.saveVehicle}</Text>
+      </Pressable>
+    </ScrollView>
+  )
+}
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) {
+    return null
+  }
+  return <Text style={text.error}>{message}</Text>
+}
+
+const styles = StyleSheet.create({
+  scroll: {
+    flex: 1,
+  },
+  content: {
+    gap: spacing.md,
+    paddingBottom: spacing.xl,
+  },
+  intro: {
+    gap: spacing.xs,
+  },
+  title: {
+    color: colors.petrol,
+    fontSize: 28,
+    fontWeight: '700',
+  },
+  hint: {
+    color: '#5E7A80',
+    fontSize: 14,
+  },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: 22,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  section: {
+    color: colors.petrol,
+    fontSize: 15,
+    fontWeight: '700',
+    marginTop: spacing.xs,
+  },
+  save: {
+    minHeight: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.petrol,
+  },
+  saveLabel: {
+    color: colors.ice,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  pressed: {
+    opacity: 0.88,
+  },
+  disabled: {
+    opacity: 0.6,
+  },
+})

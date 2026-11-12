@@ -25,6 +25,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Screen } from '@/components/ui/Screen'
 import { en } from '@/lib/i18n/en'
 import { useAuth } from '@/providers/auth-provider'
+import { colors } from '@/theme/colors'
 import { text } from '@/theme/typography'
 
 export default function OffersScreen() {
@@ -32,7 +33,7 @@ export default function OffersScreen() {
   const locked = profile?.role === 'carrier' && !profile.carrierVerified
 
   return (
-    <Screen>
+    <Screen backgroundColor={colors.ice} bottomInset={108}>
       <Text style={text.title}>{en.carrier.offersTitle}</Text>
       <EmptyState
         title={locked ? en.carrier.offersLockedTitle : en.common.comingSoon}

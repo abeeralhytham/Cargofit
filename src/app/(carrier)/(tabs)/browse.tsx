@@ -19,11 +19,12 @@ import { Text } from 'react-native'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Screen } from '@/components/ui/Screen'
 import { en } from '@/lib/i18n/en'
+import { colors } from '@/theme/colors'
 import { text } from '@/theme/typography'
 
 export default function BrowseScreen() {
   return (
-    <Screen>
+    <Screen backgroundColor={colors.ice} bottomInset={108}>
       <Text style={text.title}>{en.carrier.browseTitle}</Text>
       <EmptyState title={en.common.comingSoon} message={en.carrier.browseHint} />
     </Screen>

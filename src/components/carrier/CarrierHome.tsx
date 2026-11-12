@@ -1,0 +1,211 @@
+import { en } from '@/lib/i18n/en'
+import { router } from 'expo-router'
+import { SymbolView } from 'expo-symbols'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+
+import { useAuth } from '@/providers/auth-provider'
+import { colors } from '@/theme/colors'
+import { spacing } from '@/theme/spacing'
+
+function firstName(fullName: string | undefined) {
+  const name = fullName?.trim().split(/\s+/)[0]
+  return name || en.preview.userName
+}
+
+function openVehicles() {
+  router.push('/(carrier)/my-vehicles')
+}
+
+function openBrowse() {
+  router.push('/(carrier)/(tabs)/browse')
+}
+
+export function CarrierHome() {
+  const { profile } = useAuth()
+  const initial = firstName(profile?.full_name).slice(0, 1).toUpperCase()
+
+  return (
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.header}>
+        <View style={styles.headerCopy}>
+          <Text style={styles.hello}>
+            {en.carrier.homeHello}, {firstName(profile?.full_name)}
+          </Text>
+          <Text style={styles.areaLabel}>{en.carrier.homeAreaLabel}</Text>
+          <Text style={styles.area}>{en.carrier.homeArea}</Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={en.tabs.profile}
+          onPress={() => router.push('/(carrier)/(tabs)/profile')}
+          style={styles.avatar}
+        >
+          <Text style={styles.avatarLabel}>{initial}</Text>
+        </Pressable>
+      </View>
+
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={en.carrier.vehiclesCard}
+          onPress={openVehicles}
+          style={[styles.action, styles.actionPrimary]}
+        >
+          <View style={styles.actionIconPrimary}>
+            <SymbolView
+              name={{ ios: 'truck.box.fill', android: 'local_shipping', web: 'local_shipping' }}
+              tintColor={colors.petrol}
+              size={20}
+            />
+          </View>
+          <Text style={styles.actionTitleLight}>{en.carrier.vehiclesCard}</Text>
+          <Text style={styles.actionHintLight}>{en.carrier.vehiclesCardHint}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={en.carrier.browseCard}
+          onPress={openBrowse}
+          style={[styles.action, styles.actionSecondary]}
+        >
+          <View style={styles.actionIconSecondary}>
+            <SymbolView
+              name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
+              tintColor={colors.petrol}
+              size={18}
+            />
+          </View>
+          <Text style={styles.actionTitle}>{en.carrier.browseCard}</Text>
+          <Text style={styles.actionHint}>{en.carrier.browseCardHint}</Text>
+        </Pressable>
+      </View>
+
+      <Text style={styles.section}>{en.carrier.tripsSection}</Text>
+      <View style={styles.panel}>
+        <Text style={styles.panelTitle}>{en.common.comingSoon}</Text>
+        <Text style={styles.actionHint}>{en.carrier.tripsEmptyHint}</Text>
+      </View>
+    </ScrollView>
+  )
+}
+
+const styles = StyleSheet.create({
+  scroll: {
+    flex: 1,
+  },
+  content: {
+    gap: spacing.md,
+    paddingBottom: spacing.xl,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  headerCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  hello: {
+    color: colors.petrol,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  areaLabel: {
+    marginTop: spacing.xs,
+    color: '#5E7A80',
+    fontSize: 13,
+  },
+  area: {
+    color: colors.petrol,
+    fontSize: 28,
+    fontWeight: '700',
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.lime,
+  },
+  avatarLabel: {
+    color: colors.petrol,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: spacing.sm + spacing.xs,
+  },
+  action: {
+    flex: 1,
+    minHeight: 136,
+    borderRadius: 26,
+    padding: spacing.md,
+    justifyContent: 'flex-end',
+    gap: spacing.xs,
+  },
+  actionPrimary: {
+    backgroundColor: colors.petrol,
+  },
+  actionSecondary: {
+    backgroundColor: colors.surface,
+  },
+  actionIconPrimary: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.lime,
+    marginBottom: spacing.sm,
+  },
+  actionIconSecondary: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.ice,
+    marginBottom: spacing.sm,
+  },
+  actionTitle: {
+    color: colors.petrol,
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  actionTitleLight: {
+    color: colors.ice,
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  actionHint: {
+    color: '#5E7A80',
+    fontSize: 13,
+  },
+  actionHintLight: {
+    color: colors.lime,
+    fontSize: 13,
+  },
+  section: {
+    color: colors.petrol,
+    fontSize: 18,
+    fontWeight: '700',
+    marginTop: spacing.xs,
+  },
+  panel: {
+    backgroundColor: colors.surface,
+    borderRadius: 26,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  panelTitle: {
+    color: colors.petrol,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+})

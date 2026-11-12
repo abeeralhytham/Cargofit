@@ -20,6 +20,28 @@ export default function CarrierLayout() {
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="my-vehicles"
+        options={{
+          title: en.carrier.vehiclesTitle,
+          headerStyle: { backgroundColor: colors.ice },
+          headerTintColor: colors.petrol,
+          headerTitleStyle: { color: colors.petrol },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.ice },
+        }}
+      />
+      <Stack.Screen
+        name="add-vehicle"
+        options={{
+          title: en.carrier.addVehicleTitle,
+          headerStyle: { backgroundColor: colors.ice },
+          headerTintColor: colors.petrol,
+          headerTitleStyle: { color: colors.petrol },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.ice },
+        }}
+      />
       <Stack.Screen name="trips/[id]" options={{ title: en.carrier.tripDetailsTitle }} />
       <Stack.Screen name="shipments/[id]" options={{ title: en.carrier.shipmentTitle }} />
     </Stack>

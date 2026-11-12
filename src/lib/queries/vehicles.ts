@@ -7,6 +7,7 @@
  * cargo_length_cm, cargo_width_cm, cargo_height_cm, max_payload_kg.
  * Cargo dimensions and payload must be greater than 0.
  *
+ * Frontend phase: preview/mock CRUD lives in src/lib/preview-vehicles.ts.
  * Do not call Supabase in preview mode.
  */
 
