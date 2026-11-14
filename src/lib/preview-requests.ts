@@ -398,3 +398,42 @@ export function cancelPreviewRequest(id: string): CustomerRequestDetail {
   stamp(trackingFor(id).events, 'cancelled', new Date().toISOString())
   return copyDetail(row)
 }
+
+const CARRIER_ADVANCE: Partial<Record<RequestStatus, RequestStatus>> = {
+  confirmed: 'picked_up',
+  picked_up: 'in_transit',
+  in_transit: 'delivered',
+}
+
+/** Next status the assigned carrier may set. Null when no forward step is allowed. */
+export function nextCarrierAdvanceStatus(status: RequestStatus): RequestStatus | null {
+  return CARRIER_ADVANCE[status] ?? null
+}
+
+/**
+ * Frontend-only status advance for the assigned carrier.
+ * Path: confirmed → picked_up → in_transit → delivered.
+ * Pickup requires a non-empty transport document number.
+ * Do not call Supabase from here.
+ */
+export function advancePreviewShipmentStatus(
+  id: string,
+  options?: { transportDocument?: string },
+): CustomerRequestDetail {
+  const row = findRequest(id)
+  const next = nextCarrierAdvanceStatus(row.status)
+  if (!next) {
+    throw new Error('invalid_transition')
+  }
+  const meta = trackingFor(id)
+  if (next === 'picked_up') {
+    const document = options?.transportDocument?.trim() ?? ''
+    if (document === '') {
+      throw new Error('transport_document_required')
+    }
+    meta.transportDocument = document
+  }
+  row.status = next
+  stamp(meta.events, next, new Date().toISOString())
+  return copyDetail(row)
+}

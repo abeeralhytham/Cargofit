@@ -1,11 +1,15 @@
 import { en } from '@/lib/i18n/en'
-import { useFocusEffect } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { formatDateTime, formatVolume, formatWeight } from '@/lib/format'
+import {
+  listCarrierShipmentsForTrip,
+  type CarrierShipment,
+} from '@/lib/preview-carrier-shipments'
 import {
   cancelPreviewTrip,
   completePreviewTrip,
@@ -19,6 +23,7 @@ import { spacing } from '@/theme/spacing'
 
 export function CarrierTripDetails({ tripId }: { tripId: string }) {
   const [trip, setTrip] = useState<PreviewTrip | null>(null)
+  const [shipments, setShipments] = useState<CarrierShipment[]>([])
   const [missing, setMissing] = useState(false)
   const [confirm, setConfirm] = useState<'complete' | 'cancel' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -27,6 +32,7 @@ export function CarrierTripDetails({ tripId }: { tripId: string }) {
     useCallback(() => {
       const next = getPreviewTrip(tripId)
       setTrip(next)
+      setShipments(listCarrierShipmentsForTrip(tripId))
       setMissing(next === null)
       setConfirm(null)
     }, [tripId]),
@@ -87,6 +93,31 @@ export function CarrierTripDetails({ tripId }: { tripId: string }) {
           label={en.carrier.matchingRadiusLabel}
           value={`${trip.matchingRadiusKm} km`}
         />
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.section}>{en.carrier.tripShipmentsTitle}</Text>
+        {shipments.length === 0 ? (
+          <Text style={styles.meta}>{en.carrier.tripShipmentsEmpty}</Text>
+        ) : (
+          shipments.map((row) => (
+            <Pressable
+              key={row.shipment_id}
+              accessibilityRole="button"
+              accessibilityLabel={`${en.carrier.openShipment} ${row.shipment_id}`}
+              onPress={() => router.push(`/(carrier)/shipments/${row.shipment_id}`)}
+              style={({ pressed }) => [styles.shipmentRow, pressed ? styles.pressed : null]}
+            >
+              <View style={styles.shipmentCopy}>
+                <Text style={styles.value}>{row.shipment_id}</Text>
+                <Text style={styles.meta}>
+                  {row.pickup_city} {en.customer.routeArrow} {row.delivery_city}
+                </Text>
+                <StatusBadge kind="request" value={row.status} />
+              </View>
+            </Pressable>
+          ))
+        )}
       </View>
 
       {notice ? <Text style={styles.notice}>{notice}</Text> : null}
@@ -217,6 +248,14 @@ const styles = StyleSheet.create({
     color: colors.success,
     fontSize: 14,
     fontWeight: '600',
+  },
+  shipmentRow: {
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  shipmentCopy: {
+    gap: spacing.xs,
   },
   actions: {
     gap: spacing.sm,

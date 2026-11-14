@@ -1,8 +1,14 @@
 import { en } from '@/lib/i18n/en'
-import { router } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
+import { useCallback, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
+import { StatusBadge } from '@/components/shared/StatusBadge'
+import {
+  listActiveCarrierShipments,
+  type CarrierShipment,
+} from '@/lib/preview-carrier-shipments'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
@@ -24,10 +30,21 @@ function openBrowse() {
   router.push('/(carrier)/(tabs)/browse')
 }
 
+function openShipment(id: string) {
+  router.push(`/(carrier)/shipments/${id}`)
+}
+
 export function CarrierHome() {
   const { profile } = useAuth()
   const initial = firstName(profile?.full_name).slice(0, 1).toUpperCase()
   const pendingVerification = profile?.role === 'carrier' && !profile.carrierVerified
+  const [shipments, setShipments] = useState<CarrierShipment[]>([])
+
+  useFocusEffect(
+    useCallback(() => {
+      setShipments(listActiveCarrierShipments())
+    }, []),
+  )
 
   return (
     <ScrollView
@@ -60,6 +77,37 @@ export function CarrierHome() {
           <Text style={styles.noticeBody}>{en.carrier.verificationNoticeMessage}</Text>
         </View>
       ) : null}
+
+      <View style={styles.shipmentsCard}>
+        <Text style={styles.shipmentsTitle}>{en.carrier.activeShipmentsTitle}</Text>
+        <Text style={styles.shipmentsHint}>{en.carrier.activeShipmentsHint}</Text>
+        {shipments.length === 0 ? (
+          <Text style={styles.shipmentsHint}>{en.carrier.noActiveShipments}</Text>
+        ) : (
+          shipments.map((row) => (
+            <Pressable
+              key={row.shipment_id}
+              accessibilityRole="button"
+              accessibilityLabel={`${en.carrier.openShipment} ${row.shipment_id}`}
+              onPress={() => openShipment(row.shipment_id)}
+              style={({ pressed }) => [styles.shipmentRow, pressed ? styles.pressed : null]}
+            >
+              <View style={styles.shipmentCopy}>
+                <Text style={styles.shipmentId}>{row.shipment_id}</Text>
+                <Text style={styles.shipmentRoute}>
+                  {row.pickup_city} {en.customer.routeArrow} {row.delivery_city}
+                </Text>
+                <StatusBadge kind="request" value={row.status} />
+              </View>
+              <SymbolView
+                name={{ ios: 'chevron.forward', android: 'chevron_right', web: 'chevron_right' }}
+                tintColor={colors.petrol}
+                size={16}
+              />
+            </Pressable>
+          ))
+        )}
+      </View>
 
       <View style={styles.actions}>
         <Pressable
@@ -130,6 +178,45 @@ const styles = StyleSheet.create({
   content: {
     gap: spacing.md,
     paddingBottom: spacing.xl,
+  },
+  shipmentsCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 22,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  shipmentsTitle: {
+    color: colors.petrol,
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  shipmentsHint: {
+    color: '#5E7A80',
+    fontSize: 13,
+  },
+  shipmentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  shipmentCopy: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+  shipmentId: {
+    color: colors.petrol,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  shipmentRoute: {
+    color: '#5E7A80',
+    fontSize: 13,
+  },
+  pressed: {
+    opacity: 0.88,
   },
   notice: {
     backgroundColor: colors.surface,
