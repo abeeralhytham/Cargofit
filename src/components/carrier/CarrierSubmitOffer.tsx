@@ -1,7 +1,8 @@
 import { t } from '@/lib/i18n'
 import { DateTimePicker } from '@expo/ui/community/datetime-picker'
-import { router, useFocusEffect } from 'expo-router'
+import { useFocusEffect } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
+import { navigateBack } from '@/components/shared/BackButton'
 import { createElement, useCallback, useState, type ComponentProps } from 'react'
 import {
   ActivityIndicator,
@@ -351,7 +352,11 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
               : t('carrier.browseOfferSubmittedDetail')}
           </Text>
           <Text style={styles.successBody}>{t('carrier.submitSuccessMessage')}</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.submitButton}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => navigateBack('/(carrier)/(tabs)/browse')}
+            style={styles.submitButton}
+          >
             <Text style={styles.submitLabel}>{t('carrier.submitDone')}</Text>
           </Pressable>
         </View>

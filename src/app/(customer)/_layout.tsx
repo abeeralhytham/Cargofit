@@ -8,6 +8,14 @@ export const unstable_settings = {
   anchor: '(tabs)',
 }
 
+const iceHeader = {
+  headerStyle: { backgroundColor: colors.ice },
+  headerTintColor: colors.petrol,
+  headerTitleStyle: { color: colors.petrol },
+  headerShadowVisible: false,
+  contentStyle: { backgroundColor: colors.ice },
+} as const
+
 export default function CustomerLayout() {
   const t = useT()
   return (
@@ -24,23 +32,17 @@ export default function CustomerLayout() {
       <Stack.Screen
         name="my-requests"
         options={{
+          ...stackBackOptions('/(customer)/(tabs)'),
           title: t('customer.requestsTitle'),
-          headerStyle: { backgroundColor: colors.ice },
-          headerTintColor: colors.petrol,
-          headerTitleStyle: { color: colors.petrol },
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: colors.ice },
+          ...iceHeader,
         }}
       />
       <Stack.Screen
         name="requests/[id]"
         options={{
+          ...stackBackOptions('/(customer)/my-requests'),
           title: t('customer.requestDetailsTitle'),
-          headerStyle: { backgroundColor: colors.ice },
-          headerTintColor: colors.petrol,
-          headerTitleStyle: { color: colors.petrol },
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: colors.ice },
+          ...iceHeader,
         }}
       />
     </Stack>

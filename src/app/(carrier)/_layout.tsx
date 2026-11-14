@@ -8,6 +8,14 @@ export const unstable_settings = {
   anchor: '(tabs)',
 }
 
+const iceHeader = {
+  headerStyle: { backgroundColor: colors.ice },
+  headerTintColor: colors.petrol,
+  headerTitleStyle: { color: colors.petrol },
+  headerShadowVisible: false,
+  contentStyle: { backgroundColor: colors.ice },
+} as const
+
 export default function CarrierLayout() {
   const t = useT()
   return (
@@ -24,90 +32,73 @@ export default function CarrierLayout() {
       <Stack.Screen
         name="my-vehicles"
         options={{
+          ...stackBackOptions('/(carrier)/(tabs)/vehicles'),
           title: t('carrier.vehiclesTitle'),
-          headerStyle: { backgroundColor: colors.ice },
-          headerTintColor: colors.petrol,
-          headerTitleStyle: { color: colors.petrol },
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: colors.ice },
+          ...iceHeader,
         }}
       />
       <Stack.Screen
         name="add-vehicle"
         options={{
+          ...stackBackOptions('/(carrier)/my-vehicles'),
           title: t('carrier.addVehicleTitle'),
-          headerStyle: { backgroundColor: colors.ice },
-          headerTintColor: colors.petrol,
-          headerTitleStyle: { color: colors.petrol },
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: colors.ice },
+          ...iceHeader,
         }}
       />
       <Stack.Screen
         name="my-trips"
         options={{
+          ...stackBackOptions('/(carrier)/(tabs)/trips'),
           title: t('carrier.tripsTitle'),
-          headerStyle: { backgroundColor: colors.ice },
-          headerTintColor: colors.petrol,
-          headerTitleStyle: { color: colors.petrol },
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: colors.ice },
+          ...iceHeader,
         }}
       />
       <Stack.Screen
         name="add-trip"
         options={{
+          ...stackBackOptions('/(carrier)/my-trips'),
           title: t('carrier.addTripTitle'),
-          headerStyle: { backgroundColor: colors.ice },
-          headerTintColor: colors.petrol,
-          headerTitleStyle: { color: colors.petrol },
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: colors.ice },
+          ...iceHeader,
         }}
       />
       <Stack.Screen
         name="trips/[id]"
         options={{
+          ...stackBackOptions('/(carrier)/(tabs)/trips'),
           title: t('carrier.tripDetailsTitle'),
-          headerStyle: { backgroundColor: colors.ice },
-          headerTintColor: colors.petrol,
-          headerTitleStyle: { color: colors.petrol },
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: colors.ice },
+          ...iceHeader,
         }}
       />
       <Stack.Screen
         name="requests/[id]"
         options={{
+          ...stackBackOptions('/(carrier)/(tabs)/browse'),
           title: t('carrier.requestTitle'),
-          headerStyle: { backgroundColor: colors.ice },
-          headerTintColor: colors.petrol,
-          headerTitleStyle: { color: colors.petrol },
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: colors.ice },
+          ...iceHeader,
         }}
       />
       <Stack.Screen
         name="submit-offer"
         options={{
+          ...stackBackOptions('/(carrier)/(tabs)/browse'),
           title: t('carrier.submitOfferTitle'),
-          headerStyle: { backgroundColor: colors.ice },
-          headerTintColor: colors.petrol,
-          headerTitleStyle: { color: colors.petrol },
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: colors.ice },
+          ...iceHeader,
         }}
       />
-      <Stack.Screen name="shipments/[id]" options={{ title: t('carrier.shipmentTitle') }} />
+      <Stack.Screen
+        name="shipments/[id]"
+        options={{
+          ...stackBackOptions('/(carrier)/(tabs)'),
+          title: t('carrier.shipmentTitle'),
+          ...iceHeader,
+        }}
+      />
       <Stack.Screen
         name="verification"
         options={{
+          ...stackBackOptions('/(carrier)/(tabs)/profile'),
           title: t('carrier.verificationScreenTitle'),
-          headerStyle: { backgroundColor: colors.ice },
-          headerTintColor: colors.petrol,
-          headerTitleStyle: { color: colors.petrol },
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: colors.ice },
+          ...iceHeader,
         }}
       />
     </Stack>

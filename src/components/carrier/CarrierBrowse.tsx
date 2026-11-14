@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native'
 
+import { BackButton, navigateBack } from '@/components/shared/BackButton'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { formatDate, formatDistanceKm, formatVolume, formatWeight } from '@/lib/format'
 import { listPreviewCarrierTrips, listPreviewCompatibleRequests } from '@/lib/preview-compatible'
@@ -127,7 +128,10 @@ export function CarrierBrowse() {
 
   return (
     <View style={styles.root}>
-      <Text style={styles.pageTitle}>{t('carrier.browseTitle')}</Text>
+      <View style={styles.titleRow}>
+        <BackButton onPress={() => navigateBack('/(carrier)/(tabs)')} />
+        <Text style={styles.pageTitle}>{t('carrier.browseTitle')}</Text>
+      </View>
 
       {loading && trips === null ? (
         <View style={styles.center}>
@@ -329,11 +333,18 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: spacing.md,
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
   pageTitle: {
     color: colors.petrol,
     fontSize: 22,
     fontWeight: '700',
-    textAlign: 'center',
+    flex: 1,
+    textAlign: 'left',
+    writingDirection: 'auto',
   },
   scroll: {
     flex: 1,

@@ -5,7 +5,7 @@ import { useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SymbolView } from 'expo-symbols'
 
-import { BackButton } from '@/components/shared/BackButton'
+import { BackButton, navigateBack } from '@/components/shared/BackButton'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -387,15 +387,7 @@ export function CustomerNewRequest() {
     >
       <View style={styles.intro}>
         <View style={styles.titleRow}>
-          <BackButton
-            onPress={() => {
-              if (router.canGoBack()) {
-                router.back()
-              } else {
-                router.navigate('/(customer)/(tabs)')
-              }
-            }}
-          />
+          <BackButton onPress={() => navigateBack('/(customer)/(tabs)')} />
           <Text style={styles.title}>{t('customer.newRequestTitle')}</Text>
         </View>
         <Text style={styles.hint}>{t('customer.newRequestHint')}</Text>

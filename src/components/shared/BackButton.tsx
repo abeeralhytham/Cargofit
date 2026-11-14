@@ -1,8 +1,9 @@
 import { router, type Href } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
-import { I18nManager, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { t } from '@/lib/i18n'
+import { useAppLocale } from '@/providers/locale-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 
@@ -11,27 +12,27 @@ type Props = {
   label?: string
 }
 
-/** Stack header options: the shared boxed arrow, never the system chevron. */
+/** Prefer history back; otherwise land on a safe screen for this flow. */
+export function navigateBack(fallback: Href) {
+  if (router.canGoBack()) {
+    router.back()
+    return
+  }
+  router.replace(fallback)
+}
+
+/** Stack header options: shared boxed arrow, never the system chevron. */
 export function stackBackOptions(fallback: Href) {
   return {
     headerBackVisible: false,
-    headerLeft: () => (
-      <BackButton
-        onPress={() => {
-          if (router.canGoBack()) {
-            router.back()
-          } else {
-            router.replace(fallback)
-          }
-        }}
-      />
-    ),
+    headerLeft: () => <BackButton onPress={() => navigateBack(fallback)} />,
+    headerLeftContainerStyle: styles.headerSide,
   }
 }
 
 /** Shared back control. The box is the arrow; the label is optional. */
 export function BackButton({ onPress, label }: Props) {
-  const rtl = I18nManager.isRTL
+  const { isRTL } = useAppLocale()
   return (
     <Pressable
       accessibilityRole="button"
@@ -43,7 +44,7 @@ export function BackButton({ onPress, label }: Props) {
       <View style={styles.box}>
         <SymbolView
           name={
-            rtl
+            isRTL
               ? { ios: 'chevron.right', android: 'arrow_forward', web: 'arrow_forward' }
               : { ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }
           }
@@ -57,6 +58,9 @@ export function BackButton({ onPress, label }: Props) {
 }
 
 const styles = StyleSheet.create({
+  headerSide: {
+    paddingStart: spacing.sm,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -70,7 +74,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.ice,
+    // Surface (white) so the control stays visible on ice headers and light screens.
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: '#D5E6EA',
   },
