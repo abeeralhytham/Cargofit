@@ -4,30 +4,37 @@ import { useEffect, useState } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { AuthBackdrop } from '@/components/auth/AuthBackdrop'
+import { AuthBackdrop } from '../../components/auth/AuthBackdrop'
 import { AuthField } from '@/components/auth/AuthField'
 import { readAuthRole } from '@/components/auth/auth-role'
 import { BackButton } from '@/components/shared/BackButton'
 import { en } from '@/lib/i18n/en'
-import { isSupabaseConfigured, supabase } from '@/lib/supabase'
+import { mockSignInDelay, signInWithMock } from '@/lib/mock-auth'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 
 /**
- * UC-02. A suspended account or an admin is signed out by AuthProvider,
- * which sets authMessage. The role was chosen on the first screen.
+ * Frontend-only Login (Task 2).
+ * Demo accounts live in src/lib/mock-auth.ts.
+ * Real Supabase sign-in will replace the mock path later.
+ * Sign Up stays in register.tsx and is not changed here.
  */
 export default function LoginScreen() {
-  const { authMessage } = useAuth()
+  const { authMessage, enterLocalSession } = useAuth()
   const params = useLocalSearchParams<{ role?: string | string[] }>()
   const role = readAuthRole(params.role)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [rememberMe, setRememberMe] = useState(false)
+  const [mode, setMode] = useState<'login' | 'forgot'>('login')
+  const [resetEmail, setResetEmail] = useState('')
+  const [resetSent, setResetSent] = useState(false)
+  const [emailError, setEmailError] = useState<string | null>(null)
+  const [passwordError, setPasswordError] = useState<string | null>(null)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [resetError, setResetError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const fieldsLocked = !isSupabaseConfigured
-  const signInDisabled = fieldsLocked || submitting || role === null
 
   useEffect(() => {
     if (!role) {
@@ -35,24 +42,52 @@ export default function LoginScreen() {
     }
   }, [role])
 
+  function validateEmail(value: string): string | null {
+    if (value.trim() === '' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) {
+      return en.auth.invalidEmail
+    }
+    return null
+  }
+
   async function onSubmit() {
-    if (!supabase || !role) {
+    if (!role || submitting) {
       return
     }
-    if (email.trim() === '' || password === '') {
-      setError(en.auth.missingLogin)
+    const nextEmailError = validateEmail(email)
+    const nextPasswordError = password === '' ? en.auth.passwordRequired : null
+    setEmailError(nextEmailError)
+    setPasswordError(nextPasswordError)
+    setFormError(null)
+    if (nextEmailError || nextPasswordError) {
       return
     }
+
     setSubmitting(true)
-    setError(null)
-    const { error: signError } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    })
+    await mockSignInDelay()
+    const result = signInWithMock(email, password, role)
     setSubmitting(false)
-    if (signError) {
-      setError(signError.message)
+
+    if (!result.ok) {
+      setFormError(
+        result.reason === 'role_mismatch' ? en.auth.demoRoleMismatch : en.auth.invalidDemoCredentials,
+      )
+      return
     }
+
+    // rememberMe is UI-only for this frontend task and is not persisted yet.
+    void rememberMe
+    enterLocalSession(result.account.role)
+  }
+
+  function onForgotSubmit() {
+    const nextError = validateEmail(resetEmail)
+    setResetError(nextError)
+    if (nextError) {
+      setResetSent(false)
+      return
+    }
+    setResetError(null)
+    setResetSent(true)
   }
 
   if (!role) {
@@ -60,6 +95,7 @@ export default function LoginScreen() {
   }
 
   const hint = role === 'carrier' ? en.auth.carrierHint : en.auth.customerHint
+  const signInDisabled = submitting
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -70,7 +106,18 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <BackButton label={en.auth.changeAccount} onPress={() => router.replace('/welcome')} />
+          <BackButton
+            label={mode === 'forgot' ? en.auth.backToSignIn : en.auth.changeAccount}
+            onPress={() => {
+              if (mode === 'forgot') {
+                setMode('login')
+                setResetSent(false)
+                setResetError(null)
+                return
+              }
+              router.replace('/welcome')
+            }}
+          />
 
           <View accessibilityRole="image" accessibilityLabel="CARGOFIT" style={styles.logoFrame}>
             <Image
@@ -80,45 +127,118 @@ export default function LoginScreen() {
             />
           </View>
 
-          <Text style={styles.title}>{en.auth.loginTitle}</Text>
-          <Text style={styles.hint}>{hint}</Text>
-          <Text style={styles.switchRow}>
-            {en.auth.needAccountPrompt}{' '}
-            <Text style={styles.switchLink} onPress={() => router.push(`/(auth)/register?role=${role}`)}>
-              {en.auth.signUp}
-            </Text>
-          </Text>
+          {mode === 'login' ? (
+            <>
+              <Text style={styles.title}>{en.auth.welcomeBack}</Text>
+              <Text style={styles.hint}>
+                {en.auth.welcomeBackHint} {hint}
+              </Text>
+              <Text style={styles.switchRow}>
+                {en.auth.needAccountPrompt}{' '}
+                <Text style={styles.switchLink} onPress={() => router.push(`/(auth)/register?role=${role}`)}>
+                  {en.auth.signUp}
+                </Text>
+              </Text>
 
-          {fieldsLocked ? (
-            <View style={styles.notice}>
-              <Text style={styles.noticeText}>{en.preview.notice}</Text>
-            </View>
-          ) : null}
+              <View style={styles.card}>
+                <AuthField
+                  label={en.auth.email}
+                  value={email}
+                  onChangeText={(value) => {
+                    setEmail(value)
+                    setEmailError(null)
+                    setFormError(null)
+                  }}
+                  keyboardType="email-address"
+                />
+                {emailError ? <Text style={styles.error}>{emailError}</Text> : null}
 
-          <AuthField
-            label={en.auth.email}
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-          />
-          <AuthField
-            label={en.auth.password}
-            value={password}
-            onChangeText={setPassword}
-            secure
-          />
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-          {authMessage ? <Text style={styles.error}>{authMessage}</Text> : null}
+                <AuthField
+                  label={en.auth.password}
+                  value={password}
+                  onChangeText={(value) => {
+                    setPassword(value)
+                    setPasswordError(null)
+                    setFormError(null)
+                  }}
+                  secure
+                />
+                {passwordError ? <Text style={styles.error}>{passwordError}</Text> : null}
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: signInDisabled }}
-            disabled={signInDisabled}
-            onPress={() => void onSubmit()}
-            style={({ pressed }) => [styles.action, pressed && !signInDisabled ? styles.pressed : null, signInDisabled ? styles.disabled : null]}
-          >
-            <Text style={styles.actionLabel}>{en.auth.signIn}</Text>
-          </Pressable>
+                <View style={styles.row}>
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: rememberMe }}
+                    onPress={() => setRememberMe((current) => !current)}
+                    style={styles.remember}
+                  >
+                    <View style={[styles.checkbox, rememberMe ? styles.checkboxOn : null]}>
+                      {rememberMe ? <Text style={styles.checkMark}>✓</Text> : null}
+                    </View>
+                    <Text style={styles.rememberLabel}>{en.auth.rememberMe}</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      setMode('forgot')
+                      setResetEmail(email)
+                      setResetSent(false)
+                      setResetError(null)
+                    }}
+                  >
+                    <Text style={styles.forgot}>{en.auth.forgotPassword}</Text>
+                  </Pressable>
+                </View>
+
+                {formError ? <Text style={styles.error}>{formError}</Text> : null}
+                {authMessage ? <Text style={styles.error}>{authMessage}</Text> : null}
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: signInDisabled }}
+                  disabled={signInDisabled}
+                  onPress={() => void onSubmit()}
+                  style={({ pressed }) => [
+                    styles.action,
+                    pressed && !signInDisabled ? styles.pressed : null,
+                    signInDisabled ? styles.disabled : null,
+                  ]}
+                >
+                  <Text style={styles.actionLabel}>
+                    {submitting ? en.auth.signingIn : en.auth.signIn}
+                  </Text>
+                </Pressable>
+              </View>
+            </>
+          ) : (
+            <>
+              <Text style={styles.title}>{en.auth.forgotPasswordTitle}</Text>
+              <Text style={styles.hint}>{en.auth.forgotPasswordHint}</Text>
+
+              <View style={styles.card}>
+                <AuthField
+                  label={en.auth.email}
+                  value={resetEmail}
+                  onChangeText={(value) => {
+                    setResetEmail(value)
+                    setResetError(null)
+                    setResetSent(false)
+                  }}
+                  keyboardType="email-address"
+                />
+                {resetError ? <Text style={styles.error}>{resetError}</Text> : null}
+                {resetSent ? <Text style={styles.success}>{en.auth.forgotPasswordSent}</Text> : null}
+
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={onForgotSubmit}
+                  style={({ pressed }) => [styles.action, pressed ? styles.pressed : null]}
+                >
+                  <Text style={styles.actionLabel}>{en.auth.forgotPasswordSend}</Text>
+                </Pressable>
+              </View>
+            </>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -128,7 +248,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.ice,
   },
   fill: {
     flex: 1,
@@ -170,21 +290,65 @@ const styles = StyleSheet.create({
     color: colors.petrol,
     fontWeight: '800',
   },
-  notice: {
-    backgroundColor: colors.lime,
-    borderRadius: 16,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: 28,
+    padding: spacing.md,
+    gap: spacing.md,
+    borderWidth: 1,
+    borderColor: '#E6EEF0',
   },
-  noticeText: {
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  remember: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    flexShrink: 1,
+  },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: colors.petrol,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+  },
+  checkboxOn: {
+    backgroundColor: colors.lime,
+    borderColor: colors.petrol,
+  },
+  checkMark: {
     color: colors.petrol,
     fontSize: 13,
+    fontWeight: '800',
+    lineHeight: 16,
+  },
+  rememberLabel: {
+    color: colors.petrol,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  forgot: {
+    color: colors.petrol,
+    fontSize: 14,
     fontWeight: '700',
-    textAlign: 'center',
   },
   error: {
     color: colors.danger,
     fontSize: 13,
+    marginTop: -spacing.sm,
+  },
+  success: {
+    color: colors.petrol,
+    fontSize: 14,
+    fontWeight: '600',
   },
   action: {
     minHeight: 54,
@@ -192,7 +356,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.petrol,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: spacing.sm,
+    marginTop: spacing.xs,
   },
   actionLabel: {
     color: colors.lime,
@@ -203,6 +367,6 @@ const styles = StyleSheet.create({
     opacity: 0.88,
   },
   disabled: {
-    opacity: 0.45,
+    opacity: 0.55,
   },
 })

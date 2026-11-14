@@ -163,7 +163,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setPreviewProfile(createPreviewProfile(role))
   }, [])
 
-  const isPreview = canUsePreview() && previewProfile !== null
+  /** Local mock login from the Login screen. Does not call Supabase. */
+  const enterLocalSession = useCallback((role: PreviewRole) => {
+    setAuthMessage(null)
+    setPreviewProfile(createPreviewProfile(role))
+  }, [])
+
+  const isPreview = previewProfile !== null
   const profile = isPreview ? previewProfile : realProfile
   const loading = isPreview
     ? false
@@ -178,8 +184,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       authMessage,
       signOut,
       enterPreview,
+      enterLocalSession,
     }),
-    [authMessage, enterPreview, isPreview, loading, profile, session, signOut],
+    [authMessage, enterLocalSession, enterPreview, isPreview, loading, profile, session, signOut],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

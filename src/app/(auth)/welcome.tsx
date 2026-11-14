@@ -4,7 +4,7 @@ import { SymbolView } from 'expo-symbols'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { AuthBackdrop } from '@/components/auth/AuthBackdrop'
+import { AuthBackdrop } from '../../components/auth/AuthBackdrop'
 import type { AuthRole } from '@/components/auth/auth-role'
 import { en } from '@/lib/i18n/en'
 import { canUsePreview } from '@/lib/preview'

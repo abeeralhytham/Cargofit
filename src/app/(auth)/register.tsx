@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { AuthBackdrop } from '@/components/auth/AuthBackdrop'
+import { AuthBackdrop } from '../../components/auth/AuthBackdrop'
 import { AuthField } from '@/components/auth/AuthField'
 import { gccCountries, normalizeGccPhone, readAuthRole, type GccDial } from '@/components/auth/auth-role'
 import { PhoneField } from '@/components/auth/PhoneField'
