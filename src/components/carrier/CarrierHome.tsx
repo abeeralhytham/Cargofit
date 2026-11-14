@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { StatusBadge } from '@/components/shared/StatusBadge'
+import { resolveCarrierVerificationStatus } from '@/lib/carrier-verification'
 import {
   listActiveCarrierShipments,
   type CarrierShipment,
@@ -37,7 +38,11 @@ function openShipment(id: string) {
 export function CarrierHome() {
   const { profile } = useAuth()
   const initial = firstName(profile?.full_name).slice(0, 1).toUpperCase()
-  const pendingVerification = profile?.role === 'carrier' && !profile.carrierVerified
+  const verification =
+    profile?.role === 'carrier'
+      ? resolveCarrierVerificationStatus(profile.carrierVerificationStatus, profile.carrierVerified)
+      : 'verified'
+  const showVerificationNotice = verification === 'pending' || verification === 'rejected'
   const [shipments, setShipments] = useState<CarrierShipment[]>([])
 
   useFocusEffect(
@@ -70,12 +75,32 @@ export function CarrierHome() {
         </Pressable>
       </View>
 
-      {pendingVerification ? (
-        <View style={styles.notice}>
-          <Text style={styles.noticeBadge}>{en.carrier.pendingVerification}</Text>
-          <Text style={styles.noticeTitle}>{en.carrier.verificationNoticeTitle}</Text>
-          <Text style={styles.noticeBody}>{en.carrier.verificationNoticeMessage}</Text>
-        </View>
+      {showVerificationNotice ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={en.carrier.openVerification}
+          onPress={() => router.push('/(carrier)/verification')}
+          style={[styles.notice, verification === 'rejected' ? styles.noticeRejected : null]}
+        >
+          <Text
+            style={[
+              styles.noticeBadge,
+              verification === 'rejected' ? styles.noticeBadgeRejected : null,
+            ]}
+          >
+            {verification === 'rejected' ? en.carrier.rejectedStatus : en.carrier.pendingVerification}
+          </Text>
+          <Text style={styles.noticeTitle}>
+            {verification === 'rejected'
+              ? en.carrier.rejectedNoticeTitle
+              : en.carrier.verificationNoticeTitle}
+          </Text>
+          <Text style={styles.noticeBody}>
+            {verification === 'rejected'
+              ? en.carrier.rejectedNoticeMessage
+              : en.carrier.verificationNoticeMessage}
+          </Text>
+        </Pressable>
       ) : null}
 
       <View style={styles.shipmentsCard}>
@@ -226,6 +251,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.lime,
   },
+  noticeRejected: {
+    borderColor: colors.danger,
+  },
   noticeBadge: {
     alignSelf: 'flex-start',
     backgroundColor: colors.lime,
@@ -236,6 +264,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     fontSize: 12,
     fontWeight: '700',
+  },
+  noticeBadgeRejected: {
+    backgroundColor: colors.danger,
+    color: '#FFFFFF',
   },
   noticeTitle: {
     color: colors.petrol,

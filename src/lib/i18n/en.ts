@@ -71,6 +71,9 @@ export const en = {
     shortPassword: 'Use at least 6 characters.',
     passwordMismatch: 'Passwords do not match.',
     missingLicense: 'Enter your transport license number.',
+    mockRegisterSuccess:
+      'Account created locally for preview. Carriers stay pending until an admin verifies the license.',
+    licenseRequiredHint: 'Required for carrier accounts. An admin must verify it before you can submit offers.',
   },
   tabs: {
     home: 'Home',
@@ -366,10 +369,14 @@ export const en = {
     offersLockedMessage: 'You can send offers after your transport license is verified.',
     pendingVerification: 'Pending verification',
     verifiedStatus: 'Verified',
+    rejectedStatus: 'Rejected',
     verificationNoticeTitle: 'Pending verification',
     verificationNoticeMessage:
       'You can browse compatible requests now. An admin must verify your transport license before you can submit offers.',
     verifiedNoticeMessage: 'Your transport license is verified. You can submit offers on compatible requests.',
+    rejectedNoticeTitle: 'License rejected',
+    rejectedNoticeMessage:
+      'Your transport license was not approved. Update the license number and resubmit it for review. Offer submission stays disabled until you are verified.',
     submitOfferLocked: 'Verification required',
     verificationLabel: 'Verification',
     accountStatusLabel: 'Account status',
@@ -377,6 +384,19 @@ export const en = {
     profileLogOutTitle: 'Log out?',
     profileLogOutMessage: 'You will leave the carrier screens on this device.',
     profileStay: 'Stay signed in',
+    verificationScreenTitle: 'License verification',
+    verificationScreenHint: 'Review your transport license status for this account.',
+    openVerification: 'Review verification',
+    updateLicenseTitle: 'Update license number',
+    updateLicenseHint: 'Enter a corrected transport license number, then resubmit for local review.',
+    resubmitLicense: 'Resubmit for review',
+    licenseResubmitted: 'License resubmitted. Status is now pending verification.',
+    licenseResubmitError: 'Enter a valid transport license number before resubmitting.',
+    verificationPendingBody:
+      'Your license is awaiting review. You can browse requests, but you cannot submit offers yet.',
+    verificationVerifiedBody: 'Your license is approved. You can submit offers on compatible requests.',
+    verificationRejectedBody:
+      'This license was rejected. Correct the number below and resubmit. Offers stay locked until verification succeeds.',
     vehiclesTitle: 'My vehicles',
     vehiclesHint: 'Vehicles you register will be listed here.',
     vehiclesEmptyTitle: 'No vehicles yet',

@@ -7,6 +7,10 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
+import {
+  resolveCarrierVerificationStatus,
+  type CarrierVerificationStatus,
+} from '@/lib/carrier-verification'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
@@ -14,6 +18,26 @@ import { spacing } from '@/theme/spacing'
 function initials(fullName: string): string {
   const first = fullName.trim().split(/\s+/)[0] ?? ''
   return first.slice(0, 1).toUpperCase() || '?'
+}
+
+function verificationLabel(status: CarrierVerificationStatus): string {
+  if (status === 'verified') {
+    return en.carrier.verifiedStatus
+  }
+  if (status === 'rejected') {
+    return en.carrier.rejectedStatus
+  }
+  return en.carrier.pendingVerification
+}
+
+function verificationColor(status: CarrierVerificationStatus): string {
+  if (status === 'verified') {
+    return colors.success
+  }
+  if (status === 'rejected') {
+    return colors.danger
+  }
+  return colors.warning
 }
 
 export function CarrierProfile() {
@@ -28,7 +52,10 @@ export function CarrierProfile() {
     )
   }
 
-  const pendingVerification = !profile.carrierVerified
+  const verification = resolveCarrierVerificationStatus(
+    profile.carrierVerificationStatus,
+    profile.carrierVerified,
+  )
   const email = session?.user.email || profile.email || '—'
   const phone = profile.phone.trim() || '—'
   const license = profile.transportLicense?.trim() || '—'
@@ -52,11 +79,7 @@ export function CarrierProfile() {
             <View style={styles.badges}>
               <StatusBadge kind="role" value={profile.role} />
               <StatusBadge kind="account" value={profile.account_status} />
-              {pendingVerification ? (
-                <Badge label={en.carrier.pendingVerification} color={colors.warning} />
-              ) : (
-                <Badge label={en.carrier.verifiedStatus} color={colors.success} />
-              )}
+              <Badge label={verificationLabel(verification)} color={verificationColor(verification)} />
             </View>
           </View>
         </View>
@@ -71,19 +94,36 @@ export function CarrierProfile() {
             profile.account_status === 'suspended' ? en.status.account.suspended : en.status.account.active
           }
         />
-        <ProfileLine
-          label={en.carrier.verificationLabel}
-          value={pendingVerification ? en.carrier.pendingVerification : en.carrier.verifiedStatus}
-        />
+        <ProfileLine label={en.carrier.verificationLabel} value={verificationLabel(verification)} />
 
-        <View style={[styles.notice, pendingVerification ? null : styles.noticeVerified]}>
+        <View
+          style={[
+            styles.notice,
+            verification === 'verified' ? styles.noticeVerified : null,
+            verification === 'rejected' ? styles.noticeRejected : null,
+          ]}
+        >
           <Text style={styles.noticeTitle}>
-            {pendingVerification ? en.carrier.verificationNoticeTitle : en.carrier.verifiedStatus}
+            {verification === 'verified'
+              ? en.carrier.verifiedStatus
+              : verification === 'rejected'
+                ? en.carrier.rejectedNoticeTitle
+                : en.carrier.verificationNoticeTitle}
           </Text>
           <Text style={styles.noticeBody}>
-            {pendingVerification ? en.carrier.verificationNoticeMessage : en.carrier.verifiedNoticeMessage}
+            {verification === 'verified'
+              ? en.carrier.verifiedNoticeMessage
+              : verification === 'rejected'
+                ? en.carrier.rejectedNoticeMessage
+                : en.carrier.verificationNoticeMessage}
           </Text>
         </View>
+
+        <Button
+          label={en.carrier.openVerification}
+          variant="secondary"
+          onPress={() => router.push('/(carrier)/verification')}
+        />
       </View>
 
       <View style={styles.card}>
@@ -193,6 +233,9 @@ const styles = StyleSheet.create({
   },
   noticeVerified: {
     borderColor: colors.border,
+  },
+  noticeRejected: {
+    borderColor: colors.danger,
   },
   noticeTitle: {
     color: colors.petrol,

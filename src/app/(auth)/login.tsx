@@ -89,6 +89,7 @@ export default function LoginScreen() {
       transportLicense: result.account.transportLicense,
       account_status: result.account.account_status,
       carrierVerified: result.account.carrierVerified,
+      carrierVerificationStatus: result.account.carrierVerificationStatus,
     })
   }
 

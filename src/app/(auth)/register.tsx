@@ -9,6 +9,7 @@ import { gccCountries, normalizeGccPhone, readAuthRole, type GccDial } from '@/c
 import { PhoneField } from '@/components/auth/PhoneField'
 import { BackButton } from '@/components/shared/BackButton'
 import { en } from '@/lib/i18n/en'
+import { mockSignInDelay } from '@/lib/mock-auth'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
@@ -19,9 +20,11 @@ import { spacing } from '@/theme/spacing'
  * handle_new_user reads those three and accepts only customer or carrier.
  * The license stays in auth user metadata. profiles has no license column.
  * carrier_verified stays false until an admin sets it true.
+ *
+ * When Supabase is not configured, registration uses a local mock session only.
  */
 export default function RegisterScreen() {
-  const { authMessage } = useAuth()
+  const { authMessage, enterLocalSession } = useAuth()
   const params = useLocalSearchParams<{ role?: string | string[] }>()
   const role = readAuthRole(params.role)
   const [fullName, setFullName] = useState('')
@@ -34,7 +37,7 @@ export default function RegisterScreen() {
   const [error, setError] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const fieldsLocked = !isSupabaseConfigured
+  const useMockRegister = !isSupabaseConfigured
 
   useEffect(() => {
     if (!role) {
@@ -42,38 +45,43 @@ export default function RegisterScreen() {
     }
   }, [role])
 
-  async function onSubmit() {
-    if (!supabase || !role) {
-      return
-    }
+  function validateForm(): string | null {
     const formattedPhone = normalizeGccPhone(phone, dial)
     if (fullName.trim() === '') {
-      setError(en.auth.enterName)
-      setInfo(null)
-      return
+      return en.auth.enterName
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError(en.auth.invalidEmail)
-      setInfo(null)
-      return
+      return en.auth.invalidEmail
     }
     if (!formattedPhone) {
-      setError(en.auth.invalidPhone)
-      setInfo(null)
-      return
+      return en.auth.invalidPhone
     }
     if (password.length < 6) {
-      setError(en.auth.shortPassword)
-      setInfo(null)
-      return
+      return en.auth.shortPassword
     }
     if (password !== confirmPassword) {
-      setError(en.auth.passwordMismatch)
+      return en.auth.passwordMismatch
+    }
+    if (role === 'carrier' && license.trim().length < 3) {
+      return en.auth.missingLicense
+    }
+    return null
+  }
+
+  async function onSubmit() {
+    if (!role) {
+      return
+    }
+    const validationError = validateForm()
+    if (validationError) {
+      setError(validationError)
       setInfo(null)
       return
     }
-    if (role === 'carrier' && license.trim().length < 3) {
-      setError(en.auth.missingLicense)
+
+    const formattedPhone = normalizeGccPhone(phone, dial)
+    if (!formattedPhone) {
+      setError(en.auth.invalidPhone)
       setInfo(null)
       return
     }
@@ -81,6 +89,29 @@ export default function RegisterScreen() {
     setSubmitting(true)
     setError(null)
     setInfo(null)
+
+    if (useMockRegister) {
+      await mockSignInDelay(450)
+      enterLocalSession({
+        role,
+        fullName: fullName.trim(),
+        phone: formattedPhone,
+        email: email.trim().toLowerCase(),
+        transportLicense: role === 'carrier' ? license.trim() : '',
+        account_status: 'active',
+        carrierVerified: role !== 'carrier',
+        carrierVerificationStatus: role === 'carrier' ? 'pending' : 'verified',
+      })
+      setSubmitting(false)
+      setInfo(en.auth.mockRegisterSuccess)
+      return
+    }
+
+    if (!supabase) {
+      setSubmitting(false)
+      return
+    }
+
     const { data, error: signError } = await supabase.auth.signUp({
       email: email.trim(),
       password,
@@ -110,7 +141,7 @@ export default function RegisterScreen() {
   }
 
   const hint = role === 'carrier' ? en.auth.carrierHint : en.auth.customerHint
-  const submitDisabled = fieldsLocked || submitting
+  const submitDisabled = submitting
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -132,7 +163,7 @@ export default function RegisterScreen() {
             </Text>
           </Text>
 
-          {fieldsLocked ? (
+          {useMockRegister ? (
             <View style={styles.notice}>
               <Text style={styles.noticeText}>{en.preview.notice}</Text>
             </View>
@@ -152,7 +183,10 @@ export default function RegisterScreen() {
           />
           <PhoneField value={phone} onChangeText={setPhone} dial={dial} onDialChange={setDial} />
           {role === 'carrier' ? (
-            <AuthField label={en.auth.license} value={license} onChangeText={setLicense} />
+            <>
+              <AuthField label={en.auth.license} value={license} onChangeText={setLicense} />
+              <Text style={styles.fieldHint}>{en.auth.licenseRequiredHint}</Text>
+            </>
           ) : null}
           <AuthField
             label={en.auth.password}
@@ -176,7 +210,11 @@ export default function RegisterScreen() {
             accessibilityState={{ disabled: submitDisabled }}
             disabled={submitDisabled}
             onPress={() => void onSubmit()}
-            style={({ pressed }) => [styles.action, pressed && !submitDisabled ? styles.pressed : null, submitDisabled ? styles.disabled : null]}
+            style={({ pressed }) => [
+              styles.action,
+              pressed && !submitDisabled ? styles.pressed : null,
+              submitDisabled ? styles.disabled : null,
+            ]}
           >
             <Text style={styles.actionLabel}>{en.auth.createAccount}</Text>
           </Pressable>
@@ -208,6 +246,11 @@ const styles = StyleSheet.create({
   hint: {
     color: '#5E7A80',
     fontSize: 16,
+    marginTop: -spacing.sm,
+  },
+  fieldHint: {
+    color: '#5E7A80',
+    fontSize: 13,
     marginTop: -spacing.sm,
   },
   switchRow: {

@@ -37,13 +37,15 @@ function readProfile(value: unknown, metadata: unknown): AppProfile | null {
   if (account_status !== 'active' && account_status !== 'suspended') {
     return null
   }
+  const carrierVerified = role !== 'carrier' || !isUnverifiedCarrier(metadata)
   return {
     id,
     full_name,
     phone,
     role,
     account_status,
-    carrierVerified: role !== 'carrier' || !isUnverifiedCarrier(metadata),
+    carrierVerified,
+    carrierVerificationStatus: role === 'carrier' ? (carrierVerified ? 'verified' : 'pending') : 'verified',
   }
 }
 
@@ -179,6 +181,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setPreviewProfile(createLocalSessionProfile(options))
   }, [])
 
+  /** Rejected carriers can update the license and resubmit for local review. */
+  const resubmitCarrierLicense = useCallback((transportLicense: string) => {
+    const license = transportLicense.trim()
+    if (license.length < 3) {
+      return { ok: false as const, reason: 'missing_license' }
+    }
+    if (!previewProfile || previewProfile.role !== 'carrier') {
+      return { ok: false as const, reason: 'not_local_carrier' }
+    }
+    if (previewProfile.carrierVerificationStatus !== 'rejected') {
+      return { ok: false as const, reason: 'not_rejected' }
+    }
+    setPreviewProfile({
+      ...previewProfile,
+      transportLicense: license,
+      carrierVerified: false,
+      carrierVerificationStatus: 'pending',
+    })
+    return { ok: true as const }
+  }, [previewProfile])
+
   const isPreview = previewProfile !== null
   const profile = isPreview ? previewProfile : realProfile
   const loading = isPreview
@@ -195,8 +218,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       enterPreview,
       enterLocalSession,
+      resubmitCarrierLicense,
     }),
-    [authMessage, enterLocalSession, enterPreview, isPreview, loading, profile, session, signOut],
+    [
+      authMessage,
+      enterLocalSession,
+      enterPreview,
+      isPreview,
+      loading,
+      profile,
+      resubmitCarrierLicense,
+      session,
+      signOut,
+    ],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

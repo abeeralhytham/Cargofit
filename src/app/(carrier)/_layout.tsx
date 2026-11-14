@@ -98,6 +98,17 @@ export default function CarrierLayout() {
         }}
       />
       <Stack.Screen name="shipments/[id]" options={{ title: en.carrier.shipmentTitle }} />
+      <Stack.Screen
+        name="verification"
+        options={{
+          title: en.carrier.verificationScreenTitle,
+          headerStyle: { backgroundColor: colors.ice },
+          headerTintColor: colors.petrol,
+          headerTitleStyle: { color: colors.petrol },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.ice },
+        }}
+      />
     </Stack>
   )
 }

@@ -1,3 +1,7 @@
+import {
+  resolveCarrierVerificationStatus,
+  type CarrierVerificationStatus,
+} from '@/lib/carrier-verification'
 import { en } from '@/lib/i18n/en'
 import { isSupabaseConfigured } from '@/lib/supabase'
 
@@ -11,6 +15,7 @@ export type LocalSessionOptions = {
   transportLicense?: string
   account_status?: 'active' | 'suspended'
   carrierVerified?: boolean
+  carrierVerificationStatus?: CarrierVerificationStatus
 }
 
 /**
@@ -28,6 +33,7 @@ export type PreviewProfile = {
   role: PreviewRole
   account_status: 'active' | 'suspended'
   carrierVerified: boolean
+  carrierVerificationStatus: CarrierVerificationStatus
 }
 
 /** Preview exists only in local dev, and only before the env vars are set. */
@@ -45,12 +51,20 @@ export function createPreviewProfile(role: PreviewRole): PreviewProfile {
     role,
     account_status: 'active',
     carrierVerified: true,
+    carrierVerificationStatus: 'verified',
   }
 }
 
 /** Local mock login session. Suspended accounts must not call this. */
 export function createLocalSessionProfile(options: LocalSessionOptions): PreviewProfile {
-  const carrierVerified = options.role === 'carrier' ? (options.carrierVerified ?? true) : true
+  const carrierVerificationStatus =
+    options.role === 'carrier'
+      ? resolveCarrierVerificationStatus(
+          options.carrierVerificationStatus,
+          options.carrierVerified ?? true,
+        )
+      : 'verified'
+  const carrierVerified = options.role === 'carrier' ? carrierVerificationStatus === 'verified' : true
   return {
     id: 'preview',
     full_name: options.fullName?.trim() || en.preview.userName,
@@ -60,5 +74,6 @@ export function createLocalSessionProfile(options: LocalSessionOptions): Preview
     role: options.role,
     account_status: options.account_status ?? 'active',
     carrierVerified,
+    carrierVerificationStatus,
   }
 }

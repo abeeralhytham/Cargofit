@@ -8,8 +8,11 @@
  * - carrier@cargofit.app / carrier123 — verified carrier
  * - suspended.customer@cargofit.app / suspend123 — suspended customer
  * - suspended.carrier@cargofit.app / suspend123 — suspended carrier
- * - unverified.carrier@cargofit.app / unverified123 — unverified carrier
+ * - unverified.carrier@cargofit.app / unverified123 — pending verification carrier
+ * - rejected.carrier@cargofit.app / rejected123 — rejected license carrier
  */
+
+import type { CarrierVerificationStatus } from '@/lib/carrier-verification'
 
 export type MockAuthRole = 'customer' | 'carrier'
 
@@ -22,8 +25,13 @@ export type MockAccount = {
   /** Transport license for carriers. Empty for customers. */
   transportLicense: string
   account_status: 'active' | 'suspended'
-  /** Carriers only. Customers ignore this and are treated as verified. */
+  /**
+   * Carriers only. Kept for Task 3 offer gates.
+   * True only when carrierVerificationStatus is verified.
+   */
   carrierVerified: boolean
+  /** Carriers only. Customers are treated as verified. */
+  carrierVerificationStatus: CarrierVerificationStatus
 }
 
 export const MOCK_ACCOUNTS: readonly MockAccount[] = [
@@ -36,6 +44,7 @@ export const MOCK_ACCOUNTS: readonly MockAccount[] = [
     transportLicense: '',
     account_status: 'active',
     carrierVerified: true,
+    carrierVerificationStatus: 'verified',
   },
   {
     email: 'carrier@cargofit.app',
@@ -46,6 +55,7 @@ export const MOCK_ACCOUNTS: readonly MockAccount[] = [
     transportLicense: 'TL-10001',
     account_status: 'active',
     carrierVerified: true,
+    carrierVerificationStatus: 'verified',
   },
   {
     email: 'suspended.customer@cargofit.app',
@@ -56,6 +66,7 @@ export const MOCK_ACCOUNTS: readonly MockAccount[] = [
     transportLicense: '',
     account_status: 'suspended',
     carrierVerified: true,
+    carrierVerificationStatus: 'verified',
   },
   {
     email: 'suspended.carrier@cargofit.app',
@@ -66,6 +77,7 @@ export const MOCK_ACCOUNTS: readonly MockAccount[] = [
     transportLicense: 'TL-88001',
     account_status: 'suspended',
     carrierVerified: true,
+    carrierVerificationStatus: 'verified',
   },
   {
     email: 'unverified.carrier@cargofit.app',
@@ -76,6 +88,18 @@ export const MOCK_ACCOUNTS: readonly MockAccount[] = [
     transportLicense: 'TL-90001',
     account_status: 'active',
     carrierVerified: false,
+    carrierVerificationStatus: 'pending',
+  },
+  {
+    email: 'rejected.carrier@cargofit.app',
+    password: 'rejected123',
+    role: 'carrier',
+    fullName: 'Rejected Carrier',
+    phone: '+966 55 444 5555',
+    transportLicense: 'TL-70001',
+    account_status: 'active',
+    carrierVerified: false,
+    carrierVerificationStatus: 'rejected',
   },
 ] as const
 
