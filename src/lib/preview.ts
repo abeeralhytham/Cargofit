@@ -6,6 +6,9 @@ export type PreviewRole = 'customer' | 'carrier'
 export type LocalSessionOptions = {
   role: PreviewRole
   fullName?: string
+  phone?: string
+  email?: string
+  transportLicense?: string
   account_status?: 'active' | 'suspended'
   carrierVerified?: boolean
 }
@@ -17,7 +20,11 @@ export type LocalSessionOptions = {
 export type PreviewProfile = {
   id: 'preview'
   full_name: string
-  phone: ''
+  phone: string
+  /** Mock-only display email when there is no Supabase session. */
+  email: string
+  /** Mock-only transport license for carrier profile display. */
+  transportLicense: string
   role: PreviewRole
   account_status: 'active' | 'suspended'
   carrierVerified: boolean
@@ -32,7 +39,9 @@ export function createPreviewProfile(role: PreviewRole): PreviewProfile {
   return {
     id: 'preview',
     full_name: en.preview.userName,
-    phone: '',
+    phone: role === 'carrier' ? '+966 50 000 0000' : '',
+    email: role === 'carrier' ? 'preview.carrier@cargofit.app' : 'preview.customer@cargofit.app',
+    transportLicense: role === 'carrier' ? 'TL-PREVIEW' : '',
     role,
     account_status: 'active',
     carrierVerified: true,
@@ -45,7 +54,9 @@ export function createLocalSessionProfile(options: LocalSessionOptions): Preview
   return {
     id: 'preview',
     full_name: options.fullName?.trim() || en.preview.userName,
-    phone: '',
+    phone: options.phone?.trim() ?? '',
+    email: options.email?.trim() ?? '',
+    transportLicense: options.role === 'carrier' ? (options.transportLicense?.trim() ?? '') : '',
     role: options.role,
     account_status: options.account_status ?? 'active',
     carrierVerified,

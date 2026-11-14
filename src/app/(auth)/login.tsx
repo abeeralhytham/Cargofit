@@ -84,6 +84,9 @@ export default function LoginScreen() {
     enterLocalSession({
       role: result.account.role,
       fullName: result.account.fullName,
+      phone: result.account.phone,
+      email: result.account.email,
+      transportLicense: result.account.transportLicense,
       account_status: result.account.account_status,
       carrierVerified: result.account.carrierVerified,
     })

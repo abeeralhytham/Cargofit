@@ -18,6 +18,9 @@ export type MockAccount = {
   password: string
   role: MockAuthRole
   fullName: string
+  phone: string
+  /** Transport license for carriers. Empty for customers. */
+  transportLicense: string
   account_status: 'active' | 'suspended'
   /** Carriers only. Customers ignore this and are treated as verified. */
   carrierVerified: boolean
@@ -29,6 +32,8 @@ export const MOCK_ACCOUNTS: readonly MockAccount[] = [
     password: 'customer123',
     role: 'customer',
     fullName: 'Demo Customer',
+    phone: '+966 50 000 0000',
+    transportLicense: '',
     account_status: 'active',
     carrierVerified: true,
   },
@@ -37,6 +42,8 @@ export const MOCK_ACCOUNTS: readonly MockAccount[] = [
     password: 'carrier123',
     role: 'carrier',
     fullName: 'Demo Carrier',
+    phone: '+966 55 111 2222',
+    transportLicense: 'TL-10001',
     account_status: 'active',
     carrierVerified: true,
   },
@@ -45,6 +52,8 @@ export const MOCK_ACCOUNTS: readonly MockAccount[] = [
     password: 'suspend123',
     role: 'customer',
     fullName: 'Suspended Customer',
+    phone: '+966 50 111 0000',
+    transportLicense: '',
     account_status: 'suspended',
     carrierVerified: true,
   },
@@ -53,6 +62,8 @@ export const MOCK_ACCOUNTS: readonly MockAccount[] = [
     password: 'suspend123',
     role: 'carrier',
     fullName: 'Suspended Carrier',
+    phone: '+966 55 222 0000',
+    transportLicense: 'TL-88001',
     account_status: 'suspended',
     carrierVerified: true,
   },
@@ -61,6 +72,8 @@ export const MOCK_ACCOUNTS: readonly MockAccount[] = [
     password: 'unverified123',
     role: 'carrier',
     fullName: 'Unverified Carrier',
+    phone: '+966 55 333 4444',
+    transportLicense: 'TL-90001',
     account_status: 'active',
     carrierVerified: false,
   },

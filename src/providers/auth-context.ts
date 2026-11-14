@@ -9,6 +9,10 @@ export type AppProfile = {
   account_status: 'active' | 'suspended'
   /** False only when sign-up stored carrier_verified: false. Legacy accounts stay allowed. */
   carrierVerified: boolean
+  /** Present for local mock sessions when there is no Supabase session email. */
+  email?: string
+  /** Present for local mock carrier sessions. Not a database column in this app yet. */
+  transportLicense?: string
 }
 
 export type AuthContextValue = {
@@ -23,6 +27,9 @@ export type AuthContextValue = {
   enterLocalSession: (options: {
     role: 'customer' | 'carrier'
     fullName?: string
+    phone?: string
+    email?: string
+    transportLicense?: string
     account_status?: 'active' | 'suspended'
     carrierVerified?: boolean
   }) => void
