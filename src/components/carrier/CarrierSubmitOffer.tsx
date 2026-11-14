@@ -18,6 +18,7 @@ import {
 
 import { EmptyState } from '@/components/ui/EmptyState'
 import { formatDate, formatDateTime, formatVolume, formatWeight } from '@/lib/format'
+import { createPreviewCarrierOffer } from '@/lib/preview-carrier-offers'
 import { markPreviewOfferSent, previewOfferCase, type PreviewOfferCase } from '@/lib/preview-compatible'
 import type { ShipmentPackage } from '@/lib/queries/packages'
 import { getCompatibleRequestDetail, type CompatibleRequestDetail } from '@/lib/queries/trips'
@@ -194,6 +195,14 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
         if (result.status !== 'sent') {
           return
         }
+        createPreviewCarrierOffer({
+          requestId: result.detail.requestId,
+          tripId,
+          pickupCity: result.detail.pickupCity,
+          destinationCity: result.detail.destinationCity,
+          priceSar: amount,
+          proposedPickupAt: when.toISOString(),
+        })
       }
       setSent({ price: amount, pickupAt: when.toISOString() })
     } finally {

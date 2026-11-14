@@ -20,7 +20,6 @@ const TAB_ICONS = {
   index: { ios: 'house.fill', android: 'home', web: 'home' },
   trips: { ios: 'map.fill', android: 'map', web: 'map' },
   browse: { ios: 'magnifyingglass', android: 'search', web: 'search' },
-  offers: { ios: 'tag.fill', android: 'sell', web: 'sell' },
   vehicles: { ios: 'truck.box.fill', android: 'local_shipping', web: 'local_shipping' },
   profile: { ios: 'person.fill', android: 'person', web: 'person' },
 } as const
@@ -29,7 +28,6 @@ const TAB_LABEL_KEYS = {
   index: 'tabs.home',
   trips: 'tabs.trips',
   browse: 'tabs.browse',
-  offers: 'tabs.offers',
   vehicles: 'tabs.vehicles',
   profile: 'tabs.profile',
 } as const
@@ -41,7 +39,6 @@ export default function CarrierTabs() {
       <Tabs.Screen name="index" options={{ title: t('tabs.home') }} />
       <Tabs.Screen name="trips" options={{ title: t('tabs.trips') }} />
       <Tabs.Screen name="browse" options={{ title: t('tabs.browse') }} />
-      <Tabs.Screen name="offers" options={{ title: t('tabs.offers') }} />
       <Tabs.Screen name="vehicles" options={{ title: t('tabs.vehicles') }} />
       <Tabs.Screen name="profile" options={{ title: t('tabs.profile') }} />
     </Tabs>
@@ -117,7 +114,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 1,
   },
   label: {
-    fontSize: 9,
+    fontSize: 10,
     fontWeight: '600',
     textAlign: 'center',
   },

@@ -31,6 +31,10 @@ function openBrowse() {
   router.push('/(carrier)/(tabs)/browse')
 }
 
+function openOffers() {
+  router.push('/(carrier)/my-offers')
+}
+
 function openShipment(id: string) {
   router.push(`/(carrier)/shipments/${id}`)
 }
@@ -169,29 +173,40 @@ export function CarrierHome() {
         </Pressable>
       </View>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('carrier.browseCard')}
-        onPress={openBrowse}
-        style={styles.browseRow}
-      >
-        <View style={styles.browseIcon}>
-          <SymbolView
-            name={{ ios: 'shippingbox.fill', android: 'inventory_2', web: 'inventory_2' }}
-            tintColor={colors.petrol}
-            size={18}
-          />
-        </View>
-        <View style={styles.browseCopy}>
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('carrier.offersCard')}
+          onPress={openOffers}
+          style={[styles.action, styles.actionSecondary]}
+        >
+          <View style={styles.actionIconSecondary}>
+            <SymbolView
+              name={{ ios: 'tag.fill', android: 'sell', web: 'sell' }}
+              tintColor={colors.petrol}
+              size={20}
+            />
+          </View>
+          <Text style={styles.actionTitle}>{t('carrier.offersCard')}</Text>
+          <Text style={styles.actionHint}>{t('carrier.offersCardHint')}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('carrier.browseCard')}
+          onPress={openBrowse}
+          style={[styles.action, styles.actionSecondary]}
+        >
+          <View style={styles.actionIconSecondary}>
+            <SymbolView
+              name={{ ios: 'shippingbox.fill', android: 'inventory_2', web: 'inventory_2' }}
+              tintColor={colors.petrol}
+              size={20}
+            />
+          </View>
           <Text style={styles.actionTitle}>{t('carrier.browseCard')}</Text>
           <Text style={styles.actionHint}>{t('carrier.browseCardHint')}</Text>
-        </View>
-        <SymbolView
-          name={{ ios: 'chevron.forward', android: 'chevron_right', web: 'chevron_right' }}
-          tintColor={colors.petrol}
-          size={16}
-        />
-      </Pressable>
+        </Pressable>
+      </View>
     </ScrollView>
   )
 }
@@ -351,14 +366,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.ice,
     marginBottom: spacing.sm,
   },
-  browseIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.ice,
-  },
   actionTitle: {
     color: colors.petrol,
     fontSize: 17,
@@ -376,20 +383,5 @@ const styles = StyleSheet.create({
   actionHintLight: {
     color: colors.lime,
     fontSize: 13,
-  },
-  browseRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: 84,
-    borderRadius: 26,
-    backgroundColor: colors.surface,
-    padding: spacing.md,
-    borderWidth: 1.5,
-    borderColor: '#D7EF63',
-  },
-  browseCopy: {
-    flex: 1,
-    gap: 2,
   },
 })

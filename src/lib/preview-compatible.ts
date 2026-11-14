@@ -365,6 +365,14 @@ export function markPreviewOfferSent(tripId: string, requestId: string): Preview
   return { status: 'sent', detail: { ...current.detail, offerSent: true } }
 }
 
+/** Clears the Browse "offer sent" flag after a pending offer is withdrawn. */
+export function clearPreviewOfferSent(requestId: string): void {
+  const load = loads.find((item) => item.id === requestId)
+  if (load) {
+    load.offerSent = false
+  }
+}
+
 export function getPreviewCompatibleDetail(tripId: string, requestId: string): CompatibleRequestDetail | null {
   const offer = previewOfferCase(tripId, requestId)
   if (offer.status === 'open' || offer.status === 'sent') {

@@ -21,7 +21,7 @@ export default function SubmitOfferScreen() {
     if (!blocked) {
       return
     }
-    router.replace('/(carrier)/(tabs)/offers')
+    router.replace('/(carrier)/my-offers')
   }, [blocked])
 
   if (blocked) {

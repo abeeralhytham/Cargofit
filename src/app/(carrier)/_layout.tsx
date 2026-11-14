@@ -86,6 +86,22 @@ export default function CarrierLayout() {
         }}
       />
       <Stack.Screen
+        name="my-offers"
+        options={{
+          ...stackBackOptions('/(carrier)/(tabs)'),
+          title: t('carrier.offersTitle'),
+          ...iceHeader,
+        }}
+      />
+      <Stack.Screen
+        name="offers/[id]"
+        options={{
+          ...stackBackOptions('/(carrier)/my-offers'),
+          title: t('carrier.offerDetailsTitle'),
+          ...iceHeader,
+        }}
+      />
+      <Stack.Screen
         name="shipments/[id]"
         options={{
           ...stackBackOptions('/(carrier)/(tabs)'),
