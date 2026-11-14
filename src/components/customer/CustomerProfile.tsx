@@ -1,7 +1,8 @@
-import { en } from '@/lib/i18n/en'
+import { t } from '@/lib/i18n'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
 
+import { LanguageSettings } from '@/components/shared/LanguageSettings'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -36,18 +37,18 @@ function initials(fullName: string): string {
 function validateProfile(draft: LocalCustomerProfile): ProfileErrors {
   const errors: ProfileErrors = {}
   if (!draft.fullName.trim()) {
-    errors.fullName = en.customer.profileNameRequired
+    errors.fullName = t('customer.profileNameRequired')
   }
   if (!draft.email.trim()) {
-    errors.email = en.customer.profileEmailRequired
+    errors.email = t('customer.profileEmailRequired')
   } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) {
-    errors.email = en.customer.profileEmailInvalid
+    errors.email = t('customer.profileEmailInvalid')
   }
   const digits = draft.phone.replace(/\D/g, '')
   if (!draft.phone.trim()) {
-    errors.phone = en.customer.profilePhoneRequired
+    errors.phone = t('customer.profilePhoneRequired')
   } else if (digits.length < 8) {
-    errors.phone = en.customer.profilePhoneInvalid
+    errors.phone = t('customer.profilePhoneInvalid')
   }
   return errors
 }
@@ -132,7 +133,7 @@ export function CustomerProfile() {
     setView(stored)
     setDraft(stored)
     setEditing(false)
-    setNotice(en.customer.profileSaved)
+    setNotice(t('customer.profileSaved'))
   }
 
   function closePassword() {
@@ -146,13 +147,13 @@ export function CustomerProfile() {
   function checkPassword() {
     const nextErrors: PasswordErrors = {}
     if (!currentPassword.trim() || !nextPassword.trim() || !confirmPassword.trim()) {
-      nextErrors.form = en.customer.profilePasswordRequired
+      nextErrors.form = t('customer.profilePasswordRequired')
     }
     if (nextPassword.trim() && nextPassword.trim().length < 6) {
-      nextErrors.next = en.customer.profilePasswordShort
+      nextErrors.next = t('customer.profilePasswordShort')
     }
     if (nextPassword.trim() && confirmPassword.trim() && nextPassword !== confirmPassword) {
-      nextErrors.confirm = en.customer.profilePasswordMismatch
+      nextErrors.confirm = t('customer.profilePasswordMismatch')
     }
     setPasswordErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) {
@@ -160,23 +161,23 @@ export function CustomerProfile() {
       return
     }
     closePassword()
-    setPasswordNotice(en.customer.profilePasswordChecked)
+    setPasswordNotice(t('customer.profilePasswordChecked'))
   }
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Text style={styles.title}>{en.profile.title}</Text>
+      <Text style={styles.title}>{t('profile.title')}</Text>
 
       {phase === 'loading' ? (
         <View style={styles.card}>
           <ActivityIndicator color={colors.petrol} />
-          <Text style={styles.muted}>{en.customer.profileLoading}</Text>
+          <Text style={styles.muted}>{t('customer.profileLoading')}</Text>
         </View>
       ) : null}
 
       {phase === 'empty' ? (
         <View style={styles.card}>
-          <EmptyState title={en.customer.profileEmptyTitle} message={en.customer.profileEmptyMessage} />
+          <EmptyState title={t('customer.profileEmptyTitle')} message={t('customer.profileEmptyMessage')} />
         </View>
       ) : null}
 
@@ -187,7 +188,7 @@ export function CustomerProfile() {
               <Text style={styles.avatarLabel}>{initials(editing ? draft.fullName : view.fullName) || '?'}</Text>
             </View>
             <View style={styles.identityCopy}>
-              <Text style={styles.name}>{editing ? draft.fullName.trim() || en.profile.title : view.fullName}</Text>
+              <Text style={styles.name}>{editing ? draft.fullName.trim() || t('profile.title') : view.fullName}</Text>
               {profile ? <StatusBadge kind="role" value={profile.role} /> : null}
             </View>
           </View>
@@ -195,7 +196,7 @@ export function CustomerProfile() {
           {editing ? (
             <>
               <TextField
-                label={en.auth.fullName}
+                label={t('auth.fullName')}
                 value={draft.fullName}
                 onChangeText={(fullName) => setDraft((current) => ({ ...current, fullName }))}
                 autoCapitalize="words"
@@ -203,7 +204,7 @@ export function CustomerProfile() {
               />
               {errors.fullName ? <Text style={text.error}>{errors.fullName}</Text> : null}
               <TextField
-                label={en.profile.email}
+                label={t('profile.email')}
                 value={draft.email}
                 onChangeText={(email) => setDraft((current) => ({ ...current, email }))}
                 keyboardType="email-address"
@@ -212,21 +213,21 @@ export function CustomerProfile() {
               />
               {errors.email ? <Text style={text.error}>{errors.email}</Text> : null}
               <TextField
-                label={en.profile.phone}
+                label={t('profile.phone')}
                 value={draft.phone}
                 onChangeText={(phone) => setDraft((current) => ({ ...current, phone }))}
                 keyboardType="phone-pad"
                 appearance="brand"
               />
               {errors.phone ? <Text style={text.error}>{errors.phone}</Text> : null}
-              <Button label={en.customer.profileSave} variant="brand" onPress={saveEdit} />
-              <Button label={en.customer.profileCancel} variant="secondary" onPress={cancelEdit} />
+              <Button label={t('customer.profileSave')} variant="brand" onPress={saveEdit} />
+              <Button label={t('customer.profileCancel')} variant="secondary" onPress={cancelEdit} />
             </>
           ) : (
             <>
-              <ProfileLine label={en.profile.email} value={view.email} />
-              <ProfileLine label={en.profile.phone} value={view.phone} />
-              <Button label={en.customer.profileEdit} variant="brand" onPress={beginEdit} />
+              <ProfileLine label={t('profile.email')} value={view.email} />
+              <ProfileLine label={t('profile.phone')} value={view.phone} />
+              <Button label={t('customer.profileEdit')} variant="brand" onPress={beginEdit} />
             </>
           )}
           {notice ? <Text style={styles.note}>{notice}</Text> : null}
@@ -235,12 +236,18 @@ export function CustomerProfile() {
 
       {phase === 'ready' ? (
         <View style={styles.card}>
-          <Text style={styles.section}>{en.customer.profileSettings}</Text>
+          <Text style={styles.section}>{t('customer.profileSettings')}</Text>
+          <LanguageSettings
+            onOpen={() => {
+              closePassword()
+              setConfirmSignOut(false)
+            }}
+          />
           {passwordOpen ? (
             <>
-              <Text style={styles.muted}>{en.customer.profilePasswordHint}</Text>
+              <Text style={styles.muted}>{t('customer.profilePasswordHint')}</Text>
               <TextField
-                label={en.customer.profileCurrentPassword}
+                label={t('customer.profileCurrentPassword')}
                 value={currentPassword}
                 onChangeText={setCurrentPassword}
                 secureTextEntry
@@ -248,7 +255,7 @@ export function CustomerProfile() {
                 appearance="brand"
               />
               <TextField
-                label={en.customer.profileNewPassword}
+                label={t('customer.profileNewPassword')}
                 value={nextPassword}
                 onChangeText={setNextPassword}
                 secureTextEntry
@@ -257,7 +264,7 @@ export function CustomerProfile() {
               />
               {passwordErrors.next ? <Text style={text.error}>{passwordErrors.next}</Text> : null}
               <TextField
-                label={en.customer.profileConfirmPassword}
+                label={t('customer.profileConfirmPassword')}
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
                 secureTextEntry
@@ -266,12 +273,12 @@ export function CustomerProfile() {
               />
               {passwordErrors.confirm ? <Text style={text.error}>{passwordErrors.confirm}</Text> : null}
               {passwordErrors.form ? <Text style={text.error}>{passwordErrors.form}</Text> : null}
-              <Button label={en.customer.profileSave} variant="brand" onPress={checkPassword} />
-              <Button label={en.customer.profileCancel} variant="secondary" onPress={closePassword} />
+              <Button label={t('customer.profileSave')} variant="brand" onPress={checkPassword} />
+              <Button label={t('customer.profileCancel')} variant="secondary" onPress={closePassword} />
             </>
           ) : (
             <Button
-              label={en.customer.profileChangePassword}
+              label={t('customer.profileChangePassword')}
               variant="secondary"
               onPress={() => {
                 setPasswordNotice(null)
@@ -284,14 +291,14 @@ export function CustomerProfile() {
 
           {confirmSignOut ? (
             <>
-              <Text style={styles.section}>{en.customer.profileLogOutTitle}</Text>
-              <Text style={styles.muted}>{en.customer.profileLogOutMessage}</Text>
-              <Button label={en.customer.profileLogOut} variant="brand" onPress={() => void signOut()} />
-              <Button label={en.customer.profileStay} variant="secondary" onPress={() => setConfirmSignOut(false)} />
+              <Text style={styles.section}>{t('customer.profileLogOutTitle')}</Text>
+              <Text style={styles.muted}>{t('customer.profileLogOutMessage')}</Text>
+              <Button label={t('customer.profileLogOut')} variant="brand" onPress={() => void signOut()} />
+              <Button label={t('customer.profileStay')} variant="secondary" onPress={() => setConfirmSignOut(false)} />
             </>
           ) : (
             <Button
-              label={en.customer.profileLogOut}
+              label={t('customer.profileLogOut')}
               variant="secondary"
               onPress={() => {
                 setConfirmSignOut(true)

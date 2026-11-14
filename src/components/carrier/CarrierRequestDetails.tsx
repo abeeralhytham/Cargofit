@@ -1,4 +1,4 @@
-import { en } from '@/lib/i18n/en'
+import { t } from '@/lib/i18n'
 import { router, useFocusEffect, type Href } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { useCallback, useRef, useState, type ComponentProps } from 'react'
@@ -52,7 +52,7 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
         setMissing(next === null)
         setError(null)
       } catch (err) {
-        const message = err instanceof Error && err.message.trim() !== '' ? err.message : en.customer.requestsErrorMessage
+        const message = err instanceof Error && err.message.trim() !== '' ? err.message : t('customer.requestsErrorMessage')
         setError(message)
       } finally {
         setLoading(false)
@@ -74,7 +74,7 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
     return (
       <View style={styles.center}>
         <ActivityIndicator color={colors.petrol} />
-        <Text style={styles.loadingLabel}>{en.carrier.browseLoading}</Text>
+        <Text style={styles.loadingLabel}>{t('carrier.browseLoading')}</Text>
       </View>
     )
   }
@@ -82,9 +82,9 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
   if (error && detail === null) {
     return (
       <View style={styles.center}>
-        <EmptyState title={en.carrier.browseErrorTitle} message={error} />
+        <EmptyState title={t('carrier.browseErrorTitle')} message={error} />
         <Pressable accessibilityRole="button" onPress={() => void load('initial')} style={styles.retryButton}>
-          <Text style={styles.retryLabel}>{en.customer.retry}</Text>
+          <Text style={styles.retryLabel}>{t('customer.retry')}</Text>
         </Pressable>
       </View>
     )
@@ -93,7 +93,7 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
   if (missing || detail === null) {
     return (
       <View style={styles.center}>
-        <EmptyState title={en.carrier.requestNotFoundTitle} message={en.carrier.requestNotFoundMessage} />
+        <EmptyState title={t('carrier.requestNotFoundTitle')} message={t('carrier.requestNotFoundMessage')} />
       </View>
     )
   }
@@ -130,15 +130,15 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
         <View style={styles.topRow}>
           <View style={[styles.statusPill, submitted ? styles.statusSubmitted : styles.statusCompatible]}>
             <Text style={[styles.statusLabel, submitted ? styles.statusSubmittedLabel : styles.statusCompatibleLabel]}>
-              {submitted ? en.carrier.browseOfferSubmitted : en.carrier.browseCompatible}
+              {submitted ? t('carrier.browseOfferSubmitted') : t('carrier.browseCompatible')}
             </Text>
           </View>
           <Text style={styles.requestId}>
-            {en.carrier.browseRequestLabel} #{detail.requestId}
+            {t('carrier.browseRequestLabel')} #{detail.requestId}
           </Text>
         </View>
 
-        <Text style={styles.section}>{en.carrier.browseShipmentRoute}</Text>
+        <Text style={styles.section}>{t('carrier.browseShipmentRoute')}</Text>
         <View>
           <View style={styles.stopRow}>
             <View style={styles.rail}>
@@ -146,7 +146,7 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
               <View style={styles.connector} />
             </View>
             <View style={styles.stop}>
-              <Text style={styles.caption}>{en.carrier.browsePickupLocation}</Text>
+              <Text style={styles.caption}>{t('carrier.browsePickupLocation')}</Text>
               <Text style={styles.place}>{placeName(detail.pickupCity)}</Text>
               <Text style={styles.date}>{formatDate(detail.preferredPickupDate)}</Text>
             </View>
@@ -160,7 +160,7 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
               />
             </View>
             <View style={styles.stopLast}>
-              <Text style={styles.caption}>{en.carrier.browseDeliveryLocation}</Text>
+              <Text style={styles.caption}>{t('carrier.browseDeliveryLocation')}</Text>
               <Text style={styles.place}>{placeName(detail.destinationCity)}</Text>
               {deliveryDate.trim() !== '' ? <Text style={styles.date}>{formatDate(deliveryDate)}</Text> : null}
             </View>
@@ -169,38 +169,38 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.section}>{en.carrier.browseParcelDetails}</Text>
+        <Text style={styles.section}>{t('carrier.browseParcelDetails')}</Text>
         <View style={styles.grid}>
           <Metric
             icon={{ ios: 'shippingbox.fill', android: 'inventory_2', web: 'inventory_2' }}
-            label={en.carrier.browseParcelType}
+            label={t('carrier.browseParcelType')}
             value={parcelType(lines)}
           />
           <Metric
             icon={{ ios: 'scalemass', android: 'scale', web: 'scale' }}
-            label={en.customer.weightLabel}
+            label={t('customer.weightLabel')}
             value={formatWeight(lineTotals?.weightKg ?? detail.totalWeightKg)}
           />
           <Metric
             icon={{ ios: 'cube.fill', android: 'view_in_ar', web: 'view_in_ar' }}
-            label={en.customer.volumeLabel}
+            label={t('customer.volumeLabel')}
             value={formatVolume(lineTotals?.volumeM3 ?? detail.totalVolumeM3)}
           />
           <Metric
             icon={{ ios: 'square.stack.3d.up.fill', android: 'stacks', web: 'stacks' }}
-            label={en.customer.quantityLabel}
+            label={t('customer.quantityLabel')}
             value={packageLabel(detail.packageCount)}
           />
         </View>
-        {lines === null ? <Text style={styles.meta}>{en.carrier.browsePackagesMissing}</Text> : null}
+        {lines === null ? <Text style={styles.meta}>{t('carrier.browsePackagesMissing')}</Text> : null}
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.section}>{en.carrier.browseTripCompatibility}</Text>
-        <DistanceRow label={en.carrier.browseExtraPickup} value={formatDistanceKm(detail.pickupDeadheadKm)} />
-        <DistanceRow label={en.carrier.browseExtraDelivery} value={formatDistanceKm(detail.destinationDeadheadKm)} />
+        <Text style={styles.section}>{t('carrier.browseTripCompatibility')}</Text>
+        <DistanceRow label={t('carrier.browseExtraPickup')} value={formatDistanceKm(detail.pickupDeadheadKm)} />
+        <DistanceRow label={t('carrier.browseExtraDelivery')} value={formatDistanceKm(detail.destinationDeadheadKm)} />
         <View style={styles.divider} />
-        <DistanceRow label={en.carrier.browseTotalExtra} value={formatDistanceKm(extraDistanceKm(detail))} emphasis />
+        <DistanceRow label={t('carrier.browseTotalExtra')} value={formatDistanceKm(extraDistanceKm(detail))} emphasis />
       </View>
 
       {!submitted && tripId.trim() !== '' ? (
@@ -215,12 +215,12 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
             }
             style={styles.submitButton}
           >
-            <Text style={styles.submitLabel}>{en.carrier.submitOfferTitle}</Text>
+            <Text style={styles.submitLabel}>{t('carrier.submitOfferTitle')}</Text>
           </Pressable>
         ) : (
           <View style={styles.lockedCard}>
-            <Text style={styles.lockedTitle}>{en.carrier.submitOfferLocked}</Text>
-            <Text style={styles.lockedBody}>{en.carrier.offersLockedMessage}</Text>
+            <Text style={styles.lockedTitle}>{t('carrier.submitOfferLocked')}</Text>
+            <Text style={styles.lockedBody}>{t('carrier.offersLockedMessage')}</Text>
           </View>
         )
       ) : null}
@@ -246,20 +246,20 @@ function shownDeliveryDate(preferredPickupDate: string, arrivalAt: string | unde
 
 function placeName(city: string) {
   const name = city.trim()
-  return name === '' ? '—' : `${name}, ${en.carrier.browseCountry}`
+  return name === '' ? t('common.emptyValue') : `${name}, ${t('carrier.browseCountry')}`
 }
 
 function parcelType(lines: ShipmentPackage[] | null) {
   if (lines === null) {
-    return '—'
+    return t('common.emptyValue')
   }
   const names = [...new Set(lines.map((item) => item.description.trim()).filter((name) => name !== ''))]
-  return names.length === 0 ? '—' : names.join(', ')
+  return names.length === 0 ? t('common.emptyValue') : names.join(', ')
 }
 
 function packageLabel(count: number) {
   const amount = Math.round(count)
-  return `${amount} ${amount === 1 ? en.customer.packageOne : en.customer.packageMany}`
+  return `${amount} ${amount === 1 ? t('customer.packageOne') : t('customer.packageMany')}`
 }
 
 function Metric({

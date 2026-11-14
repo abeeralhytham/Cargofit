@@ -1,4 +1,4 @@
-import { en } from '@/lib/i18n/en'
+import { t } from '@/lib/i18n'
 import { router, useFocusEffect } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { useCallback, useState } from 'react'
@@ -33,17 +33,17 @@ type HomeShipment = {
 
 function firstName(fullName: string | undefined) {
   const name = fullName?.trim().split(/\s+/)[0]
-  return name || en.preview.userName
+  return name || t('preview.userName')
 }
 
 function packageLabel(count: number) {
-  const unit = count === 1 ? en.customer.packageOne : en.customer.packageMany
+  const unit = count === 1 ? t('customer.packageOne') : t('customer.packageMany')
   return `${count} ${unit}`
 }
 
 function routeLabel(request: HomeShipment) {
   if (request.offerCount > 0) {
-    return `${request.offerCount} ${en.customer.offers}`
+    return `${request.offerCount} ${t('customer.offers')}`
   }
   return statusMeta('request', request.status).label
 }
@@ -62,7 +62,7 @@ function openMyRequests() {
 function toHomeShipment(detail: CustomerRequestDetail): HomeShipment {
   const packageCount = detail.packages.reduce((sum, item) => sum + item.quantity, 0)
   const weightKg = detail.packages.reduce((sum, item) => sum + item.weightKg * item.quantity, 0)
-  const cargo = detail.packages[0]?.description.trim() || en.customer.packagesTitle
+  const cargo = detail.packages[0]?.description.trim() || t('customer.packagesTitle')
   const tracking = getPreviewShipmentTracking(detail.id)
   return {
     id: detail.id,
@@ -112,14 +112,14 @@ export function CustomerHome() {
       <View style={styles.header}>
         <View style={styles.headerCopy}>
           <Text style={styles.hello}>
-            {en.customer.homeHello}, {firstName(profile?.full_name)}
+            {t('customer.homeHello')}, {firstName(profile?.full_name)}
           </Text>
-          <Text style={styles.areaLabel}>{en.customer.homeAreaLabel}</Text>
-          <Text style={styles.area}>{en.customer.homeArea}</Text>
+          <Text style={styles.areaLabel}>{t('customer.homeAreaLabel')}</Text>
+          <Text style={styles.area}>{t('customer.homeArea')}</Text>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={en.tabs.profile}
+          accessibilityLabel={t('tabs.profile')}
           onPress={() => router.push('/(customer)/(tabs)/profile')}
           style={styles.avatar}
         >
@@ -136,8 +136,8 @@ export function CustomerHome() {
           <View style={styles.actionIconPrimary}>
             <Text style={styles.actionIconPrimaryLabel}>+</Text>
           </View>
-          <Text style={styles.actionTitleLight}>{en.customer.newRequestCard}</Text>
-          <Text style={styles.actionHintLight}>{en.customer.newRequestCardHint}</Text>
+          <Text style={styles.actionTitleLight}>{t('customer.newRequestCard')}</Text>
+          <Text style={styles.actionHintLight}>{t('customer.newRequestCardHint')}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -145,17 +145,17 @@ export function CustomerHome() {
           style={[styles.action, styles.actionSecondary]}
         >
           <View style={styles.actionIconSecondary}>
-            <Text style={styles.actionIconSecondaryLabel}>{en.customer.currencyCode}</Text>
+            <Text style={styles.actionIconSecondaryLabel}>{t('customer.currencyCode')}</Text>
           </View>
-          <Text style={styles.actionTitle}>{en.customer.offersCard}</Text>
-          <Text style={styles.actionHint}>{en.customer.offersCardHint}</Text>
+          <Text style={styles.actionTitle}>{t('customer.offersCard')}</Text>
+          <Text style={styles.actionHint}>{t('customer.offersCardHint')}</Text>
         </Pressable>
       </View>
 
       {profile?.role === 'customer' ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={en.customer.requestsTitle}
+          accessibilityLabel={t('customer.requestsTitle')}
           onPress={openMyRequests}
           style={styles.requestsEntry}
         >
@@ -167,8 +167,8 @@ export function CustomerHome() {
             />
           </View>
           <View style={styles.requestsEntryCopy}>
-            <Text style={styles.actionTitle}>{en.customer.requestsTitle}</Text>
-            <Text style={styles.actionHint}>{en.customer.requestsHint}</Text>
+            <Text style={styles.actionTitle}>{t('customer.requestsTitle')}</Text>
+            <Text style={styles.actionHint}>{t('customer.requestsHint')}</Text>
           </View>
           <SymbolView
             name={{ ios: 'chevron.forward', android: 'chevron_right', web: 'chevron_right' }}
@@ -178,7 +178,7 @@ export function CustomerHome() {
         </Pressable>
       ) : null}
 
-      <Text style={styles.section}>{en.customer.currentShipment}</Text>
+      <Text style={styles.section}>{t('customer.currentShipment')}</Text>
       {loading ? (
         <View style={styles.heroLoading}>
           <ActivityIndicator color={colors.petrol} />
@@ -186,7 +186,7 @@ export function CustomerHome() {
       ) : current ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${en.customer.currentShipment} ${current.id}`}
+          accessibilityLabel={`${t('customer.currentShipment')} ${current.id}`}
           onPress={() => openRequest(current.id)}
           style={styles.hero}
         >
@@ -197,7 +197,7 @@ export function CustomerHome() {
             </View>
             <View style={styles.heroCopy}>
               <Text style={styles.requestId}>
-                {en.customer.requestIdLabel}: {current.id}
+                {t('customer.requestIdLabel')}: {current.id}
               </Text>
               <Text style={styles.cargo}>{current.cargo}</Text>
             </View>
@@ -210,11 +210,11 @@ export function CustomerHome() {
         </Pressable>
       ) : (
         <View style={styles.hero}>
-          <Text style={styles.cargo}>{en.customer.emptyMessage}</Text>
+          <Text style={styles.cargo}>{t('customer.emptyMessage')}</Text>
         </View>
       )}
 
-      <Text style={styles.section}>{en.customer.requestsTitle}</Text>
+      <Text style={styles.section}>{t('customer.requestsTitle')}</Text>
       {recent.map((request) => (
         <Pressable
           key={request.id}
@@ -227,10 +227,10 @@ export function CustomerHome() {
           </View>
           <View style={styles.rowCopy}>
             <Text style={styles.requestId}>
-              {en.customer.requestIdLabel}: {request.id}
+              {t('customer.requestIdLabel')}: {request.id}
             </Text>
             <Text style={styles.rowRoute} numberOfLines={1}>
-              {request.fromCity} {en.customer.routeArrow} {request.toCity}
+              {request.fromCity} {t('customer.routeArrow')} {request.toCity}
             </Text>
             <Text style={styles.meta}>{request.cargo}</Text>
           </View>
@@ -255,12 +255,12 @@ function RouteTrack({ request }: { request: HomeShipment }) {
       </View>
       <View style={styles.ends}>
         <View style={styles.end}>
-          <Text style={styles.endCaption}>{en.customer.created}</Text>
+          <Text style={styles.endCaption}>{t('customer.created')}</Text>
           <Text style={styles.endDate}>{formatDate(request.createdAt)}</Text>
           <Text style={styles.endCity}>{request.fromCity}</Text>
         </View>
         <View style={[styles.end, styles.endAlign]}>
-          <Text style={styles.endCaption}>{en.customer.estimated}</Text>
+          <Text style={styles.endCaption}>{t('customer.estimated')}</Text>
           <Text style={styles.endDate}>{formatDate(request.estimatedAt)}</Text>
           <Text style={styles.endCity}>{request.toCity}</Text>
         </View>

@@ -1,9 +1,9 @@
+import { t } from '@/lib/i18n'
 import { SymbolView } from 'expo-symbols'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View, type TextStyle } from 'react-native'
 
 import { gccCountries, type GccDial } from '@/components/auth/auth-role'
-import { en } from '@/lib/i18n/en'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 
@@ -18,13 +18,14 @@ export function PhoneField({ value, onChangeText, dial, onDialChange }: Props) {
   const [open, setOpen] = useState(false)
   const [focused, setFocused] = useState(false)
   const selected = gccCountries.find((country) => country.dial === dial) ?? gccCountries[0]
+  const selectedName = t(`countries.${selected.code}`)
 
   return (
     <View style={[styles.wrap, open ? styles.open : null]}>
       <View style={[styles.field, focused ? styles.focused : null]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${selected.name} +${selected.dial}`}
+          accessibilityLabel={`${selectedName} +${selected.dial}`}
           accessibilityState={{ expanded: open }}
           onPress={() => setOpen((current) => !current)}
           style={styles.code}
@@ -38,10 +39,10 @@ export function PhoneField({ value, onChangeText, dial, onDialChange }: Props) {
           />
         </Pressable>
         <TextInput
-          accessibilityLabel={en.auth.phone}
+          accessibilityLabel={t('auth.phone')}
           value={value}
           onChangeText={onChangeText}
-          placeholder={en.auth.phone}
+          placeholder={t('auth.phone')}
           placeholderTextColor="#8AA0A6"
           keyboardType="phone-pad"
           autoCapitalize="none"
@@ -69,7 +70,7 @@ export function PhoneField({ value, onChangeText, dial, onDialChange }: Props) {
                 style={[styles.option, active ? styles.optionActive : null]}
               >
                 <Text style={styles.flag}>{country.flag}</Text>
-                <Text style={styles.name}>{country.name}</Text>
+                <Text style={styles.name}>{t(`countries.${country.code}`)}</Text>
                 <Text style={styles.optionDial}>+{country.dial}</Text>
               </Pressable>
             )

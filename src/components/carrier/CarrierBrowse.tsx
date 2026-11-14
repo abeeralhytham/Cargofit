@@ -1,4 +1,4 @@
-import { en } from '@/lib/i18n/en'
+import { t } from '@/lib/i18n'
 import { router, useFocusEffect, type Href } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { useCallback, useRef, useState } from 'react'
@@ -30,7 +30,7 @@ import { spacing } from '@/theme/spacing'
 type LoadMode = 'initial' | 'pull' | 'focus'
 
 function packageLabel(count: number) {
-  const unit = count === 1 ? en.customer.packageOne : en.customer.packageMany
+  const unit = count === 1 ? t('customer.packageOne') : t('customer.packageMany')
   return `${Math.round(count)} ${unit}`
 }
 
@@ -92,7 +92,7 @@ export function CarrierBrowse() {
         if (ticket !== seq.current) {
           return
         }
-        const message = err instanceof Error && err.message.trim() !== '' ? err.message : en.customer.requestsErrorMessage
+        const message = err instanceof Error && err.message.trim() !== '' ? err.message : t('customer.requestsErrorMessage')
         setError(message)
       } finally {
         if (ticket === seq.current) {
@@ -127,24 +127,24 @@ export function CarrierBrowse() {
 
   return (
     <View style={styles.root}>
-      <Text style={styles.pageTitle}>{en.carrier.browseTitle}</Text>
+      <Text style={styles.pageTitle}>{t('carrier.browseTitle')}</Text>
 
       {loading && trips === null ? (
         <View style={styles.center}>
           <ActivityIndicator color={colors.petrol} />
-          <Text style={styles.loadingLabel}>{en.carrier.browseLoading}</Text>
+          <Text style={styles.loadingLabel}>{t('carrier.browseLoading')}</Text>
         </View>
       ) : error && trips === null ? (
         <View style={styles.center}>
-          <EmptyState title={en.carrier.browseErrorTitle} message={error} />
-          <ActionButton label={en.customer.retry} onPress={() => void load('initial')} />
+          <EmptyState title={t('carrier.browseErrorTitle')} message={error} />
+          <ActionButton label={t('customer.retry')} onPress={() => void load('initial')} />
         </View>
       ) : trips !== null && trips.length === 0 ? (
         <View style={styles.center}>
           <View style={styles.emptyCard}>
-            <EmptyState title={en.carrier.browseNoTripsTitle} message={en.carrier.browseNoTripsMessage} />
+            <EmptyState title={t('carrier.browseNoTripsTitle')} message={t('carrier.browseNoTripsMessage')} />
           </View>
-          <ActionButton label={en.carrier.createTrip} onPress={() => router.push('/(carrier)/add-trip')} />
+          <ActionButton label={t('carrier.createTrip')} onPress={() => router.push('/(carrier)/add-trip')} />
         </View>
       ) : (
         <ScrollView
@@ -163,17 +163,17 @@ export function CarrierBrowse() {
           {selected ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={en.carrier.browseSelectTrip}
+              accessibilityLabel={t('carrier.browseSelectTrip')}
               onPress={() => setPickerOpen(true)}
               style={styles.selector}
             >
               <View style={styles.selectorCopy}>
-                <Text style={styles.selectorLabel}>{en.carrier.browseSelectTrip}</Text>
+                <Text style={styles.selectorLabel}>{t('carrier.browseSelectTrip')}</Text>
                 <Text style={styles.selectorRoute}>
-                  {selected.originCity} {en.customer.routeArrow} {selected.destinationCity}
+                  {selected.originCity} {t('customer.routeArrow')} {selected.destinationCity}
                 </Text>
                 <Text style={styles.selectorMeta}>
-                  {formatDate(selected.departureAt)} · {en.carrier.browseAvailable}: {formatWeight(selected.availableWeightKg)} ·{' '}
+                  {formatDate(selected.departureAt)} · {t('carrier.browseAvailable')}: {formatWeight(selected.availableWeightKg)} ·{' '}
                   {formatVolume(selected.availableVolumeM3)}
                 </Text>
               </View>
@@ -187,10 +187,10 @@ export function CarrierBrowse() {
 
           <View style={styles.sectionRow}>
             <View style={styles.activePill}>
-              <Text style={styles.activePillLabel}>{en.carrier.browseActiveTrip}</Text>
+              <Text style={styles.activePillLabel}>{t('carrier.browseActiveTrip')}</Text>
             </View>
             <Text style={styles.sectionCount}>
-              {en.carrier.browseTitle} {requests?.length ?? 0}
+              {t('carrier.browseTitle')} {requests?.length ?? 0}
             </Text>
           </View>
 
@@ -198,7 +198,7 @@ export function CarrierBrowse() {
             <View style={styles.inlineError}>
               <Text style={styles.error}>{error}</Text>
               <Pressable accessibilityRole="button" onPress={() => void load('initial')}>
-                <Text style={styles.retry}>{en.customer.retry}</Text>
+                <Text style={styles.retry}>{t('customer.retry')}</Text>
               </Pressable>
             </View>
           ) : null}
@@ -206,11 +206,11 @@ export function CarrierBrowse() {
           {requests === null ? (
             <View style={styles.inlineLoading}>
               <ActivityIndicator color={colors.petrol} />
-              <Text style={styles.loadingLabel}>{en.carrier.browseLoading}</Text>
+              <Text style={styles.loadingLabel}>{t('carrier.browseLoading')}</Text>
             </View>
           ) : requests.length === 0 ? (
             <View style={styles.emptyCard}>
-              <EmptyState title={en.carrier.browseEmptyTitle} message={en.carrier.browseEmptyMessage} />
+              <EmptyState title={t('carrier.browseEmptyTitle')} message={t('carrier.browseEmptyMessage')} />
             </View>
           ) : (
             requests.map((request) => (
@@ -228,12 +228,12 @@ export function CarrierBrowse() {
         <View style={styles.backdrop}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={en.carrier.browseClose}
+            accessibilityLabel={t('carrier.browseClose')}
             onPress={() => setPickerOpen(false)}
             style={styles.backdropDismiss}
           />
           <View style={styles.sheet} onStartShouldSetResponder={() => true}>
-            <Text style={styles.sheetTitle}>{en.carrier.browseSelectTrip}</Text>
+            <Text style={styles.sheetTitle}>{t('carrier.browseSelectTrip')}</Text>
             {(trips ?? []).map((trip) => {
               const selectedTrip = trip.id === selectedId
               return (
@@ -245,7 +245,7 @@ export function CarrierBrowse() {
                   style={[styles.option, selectedTrip ? styles.optionSelected : null]}
                 >
                   <Text style={[styles.optionRoute, selectedTrip ? styles.optionRouteSelected : null]}>
-                    {trip.originCity} {en.customer.routeArrow} {trip.destinationCity}
+                    {trip.originCity} {t('customer.routeArrow')} {trip.destinationCity}
                   </Text>
                   <Text style={[styles.optionMeta, selectedTrip ? styles.optionMetaSelected : null]}>
                     {formatDate(trip.departureAt)} · {formatWeight(trip.availableWeightKg)} · {formatVolume(trip.availableVolumeM3)}
@@ -266,7 +266,7 @@ function RequestCard({ request, onPress }: { request: CompatibleRequest; onPress
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${request.pickupCity} to ${request.destinationCity}. ${
-        submitted ? en.carrier.browseOfferSubmitted : en.carrier.browseCompatible
+        submitted ? t('carrier.browseOfferSubmitted') : t('carrier.browseCompatible')
       }`}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed ? styles.pressed : null]}
@@ -274,7 +274,7 @@ function RequestCard({ request, onPress }: { request: CompatibleRequest; onPress
       <View style={styles.cardTop}>
         <View style={[styles.statusPill, submitted ? styles.statusSubmitted : styles.statusCompatible]}>
           <Text style={[styles.statusLabel, submitted ? styles.statusSubmittedLabel : styles.statusCompatibleLabel]}>
-            {submitted ? en.carrier.browseOfferSubmitted : en.carrier.browseCompatible}
+            {submitted ? t('carrier.browseOfferSubmitted') : t('carrier.browseCompatible')}
           </Text>
         </View>
         <Text style={styles.requestId}>{request.requestId}</Text>
@@ -287,20 +287,20 @@ function RequestCard({ request, onPress }: { request: CompatibleRequest; onPress
           size={16}
         />
         <Text style={styles.route}>
-          {request.pickupCity} {en.customer.routeArrow} {request.destinationCity}
+          {request.pickupCity} {t('customer.routeArrow')} {request.destinationCity}
         </Text>
       </View>
       <Text style={styles.parcels}>{packageLabel(request.packageCount)}</Text>
 
       <View style={styles.stats}>
-        <Stat label={en.carrier.browseExtraDistance} value={formatDistanceKm(extraDistanceKm(request))} />
-        <Stat label={en.customer.volumeLabel} value={formatVolume(request.totalVolumeM3)} />
-        <Stat label={en.customer.weightLabel} value={formatWeight(request.totalWeightKg)} />
+        <Stat label={t('carrier.browseExtraDistance')} value={formatDistanceKm(extraDistanceKm(request))} />
+        <Stat label={t('customer.volumeLabel')} value={formatVolume(request.totalVolumeM3)} />
+        <Stat label={t('customer.weightLabel')} value={formatWeight(request.totalWeightKg)} />
       </View>
 
       <View style={styles.detailsButton}>
         <Text style={styles.detailsLabel}>
-          {en.customer.routeArrow} {en.carrier.browseViewDetails}
+          {t('customer.routeArrow')} {t('carrier.browseViewDetails')}
         </Text>
       </View>
     </Pressable>

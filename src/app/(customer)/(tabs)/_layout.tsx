@@ -3,7 +3,7 @@ import { SymbolView } from 'expo-symbols'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { en } from '@/lib/i18n/en'
+import { useT } from '@/providers/locale-provider'
 import { colors } from '@/theme/colors'
 
 type TabRoute = { key: string; name: string }
@@ -17,20 +17,22 @@ type CustomerTabBarProps = {
 }
 
 export default function CustomerTabs() {
+  const t = useT()
   return (
     <Tabs
       tabBar={(props) => <CustomerTabBar {...props} />}
       screenOptions={{ headerShown: false }}
     >
-      <Tabs.Screen name="index" options={{ title: en.tabs.home }} />
-      <Tabs.Screen name="new-request" options={{ title: en.tabs.newRequest }} />
-      <Tabs.Screen name="profile" options={{ title: en.tabs.profile }} />
+      <Tabs.Screen name="index" options={{ title: t('tabs.home') }} />
+      <Tabs.Screen name="new-request" options={{ title: t('tabs.newRequest') }} />
+      <Tabs.Screen name="profile" options={{ title: t('tabs.profile') }} />
     </Tabs>
   )
 }
 
 function CustomerTabBar({ state, emitter, navigateToTab }: CustomerTabBarProps) {
   const insets = useSafeAreaInsets()
+  const t = useT()
 
   return (
     <View style={[styles.bar, { bottom: Math.max(insets.bottom, 12) }]}>
@@ -54,7 +56,7 @@ function CustomerTabBar({ state, emitter, navigateToTab }: CustomerTabBarProps) 
             <Pressable
               key={route.key}
               accessibilityRole="button"
-              accessibilityLabel={en.customer.newRequestCard}
+              accessibilityLabel={t('customer.newRequestCard')}
               onPress={onPress}
               style={styles.addHit}
             >
@@ -71,7 +73,7 @@ function CustomerTabBar({ state, emitter, navigateToTab }: CustomerTabBarProps) 
             key={route.key}
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
-            accessibilityLabel={home ? en.tabs.home : en.tabs.profile}
+            accessibilityLabel={home ? t('tabs.home') : t('tabs.profile')}
             onPress={onPress}
             style={styles.item}
           >
@@ -84,7 +86,7 @@ function CustomerTabBar({ state, emitter, navigateToTab }: CustomerTabBarProps) 
               tintColor={color}
               size={22}
             />
-            <Text style={[styles.label, { color }]}>{home ? en.tabs.home : en.tabs.profile}</Text>
+            <Text style={[styles.label, { color }]}>{home ? t('tabs.home') : t('tabs.profile')}</Text>
           </Pressable>
         )
       })}

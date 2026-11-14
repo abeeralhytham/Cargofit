@@ -1,4 +1,4 @@
-import { en } from '@/lib/i18n/en'
+import { t } from '@/lib/i18n'
 import { router, useFocusEffect } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { useCallback, useState } from 'react'
@@ -38,7 +38,7 @@ export function CarrierTrips() {
       >
         {rows.length === 0 ? (
           <View style={styles.emptyCard}>
-            <EmptyState title={en.carrier.tripsEmptyTitle} message={en.carrier.tripsEmptyMessage} />
+            <EmptyState title={t('carrier.tripsEmptyTitle')} message={t('carrier.tripsEmptyMessage')} />
           </View>
         ) : (
           rows.map((trip) => {
@@ -61,21 +61,21 @@ export function CarrierTrips() {
                   </View>
                   <View style={styles.copy}>
                     <Text style={styles.title}>
-                      {trip.originCity} {en.customer.routeArrow} {trip.destinationCity}
+                      {trip.originCity} {t('customer.routeArrow')} {trip.destinationCity}
                     </Text>
                     <Text style={styles.meta}>{tripVehicleLabel(trip)}</Text>
                   </View>
                   <StatusBadge kind="trip" value={display} />
                 </View>
                 <Text style={styles.meta}>
-                  {en.carrier.departureAt}: {formatDateTime(trip.departureAt)}
+                  {t('carrier.departureAt')}: {formatDateTime(trip.departureAt)}
                 </Text>
                 <Text style={styles.meta}>
-                  {en.carrier.arrivalAt}: {formatDateTime(trip.arrivalAt)}
+                  {t('carrier.arrivalAt')}: {formatDateTime(trip.arrivalAt)}
                 </Text>
                 <Text style={styles.meta}>
-                  {en.carrier.remainingWeight}: {formatWeight(trip.availableWeightKg)} ·{' '}
-                  {en.carrier.remainingVolume}: {formatVolume(trip.availableVolumeM3)}
+                  {t('carrier.remainingWeight')}: {formatWeight(trip.availableWeightKg)} ·{' '}
+                  {t('carrier.remainingVolume')}: {formatVolume(trip.availableVolumeM3)}
                 </Text>
               </Pressable>
             )
@@ -85,11 +85,11 @@ export function CarrierTrips() {
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={en.carrier.createTrip}
+        accessibilityLabel={t('carrier.createTrip')}
         onPress={() => router.push('/(carrier)/add-trip')}
         style={({ pressed }) => [styles.addButton, pressed ? styles.pressed : null]}
       >
-        <Text style={styles.addLabel}>{en.carrier.createTrip}</Text>
+        <Text style={styles.addLabel}>{t('carrier.createTrip')}</Text>
       </Pressable>
     </View>
   )

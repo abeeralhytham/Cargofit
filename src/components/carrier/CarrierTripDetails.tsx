@@ -1,4 +1,4 @@
-import { en } from '@/lib/i18n/en'
+import { t } from '@/lib/i18n'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -41,7 +41,7 @@ export function CarrierTripDetails({ tripId }: { tripId: string }) {
   if (missing || trip === null) {
     return (
       <View style={styles.center}>
-        <EmptyState title={en.common.comingSoon} message={en.carrier.tripDetailsHint} />
+        <EmptyState title={t('common.comingSoon')} message={t('carrier.tripDetailsHint')} />
       </View>
     )
   }
@@ -52,7 +52,7 @@ export function CarrierTripDetails({ tripId }: { tripId: string }) {
   function applyComplete() {
     try {
       setTrip(completePreviewTrip(tripId))
-      setNotice(en.carrier.tripCompleted)
+      setNotice(t('carrier.tripCompleted'))
       setConfirm(null)
     } catch {
       setConfirm(null)
@@ -62,7 +62,7 @@ export function CarrierTripDetails({ tripId }: { tripId: string }) {
   function applyCancel() {
     try {
       setTrip(cancelPreviewTrip(tripId))
-      setNotice(en.carrier.tripCancelled)
+      setNotice(t('carrier.tripCancelled'))
       setConfirm(null)
     } catch {
       setConfirm(null)
@@ -76,42 +76,42 @@ export function CarrierTripDetails({ tripId }: { tripId: string }) {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.card}>
-        <Text style={styles.caption}>{en.carrier.tripsTitle}</Text>
+        <Text style={styles.caption}>{t('carrier.tripsTitle')}</Text>
         <Text style={styles.title}>
-          {trip.originCity} {en.customer.routeArrow} {trip.destinationCity}
+          {trip.originCity} {t('customer.routeArrow')} {trip.destinationCity}
         </Text>
         <StatusBadge kind="trip" value={display} />
       </View>
 
       <View style={styles.card}>
-        <Row label={en.carrier.vehicleLabel} value={tripVehicleLabel(trip)} />
-        <Row label={en.carrier.departureAt} value={formatDateTime(trip.departureAt)} />
-        <Row label={en.carrier.arrivalAt} value={formatDateTime(trip.arrivalAt)} />
-        <Row label={en.carrier.remainingWeight} value={formatWeight(trip.availableWeightKg)} />
-        <Row label={en.carrier.remainingVolume} value={formatVolume(trip.availableVolumeM3)} />
+        <Row label={t('carrier.vehicleLabel')} value={tripVehicleLabel(trip)} />
+        <Row label={t('carrier.departureAt')} value={formatDateTime(trip.departureAt)} />
+        <Row label={t('carrier.arrivalAt')} value={formatDateTime(trip.arrivalAt)} />
+        <Row label={t('carrier.remainingWeight')} value={formatWeight(trip.availableWeightKg)} />
+        <Row label={t('carrier.remainingVolume')} value={formatVolume(trip.availableVolumeM3)} />
         <Row
-          label={en.carrier.matchingRadiusLabel}
+          label={t('carrier.matchingRadiusLabel')}
           value={`${trip.matchingRadiusKm} km`}
         />
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.section}>{en.carrier.tripShipmentsTitle}</Text>
+        <Text style={styles.section}>{t('carrier.tripShipmentsTitle')}</Text>
         {shipments.length === 0 ? (
-          <Text style={styles.meta}>{en.carrier.tripShipmentsEmpty}</Text>
+          <Text style={styles.meta}>{t('carrier.tripShipmentsEmpty')}</Text>
         ) : (
           shipments.map((row) => (
             <Pressable
               key={row.shipment_id}
               accessibilityRole="button"
-              accessibilityLabel={`${en.carrier.openShipment} ${row.shipment_id}`}
+              accessibilityLabel={`${t('carrier.openShipment')} ${row.shipment_id}`}
               onPress={() => router.push(`/(carrier)/shipments/${row.shipment_id}`)}
               style={({ pressed }) => [styles.shipmentRow, pressed ? styles.pressed : null]}
             >
               <View style={styles.shipmentCopy}>
                 <Text style={styles.value}>{row.shipment_id}</Text>
                 <Text style={styles.meta}>
-                  {row.pickup_city} {en.customer.routeArrow} {row.delivery_city}
+                  {row.pickup_city} {t('customer.routeArrow')} {row.delivery_city}
                 </Text>
                 <StatusBadge kind="request" value={row.status} />
               </View>
@@ -125,31 +125,31 @@ export function CarrierTripDetails({ tripId }: { tripId: string }) {
       {confirm ? (
         <View style={styles.card}>
           <Text style={styles.section}>
-            {confirm === 'complete' ? en.carrier.completeTripTitle : en.carrier.cancelTripTitle}
+            {confirm === 'complete' ? t('carrier.completeTripTitle') : t('carrier.cancelTripTitle')}
           </Text>
           <Text style={styles.meta}>
-            {confirm === 'complete' ? en.carrier.completeTripMessage : en.carrier.cancelTripMessage}
+            {confirm === 'complete' ? t('carrier.completeTripMessage') : t('carrier.cancelTripMessage')}
           </Text>
           <ActionButton
-            label={confirm === 'complete' ? en.carrier.confirmComplete : en.carrier.confirmCancelTrip}
+            label={confirm === 'complete' ? t('carrier.confirmComplete') : t('carrier.confirmCancelTrip')}
             onPress={confirm === 'complete' ? applyComplete : applyCancel}
             tone={confirm === 'cancel' ? 'danger' : 'primary'}
           />
-          <ActionButton label={en.carrier.keepTrip} onPress={() => setConfirm(null)} tone="secondary" />
+          <ActionButton label={t('carrier.keepTrip')} onPress={() => setConfirm(null)} tone="secondary" />
         </View>
       ) : (
         <View style={styles.actions}>
           {canManage ? (
             <>
-              <ActionButton label={en.carrier.completeTrip} onPress={() => setConfirm('complete')} />
+              <ActionButton label={t('carrier.completeTrip')} onPress={() => setConfirm('complete')} />
               <ActionButton
-                label={en.carrier.cancelTrip}
+                label={t('carrier.cancelTrip')}
                 onPress={() => setConfirm('cancel')}
                 tone="danger"
               />
             </>
           ) : (
-            <Text style={styles.meta}>{en.carrier.tripClosedActions}</Text>
+            <Text style={styles.meta}>{t('carrier.tripClosedActions')}</Text>
           )}
         </View>
       )}

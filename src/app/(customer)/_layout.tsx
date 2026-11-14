@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router'
 
 import { stackBackOptions } from '@/components/shared/BackButton'
-import { en } from '@/lib/i18n/en'
+import { useT } from '@/providers/locale-provider'
 import { colors } from '@/theme/colors'
 
 export const unstable_settings = {
@@ -9,6 +9,7 @@ export const unstable_settings = {
 }
 
 export default function CustomerLayout() {
+  const t = useT()
   return (
     <Stack
       screenOptions={{
@@ -23,7 +24,7 @@ export default function CustomerLayout() {
       <Stack.Screen
         name="my-requests"
         options={{
-          title: en.customer.requestsTitle,
+          title: t('customer.requestsTitle'),
           headerStyle: { backgroundColor: colors.ice },
           headerTintColor: colors.petrol,
           headerTitleStyle: { color: colors.petrol },
@@ -34,7 +35,7 @@ export default function CustomerLayout() {
       <Stack.Screen
         name="requests/[id]"
         options={{
-          title: en.customer.requestDetailsTitle,
+          title: t('customer.requestDetailsTitle'),
           headerStyle: { backgroundColor: colors.ice },
           headerTintColor: colors.petrol,
           headerTitleStyle: { color: colors.petrol },

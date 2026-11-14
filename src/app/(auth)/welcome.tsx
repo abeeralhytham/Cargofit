@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n'
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
@@ -6,7 +7,6 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { AuthBackdrop } from '../../components/auth/AuthBackdrop'
 import type { AuthRole } from '@/components/auth/auth-role'
-import { en } from '@/lib/i18n/en'
 import { canUsePreview } from '@/lib/preview'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
@@ -15,14 +15,14 @@ import { spacing } from '@/theme/spacing'
 const roles = [
   {
     role: 'customer' as const,
-    title: en.auth.customer,
-    hint: en.auth.customerHint,
+    title: t('auth.customer'),
+    hint: t('auth.customerHint'),
     icon: { ios: 'shippingbox.fill', android: 'inventory_2', web: 'inventory_2' } as const,
   },
   {
     role: 'carrier' as const,
-    title: en.auth.carrier,
-    hint: en.auth.carrierHint,
+    title: t('auth.carrier'),
+    hint: t('auth.carrierHint'),
     icon: { ios: 'truck.box.fill', android: 'local_shipping', web: 'local_shipping' } as const,
   },
 ]
@@ -46,8 +46,8 @@ export default function ChooseRoleScreen() {
             contentFit="fill"
           />
         </View>
-        <Text style={styles.title}>{en.auth.welcomeTitle}</Text>
-        <Text style={styles.subtitle}>{en.auth.welcomeSubtitle}</Text>
+        <Text style={styles.title}>{t('auth.welcomeTitle')}</Text>
+        <Text style={styles.subtitle}>{t('auth.welcomeSubtitle')}</Text>
         <View style={styles.cards}>
           {roles.map((item) => (
             <Pressable
@@ -78,14 +78,14 @@ export default function ChooseRoleScreen() {
               onPress={() => enterPreview('customer')}
               style={({ pressed }) => [styles.previewCustomer, pressed ? styles.pressed : null]}
             >
-              <Text style={styles.previewCustomerLabel}>{en.preview.asCustomer}</Text>
+              <Text style={styles.previewCustomerLabel}>{t('preview.asCustomer')}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               onPress={() => enterPreview('carrier')}
               style={({ pressed }) => [styles.previewCarrier, pressed ? styles.pressed : null]}
             >
-              <Text style={styles.previewCarrierLabel}>{en.preview.asCarrier}</Text>
+              <Text style={styles.previewCarrierLabel}>{t('preview.asCarrier')}</Text>
             </Pressable>
           </View>
         ) : null}

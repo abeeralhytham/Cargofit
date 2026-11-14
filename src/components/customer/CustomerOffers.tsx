@@ -1,4 +1,4 @@
-import { en } from '@/lib/i18n/en'
+import { t } from '@/lib/i18n'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { SymbolView } from 'expo-symbols'
@@ -16,10 +16,10 @@ type Phase = 'loading' | 'ready' | 'error'
 
 function availabilityText(offer: MockOffer): string | null {
   if (offer.availability === 'insufficient_capacity') {
-    return en.customer.offerCapacity
+    return t('customer.offerCapacity')
   }
   if (offer.availability === 'unavailable') {
-    return en.customer.offerUnavailable
+    return t('customer.offerUnavailable')
   }
   return null
 }
@@ -84,39 +84,39 @@ export function CustomerOffers({
       setOffers(acceptPreviewShipmentOffer(requestId, selected.id))
       setConfirmId(null)
       setActionError(null)
-      setNotice(en.customer.offerAccepted)
+      setNotice(t('customer.offerAccepted'))
       onAccepted?.()
     } catch {
       setConfirmId(null)
       setNotice(null)
-      setActionError(en.customer.offerUnavailable)
+      setActionError(t('customer.offerUnavailable'))
     }
   }
 
   return (
     <View style={styles.wrap}>
       <View style={styles.heading}>
-        <Text style={styles.section}>{en.customer.offersCompareTitle}</Text>
-        {phase === 'ready' && offers.length > 0 ? <Text style={styles.muted}>{en.customer.offersSortedByPrice}</Text> : null}
+        <Text style={styles.section}>{t('customer.offersCompareTitle')}</Text>
+        {phase === 'ready' && offers.length > 0 ? <Text style={styles.muted}>{t('customer.offersSortedByPrice')}</Text> : null}
       </View>
 
       {phase === 'loading' ? (
         <View style={styles.card}>
           <ActivityIndicator color={colors.petrol} />
-          <Text style={styles.muted}>{en.customer.loadingOffers}</Text>
+          <Text style={styles.muted}>{t('customer.loadingOffers')}</Text>
         </View>
       ) : null}
 
       {phase === 'error' ? (
         <View style={styles.card}>
-          <EmptyState title={en.customer.offersErrorTitle} message={en.customer.offersErrorMessage} />
-          <Button label={en.customer.retry} variant="brand" onPress={() => setReload((count) => count + 1)} />
+          <EmptyState title={t('customer.offersErrorTitle')} message={t('customer.offersErrorMessage')} />
+          <Button label={t('customer.retry')} variant="brand" onPress={() => setReload((count) => count + 1)} />
         </View>
       ) : null}
 
       {phase === 'ready' && offers.length === 0 ? (
         <View style={styles.card}>
-          <EmptyState title={en.customer.noOffersTitle} message={en.customer.noOffersMessage} />
+          <EmptyState title={t('customer.noOffersTitle')} message={t('customer.noOffersMessage')} />
         </View>
       ) : null}
 
@@ -129,7 +129,7 @@ export function CustomerOffers({
               <View key={offer.id} style={[styles.card, selectedOffer ? styles.selectedCard : null]}>
                 {selectedOffer ? (
                   <View style={styles.selectedBadge}>
-                    <Text style={styles.selectedLabel}>{en.customer.selectedOffer}</Text>
+                    <Text style={styles.selectedLabel}>{t('customer.selectedOffer')}</Text>
                   </View>
                 ) : null}
                 <View style={styles.cardTop}>
@@ -137,11 +137,11 @@ export function CustomerOffers({
                     <Text style={styles.rank}>{index + 1}</Text>
                   </View>
                   <View style={styles.priceCopy}>
-                    <Text style={styles.caption}>{en.customer.offerPriceLabel}</Text>
+                    <Text style={styles.caption}>{t('customer.offerPriceLabel')}</Text>
                     <Text style={styles.price}>{formatSAR(offer.priceSar)}</Text>
                     {lowest ? (
                       <View style={styles.lowestBadge}>
-                        <Text style={styles.lowestLabel}>{en.customer.lowestPrice}</Text>
+                        <Text style={styles.lowestLabel}>{t('customer.lowestPrice')}</Text>
                       </View>
                     ) : null}
                   </View>
@@ -149,22 +149,22 @@ export function CustomerOffers({
                 </View>
                 <OfferLine
                   icon={{ ios: 'person.fill', android: 'person', web: 'person' }}
-                  label={en.customer.carrierLabel}
+                  label={t('customer.carrierLabel')}
                   value={offer.carrierName}
                 />
                 <OfferLine
                   icon={{ ios: 'truck.box.fill', android: 'local_shipping', web: 'local_shipping' }}
-                  label={en.customer.vehicleTypeLabel}
+                  label={t('customer.vehicleTypeLabel')}
                   value={offer.vehicleType}
                 />
                 <OfferLine
                   icon={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }}
-                  label={en.customer.proposedPickupAtLabel}
+                  label={t('customer.proposedPickupAtLabel')}
                   value={formatDate(offer.proposedPickupAt)}
                 />
                 {blocked ? <Text style={styles.blocked}>{blocked}</Text> : null}
                 {canAccept(offer) ? (
-                  <Button label={en.customer.acceptOffer} variant="brand" onPress={() => setConfirmId(offer.id)} />
+                  <Button label={t('customer.acceptOffer')} variant="brand" onPress={() => setConfirmId(offer.id)} />
                 ) : null}
               </View>
             )
@@ -176,13 +176,13 @@ export function CustomerOffers({
 
       {selected ? (
         <View style={styles.card}>
-          <Text style={styles.section}>{en.customer.acceptOfferTitle}</Text>
+          <Text style={styles.section}>{t('customer.acceptOfferTitle')}</Text>
           <Text style={styles.value}>
             {selected.carrierName} · {formatSAR(selected.priceSar)}
           </Text>
-          <Text style={styles.muted}>{en.customer.acceptOfferMessage}</Text>
-          <Button label={en.customer.confirmAccept} variant="brand" onPress={acceptSelected} />
-          <Button label={en.customer.keepComparing} variant="secondary" onPress={() => setConfirmId(null)} />
+          <Text style={styles.muted}>{t('customer.acceptOfferMessage')}</Text>
+          <Button label={t('customer.confirmAccept')} variant="brand" onPress={acceptSelected} />
+          <Button label={t('customer.keepComparing')} variant="secondary" onPress={() => setConfirmId(null)} />
         </View>
       ) : null}
     </View>

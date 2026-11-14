@@ -3,7 +3,7 @@ import { SymbolView } from 'expo-symbols'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { en } from '@/lib/i18n/en'
+import { useT } from '@/providers/locale-provider'
 import { colors } from '@/theme/colors'
 
 type TabRoute = { key: string; name: string }
@@ -16,57 +16,52 @@ type CarrierTabBarProps = {
   navigateToTab: (routeKey: string) => void
 }
 
-const TAB_META = {
-  index: {
-    label: en.tabs.home,
-    icon: { ios: 'house.fill', android: 'home', web: 'home' },
-  },
-  trips: {
-    label: en.tabs.trips,
-    icon: { ios: 'map.fill', android: 'map', web: 'map' },
-  },
-  browse: {
-    label: en.tabs.browse,
-    icon: { ios: 'magnifyingglass', android: 'search', web: 'search' },
-  },
-  offers: {
-    label: en.tabs.offers,
-    icon: { ios: 'tag.fill', android: 'sell', web: 'sell' },
-  },
-  vehicles: {
-    label: en.tabs.vehicles,
-    icon: { ios: 'truck.box.fill', android: 'local_shipping', web: 'local_shipping' },
-  },
-  profile: {
-    label: en.tabs.profile,
-    icon: { ios: 'person.fill', android: 'person', web: 'person' },
-  },
+const TAB_ICONS = {
+  index: { ios: 'house.fill', android: 'home', web: 'home' },
+  trips: { ios: 'map.fill', android: 'map', web: 'map' },
+  browse: { ios: 'magnifyingglass', android: 'search', web: 'search' },
+  offers: { ios: 'tag.fill', android: 'sell', web: 'sell' },
+  vehicles: { ios: 'truck.box.fill', android: 'local_shipping', web: 'local_shipping' },
+  profile: { ios: 'person.fill', android: 'person', web: 'person' },
+} as const
+
+const TAB_LABEL_KEYS = {
+  index: 'tabs.home',
+  trips: 'tabs.trips',
+  browse: 'tabs.browse',
+  offers: 'tabs.offers',
+  vehicles: 'tabs.vehicles',
+  profile: 'tabs.profile',
 } as const
 
 export default function CarrierTabs() {
+  const t = useT()
   return (
     <Tabs tabBar={(props) => <CarrierTabBar {...props} />} screenOptions={{ headerShown: false }}>
-      <Tabs.Screen name="index" options={{ title: en.tabs.home }} />
-      <Tabs.Screen name="trips" options={{ title: en.tabs.trips }} />
-      <Tabs.Screen name="browse" options={{ title: en.tabs.browse }} />
-      <Tabs.Screen name="offers" options={{ title: en.tabs.offers }} />
-      <Tabs.Screen name="vehicles" options={{ title: en.tabs.vehicles }} />
-      <Tabs.Screen name="profile" options={{ title: en.tabs.profile }} />
+      <Tabs.Screen name="index" options={{ title: t('tabs.home') }} />
+      <Tabs.Screen name="trips" options={{ title: t('tabs.trips') }} />
+      <Tabs.Screen name="browse" options={{ title: t('tabs.browse') }} />
+      <Tabs.Screen name="offers" options={{ title: t('tabs.offers') }} />
+      <Tabs.Screen name="vehicles" options={{ title: t('tabs.vehicles') }} />
+      <Tabs.Screen name="profile" options={{ title: t('tabs.profile') }} />
     </Tabs>
   )
 }
 
 function CarrierTabBar({ state, emitter, navigateToTab }: CarrierTabBarProps) {
   const insets = useSafeAreaInsets()
+  const t = useT()
 
   return (
     <View style={[styles.bar, { bottom: Math.max(insets.bottom, 12) }]}>
       {state.routes.map((route, index) => {
         const focused = state.index === index
-        const meta = TAB_META[route.name as keyof typeof TAB_META]
-        if (!meta) {
+        const icon = TAB_ICONS[route.name as keyof typeof TAB_ICONS]
+        const labelKey = TAB_LABEL_KEYS[route.name as keyof typeof TAB_LABEL_KEYS]
+        if (!icon || !labelKey) {
           return null
         }
+        const label = t(labelKey)
         const color = focused ? colors.lime : '#FFFFFF'
 
         function onPress() {
@@ -85,13 +80,13 @@ function CarrierTabBar({ state, emitter, navigateToTab }: CarrierTabBarProps) {
             key={route.key}
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
-            accessibilityLabel={meta.label}
+            accessibilityLabel={label}
             onPress={onPress}
             style={styles.item}
           >
-            <SymbolView name={meta.icon} tintColor={color} size={20} />
+            <SymbolView name={icon} tintColor={color} size={20} />
             <Text style={[styles.label, { color }]} numberOfLines={1}>
-              {meta.label}
+              {label}
             </Text>
           </Pressable>
         )

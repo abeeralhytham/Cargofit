@@ -1,9 +1,9 @@
-import { en } from '@/lib/i18n/en'
+import { t } from '@/lib/i18n'
 import { colors } from '@/theme/colors'
 
 /**
  * Color for every enum in the schema.
- * Labels come from the English copy. Values stay the stored database codes.
+ * Labels come from the active locale. Values stay the stored database codes.
  */
 
 type StatusMeta = { label: string; color: string }
@@ -61,6 +61,7 @@ export type StatusKind = keyof typeof tables
 
 export function statusMeta(kind: StatusKind, value: string): StatusMeta {
   const color = (tables[kind] as Record<string, string>)[value] ?? colors.neutral
-  const labels = en.status[kind] as Record<string, string>
-  return { label: labels[value] ?? value, color }
+  const key = `status.${kind}.${value}`
+  const label = t(key, { defaultValue: value })
+  return { label: label === key ? value : label, color }
 }

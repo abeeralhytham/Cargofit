@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
@@ -5,7 +6,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { CarrierSubmitOffer } from '@/components/carrier/CarrierSubmitOffer'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Screen } from '@/components/ui/Screen'
-import { en } from '@/lib/i18n/en'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
@@ -28,13 +28,13 @@ export default function SubmitOfferScreen() {
     return (
       <Screen edges={['bottom']} backgroundColor={colors.ice}>
         <View style={styles.center}>
-          <EmptyState title={en.carrier.submitOfferLocked} message={en.carrier.offersLockedMessage} />
+          <EmptyState title={t('carrier.submitOfferLocked')} message={t('carrier.offersLockedMessage')} />
           <Pressable
             accessibilityRole="button"
             onPress={() => router.replace('/(carrier)/(tabs)/browse')}
             style={styles.action}
           >
-            <Text style={styles.actionLabel}>{en.carrier.browseTitle}</Text>
+            <Text style={styles.actionLabel}>{t('carrier.browseTitle')}</Text>
           </Pressable>
         </View>
       </Screen>

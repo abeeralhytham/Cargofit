@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import { WebPhoneFrame } from '@/components/shared/WebPhoneFrame'
 import { AuthProvider, useAuth } from '@/providers/auth-provider'
+import { AppLocaleProvider, useAppLocale } from '@/providers/locale-provider'
 import { colors } from '@/theme/colors'
 
 // Both role homes are `/`, so there is no src/app/index.tsx. Signed-out users start here.
@@ -13,10 +14,23 @@ export const unstable_settings = {
 
 export default function RootLayout() {
   return (
+    <AppLocaleProvider>
+      <RootShell />
+    </AppLocaleProvider>
+  )
+}
+
+function RootShell() {
+  const { direction, locale } = useAppLocale()
+
+  return (
     <AuthProvider>
-      <WebPhoneFrame>
-        <StatusBar style="dark" />
-        <RootNavigator />
+      <WebPhoneFrame direction={direction}>
+        {/* Remount screens on locale change so `t()` copy and RTL refresh in preview/dev. */}
+        <View key={locale} style={styles.fill}>
+          <StatusBar style="dark" />
+          <RootNavigator />
+        </View>
       </WebPhoneFrame>
     </AuthProvider>
   )
@@ -56,6 +70,9 @@ function RootNavigator() {
 }
 
 const styles = StyleSheet.create({
+  fill: {
+    flex: 1,
+  },
   loading: {
     flex: 1,
     alignItems: 'center',

@@ -1,4 +1,4 @@
-import { en, requestErrorText } from '@/lib/i18n/en'
+import { requestErrorText, t } from '@/lib/i18n'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 import {
@@ -47,13 +47,13 @@ const FIELD_ICONS = {
 } as const satisfies Record<string, SymbolName>
 
 function offersText(count: number) {
-  const unit = count === 1 ? en.customer.offerOne : en.customer.offers
+  const unit = count === 1 ? t('customer.offerOne') : t('customer.offers')
   return `${count} ${unit}`
 }
 
 function displayValue(value: string) {
   const trimmed = value.trim()
-  return trimmed === '' ? '—' : trimmed
+  return trimmed === '' ? t('common.emptyValue') : trimmed
 }
 
 function openRequest(id: string) {
@@ -104,7 +104,7 @@ export function CustomerRequests() {
         const message =
           err instanceof Error && err.message.trim() !== ''
             ? requestErrorText(err.message)
-            : en.customer.requestsErrorMessage
+            : t('customer.requestsErrorMessage')
         setError(message)
       } finally {
         if (ticket === seq.current) {
@@ -133,12 +133,12 @@ export function CustomerRequests() {
       {loading && !showList ? (
         <View style={styles.center}>
           <ActivityIndicator color={colors.petrol} />
-          <Text style={styles.loadingLabel}>{en.customer.loadingRequests}</Text>
+          <Text style={styles.loadingLabel}>{t('customer.loadingRequests')}</Text>
         </View>
       ) : error && !showList ? (
         <View style={styles.center}>
-          <EmptyState title={en.customer.requestsErrorTitle} message={error} />
-          <ActionButton label={en.customer.retry} onPress={() => void load('initial')} />
+          <EmptyState title={t('customer.requestsErrorTitle')} message={error} />
+          <ActionButton label={t('customer.retry')} onPress={() => void load('initial')} />
         </View>
       ) : (
         <FlatList
@@ -162,7 +162,7 @@ export function CustomerRequests() {
               <View style={styles.inlineError}>
                 <Text style={text.error}>{error}</Text>
                 <Pressable accessibilityRole="button" onPress={() => void load('initial')}>
-                  <Text style={styles.inlineRetry}>{en.customer.retry}</Text>
+                  <Text style={styles.inlineRetry}>{t('customer.retry')}</Text>
                 </Pressable>
               </View>
             ) : undefined
@@ -170,13 +170,13 @@ export function CustomerRequests() {
           ListEmptyComponent={
             requests !== null && requests.length === 0 ? (
               <View style={styles.center}>
-                <EmptyState title={en.customer.emptyTitle} message={en.customer.emptyMessage} />
-                <ActionButton label={en.customer.createRequest} onPress={openNewRequest} />
+                <EmptyState title={t('customer.emptyTitle')} message={t('customer.emptyMessage')} />
+                <ActionButton label={t('customer.createRequest')} onPress={openNewRequest} />
               </View>
             ) : (
               <View style={styles.center}>
-                <EmptyState title={en.customer.filteredEmptyTitle} message={en.customer.filteredEmptyMessage} />
-                <ActionButton label={en.customer.showAllRequests} onPress={() => setFilter('all')} />
+                <EmptyState title={t('customer.filteredEmptyTitle')} message={t('customer.filteredEmptyMessage')} />
+                <ActionButton label={t('customer.showAllRequests')} onPress={() => setFilter('all')} />
               </View>
             )
           }
@@ -216,7 +216,7 @@ function FilterBar({
           >
             <View style={[styles.dot, { backgroundColor: dot }]} />
             <Text style={[styles.chipLabel, selected ? styles.chipLabelSelected : null]}>
-              {item === 'all' ? en.customer.filterAll : statusMeta('request', item).label}
+              {item === 'all' ? t('customer.filterAll') : statusMeta('request', item).label}
             </Text>
           </Pressable>
         )
@@ -230,7 +230,7 @@ function RequestCard({ request }: { request: CustomerRequestSummary }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${en.customer.pickupLabel} ${request.pickupCity}, ${en.customer.destinationLabel} ${request.destinationCity}, ${status}`}
+      accessibilityLabel={`${t('customer.pickupLabel')} ${request.pickupCity}, ${t('customer.destinationLabel')} ${request.destinationCity}, ${status}`}
       onPress={() => openRequest(request.id)}
       style={({ pressed }) => [styles.card, pressed ? styles.pressed : null]}
     >
@@ -243,7 +243,7 @@ function RequestCard({ request }: { request: CustomerRequestSummary }) {
           />
         </View>
         <Text style={styles.cardTitle} numberOfLines={1}>
-          {displayValue(request.pickupCity)} {en.customer.routeArrow} {displayValue(request.destinationCity)}
+          {displayValue(request.pickupCity)} {t('customer.routeArrow')} {displayValue(request.destinationCity)}
         </Text>
         <SymbolView
           name={{ ios: 'chevron.forward', android: 'chevron_right', web: 'chevron_right' }}
@@ -252,18 +252,18 @@ function RequestCard({ request }: { request: CustomerRequestSummary }) {
         />
       </View>
       <StatusBadge kind="request" value={request.status} />
-      <Field icon={FIELD_ICONS.pickup} label={en.customer.pickupLabel} value={displayValue(request.pickupCity)} />
+      <Field icon={FIELD_ICONS.pickup} label={t('customer.pickupLabel')} value={displayValue(request.pickupCity)} />
       <Field
         icon={FIELD_ICONS.destination}
-        label={en.customer.destinationLabel}
+        label={t('customer.destinationLabel')}
         value={displayValue(request.destinationCity)}
       />
       <Field
         icon={FIELD_ICONS.date}
-        label={en.customer.preferredPickupLabel}
+        label={t('customer.preferredPickupLabel')}
         value={displayValue(formatDate(request.preferredPickupDate))}
       />
-      <Field icon={FIELD_ICONS.offers} label={en.customer.offersLabel} value={offersText(request.offersCount)} />
+      <Field icon={FIELD_ICONS.offers} label={t('customer.offersLabel')} value={offersText(request.offersCount)} />
     </Pressable>
   )
 }

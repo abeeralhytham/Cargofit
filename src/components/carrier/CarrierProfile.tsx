@@ -1,8 +1,9 @@
-import { en } from '@/lib/i18n/en'
+import { t } from '@/lib/i18n'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 
+import { LanguageSettings } from '@/components/shared/LanguageSettings'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -22,12 +23,12 @@ function initials(fullName: string): string {
 
 function verificationLabel(status: CarrierVerificationStatus): string {
   if (status === 'verified') {
-    return en.carrier.verifiedStatus
+    return t('carrier.verifiedStatus')
   }
   if (status === 'rejected') {
-    return en.carrier.rejectedStatus
+    return t('carrier.rejectedStatus')
   }
-  return en.carrier.pendingVerification
+  return t('carrier.pendingVerification')
 }
 
 function verificationColor(status: CarrierVerificationStatus): string {
@@ -47,7 +48,7 @@ export function CarrierProfile() {
   if (!profile || profile.role !== 'carrier') {
     return (
       <View style={styles.card}>
-        <EmptyState title={en.profile.title} message={en.carrier.offersLockedMessage} />
+        <EmptyState title={t('profile.title')} message={t('carrier.offersLockedMessage')} />
       </View>
     )
   }
@@ -56,9 +57,9 @@ export function CarrierProfile() {
     profile.carrierVerificationStatus,
     profile.carrierVerified,
   )
-  const email = session?.user.email || profile.email || '—'
-  const phone = profile.phone.trim() || '—'
-  const license = profile.transportLicense?.trim() || '—'
+  const email = session?.user.email || profile.email || t('common.emptyValue')
+  const phone = profile.phone.trim() || t('common.emptyValue')
+  const license = profile.transportLicense?.trim() || t('common.emptyValue')
 
   async function onSignOut() {
     await signOut()
@@ -67,7 +68,7 @@ export function CarrierProfile() {
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <Text style={styles.title}>{en.profile.title}</Text>
+      <Text style={styles.title}>{t('profile.title')}</Text>
 
       <View style={styles.card}>
         <View style={styles.identity}>
@@ -84,17 +85,17 @@ export function CarrierProfile() {
           </View>
         </View>
 
-        <ProfileLine label={en.carrier.roleLabel} value={en.status.role.carrier} />
-        <ProfileLine label={en.profile.email} value={email} />
-        <ProfileLine label={en.profile.phone} value={phone} />
-        <ProfileLine label={en.auth.license} value={license} />
+        <ProfileLine label={t('carrier.roleLabel')} value={t('status.role.carrier')} />
+        <ProfileLine label={t('profile.email')} value={email} />
+        <ProfileLine label={t('profile.phone')} value={phone} />
+        <ProfileLine label={t('auth.license')} value={license} />
         <ProfileLine
-          label={en.carrier.accountStatusLabel}
+          label={t('carrier.accountStatusLabel')}
           value={
-            profile.account_status === 'suspended' ? en.status.account.suspended : en.status.account.active
+            profile.account_status === 'suspended' ? t('status.account.suspended') : t('status.account.active')
           }
         />
-        <ProfileLine label={en.carrier.verificationLabel} value={verificationLabel(verification)} />
+        <ProfileLine label={t('carrier.verificationLabel')} value={verificationLabel(verification)} />
 
         <View
           style={[
@@ -105,37 +106,40 @@ export function CarrierProfile() {
         >
           <Text style={styles.noticeTitle}>
             {verification === 'verified'
-              ? en.carrier.verifiedStatus
+              ? t('carrier.verifiedStatus')
               : verification === 'rejected'
-                ? en.carrier.rejectedNoticeTitle
-                : en.carrier.verificationNoticeTitle}
+                ? t('carrier.rejectedNoticeTitle')
+                : t('carrier.verificationNoticeTitle')}
           </Text>
           <Text style={styles.noticeBody}>
             {verification === 'verified'
-              ? en.carrier.verifiedNoticeMessage
+              ? t('carrier.verifiedNoticeMessage')
               : verification === 'rejected'
-                ? en.carrier.rejectedNoticeMessage
-                : en.carrier.verificationNoticeMessage}
+                ? t('carrier.rejectedNoticeMessage')
+                : t('carrier.verificationNoticeMessage')}
           </Text>
         </View>
 
         <Button
-          label={en.carrier.openVerification}
+          label={t('carrier.openVerification')}
           variant="secondary"
           onPress={() => router.push('/(carrier)/verification')}
         />
       </View>
 
       <View style={styles.card}>
+        <Text style={styles.section}>{t('customer.profileSettings')}</Text>
+        <LanguageSettings onOpen={() => setConfirmSignOut(false)} />
+
         {confirmSignOut ? (
           <>
-            <Text style={styles.section}>{en.carrier.profileLogOutTitle}</Text>
-            <Text style={styles.muted}>{en.carrier.profileLogOutMessage}</Text>
-            <Button label={en.auth.signOut} variant="brand" onPress={() => void onSignOut()} />
-            <Button label={en.carrier.profileStay} variant="secondary" onPress={() => setConfirmSignOut(false)} />
+            <Text style={styles.section}>{t('carrier.profileLogOutTitle')}</Text>
+            <Text style={styles.muted}>{t('carrier.profileLogOutMessage')}</Text>
+            <Button label={t('auth.signOut')} variant="brand" onPress={() => void onSignOut()} />
+            <Button label={t('carrier.profileStay')} variant="secondary" onPress={() => setConfirmSignOut(false)} />
           </>
         ) : (
-          <Button label={en.auth.signOut} variant="secondary" onPress={() => setConfirmSignOut(true)} />
+          <Button label={t('auth.signOut')} variant="secondary" onPress={() => setConfirmSignOut(true)} />
         )}
       </View>
     </ScrollView>

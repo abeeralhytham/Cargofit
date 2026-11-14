@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router'
 
 import { stackBackOptions } from '@/components/shared/BackButton'
-import { en } from '@/lib/i18n/en'
+import { useT } from '@/providers/locale-provider'
 import { colors } from '@/theme/colors'
 
 export const unstable_settings = {
@@ -9,6 +9,7 @@ export const unstable_settings = {
 }
 
 export default function CarrierLayout() {
+  const t = useT()
   return (
     <Stack
       screenOptions={{
@@ -23,7 +24,7 @@ export default function CarrierLayout() {
       <Stack.Screen
         name="my-vehicles"
         options={{
-          title: en.carrier.vehiclesTitle,
+          title: t('carrier.vehiclesTitle'),
           headerStyle: { backgroundColor: colors.ice },
           headerTintColor: colors.petrol,
           headerTitleStyle: { color: colors.petrol },
@@ -34,7 +35,7 @@ export default function CarrierLayout() {
       <Stack.Screen
         name="add-vehicle"
         options={{
-          title: en.carrier.addVehicleTitle,
+          title: t('carrier.addVehicleTitle'),
           headerStyle: { backgroundColor: colors.ice },
           headerTintColor: colors.petrol,
           headerTitleStyle: { color: colors.petrol },
@@ -45,7 +46,7 @@ export default function CarrierLayout() {
       <Stack.Screen
         name="my-trips"
         options={{
-          title: en.carrier.tripsTitle,
+          title: t('carrier.tripsTitle'),
           headerStyle: { backgroundColor: colors.ice },
           headerTintColor: colors.petrol,
           headerTitleStyle: { color: colors.petrol },
@@ -56,7 +57,7 @@ export default function CarrierLayout() {
       <Stack.Screen
         name="add-trip"
         options={{
-          title: en.carrier.addTripTitle,
+          title: t('carrier.addTripTitle'),
           headerStyle: { backgroundColor: colors.ice },
           headerTintColor: colors.petrol,
           headerTitleStyle: { color: colors.petrol },
@@ -67,7 +68,7 @@ export default function CarrierLayout() {
       <Stack.Screen
         name="trips/[id]"
         options={{
-          title: en.carrier.tripDetailsTitle,
+          title: t('carrier.tripDetailsTitle'),
           headerStyle: { backgroundColor: colors.ice },
           headerTintColor: colors.petrol,
           headerTitleStyle: { color: colors.petrol },
@@ -78,7 +79,7 @@ export default function CarrierLayout() {
       <Stack.Screen
         name="requests/[id]"
         options={{
-          title: en.carrier.requestTitle,
+          title: t('carrier.requestTitle'),
           headerStyle: { backgroundColor: colors.ice },
           headerTintColor: colors.petrol,
           headerTitleStyle: { color: colors.petrol },
@@ -89,7 +90,7 @@ export default function CarrierLayout() {
       <Stack.Screen
         name="submit-offer"
         options={{
-          title: en.carrier.submitOfferTitle,
+          title: t('carrier.submitOfferTitle'),
           headerStyle: { backgroundColor: colors.ice },
           headerTintColor: colors.petrol,
           headerTitleStyle: { color: colors.petrol },
@@ -97,11 +98,11 @@ export default function CarrierLayout() {
           contentStyle: { backgroundColor: colors.ice },
         }}
       />
-      <Stack.Screen name="shipments/[id]" options={{ title: en.carrier.shipmentTitle }} />
+      <Stack.Screen name="shipments/[id]" options={{ title: t('carrier.shipmentTitle') }} />
       <Stack.Screen
         name="verification"
         options={{
-          title: en.carrier.verificationScreenTitle,
+          title: t('carrier.verificationScreenTitle'),
           headerStyle: { backgroundColor: colors.ice },
           headerTintColor: colors.petrol,
           headerTitleStyle: { color: colors.petrol },

@@ -4,7 +4,7 @@
  * Do not call Supabase here.
  */
 
-import { en } from '@/lib/i18n/en'
+import { t } from '@/lib/i18n'
 import type { RequestStatus } from '@/lib/queries/requests'
 
 export type StatusEvent = {
@@ -44,9 +44,9 @@ function flowIndex(status: RequestStatus): number {
 
 function labelFor(status: RequestStatus): string {
   if (status === 'open') {
-    return en.customer.created
+    return t('customer.created')
   }
-  return en.status.request[status]
+  return t(`status.request.${status}`)
 }
 
 function eventAt(events: StatusEvent[], status: RequestStatus): string | null {
@@ -73,7 +73,7 @@ export function buildShipmentTimeline(
     }))
     steps.push({
       key: 'cancelled',
-      label: en.customer.timelineCancelled,
+      label: t('customer.timelineCancelled'),
       state: 'cancelled',
       at: eventAt(events, 'cancelled'),
     })

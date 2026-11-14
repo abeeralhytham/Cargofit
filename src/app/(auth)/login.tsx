@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n'
 import { Image } from 'expo-image'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
@@ -8,7 +9,6 @@ import { AuthBackdrop } from '../../components/auth/AuthBackdrop'
 import { AuthField } from '@/components/auth/AuthField'
 import { readAuthRole } from '@/components/auth/auth-role'
 import { BackButton } from '@/components/shared/BackButton'
-import { en } from '@/lib/i18n/en'
 import { mockSignInDelay, signInWithMock } from '@/lib/mock-auth'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
@@ -44,7 +44,7 @@ export default function LoginScreen() {
 
   function validateEmail(value: string): string | null {
     if (value.trim() === '' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) {
-      return en.auth.invalidEmail
+      return t('auth.invalidEmail')
     }
     return null
   }
@@ -54,7 +54,7 @@ export default function LoginScreen() {
       return
     }
     const nextEmailError = validateEmail(email)
-    const nextPasswordError = password === '' ? en.auth.passwordRequired : null
+    const nextPasswordError = password === '' ? t('auth.passwordRequired') : null
     setEmailError(nextEmailError)
     setPasswordError(nextPasswordError)
     setFormError(null)
@@ -74,7 +74,7 @@ export default function LoginScreen() {
         return
       }
       setFormError(
-        result.reason === 'role_mismatch' ? en.auth.demoRoleMismatch : en.auth.invalidDemoCredentials,
+        result.reason === 'role_mismatch' ? t('auth.demoRoleMismatch') : t('auth.invalidDemoCredentials'),
       )
       return
     }
@@ -108,7 +108,7 @@ export default function LoginScreen() {
     return null
   }
 
-  const hint = role === 'carrier' ? en.auth.carrierHint : en.auth.customerHint
+  const hint = role === 'carrier' ? t('auth.carrierHint') : t('auth.customerHint')
   const signInDisabled = submitting
 
   return (
@@ -121,7 +121,7 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
         >
           <BackButton
-            label={mode === 'login' ? en.auth.changeAccount : en.auth.backToLogin}
+            label={mode === 'login' ? t('auth.changeAccount') : t('auth.backToLogin')}
             onPress={() => {
               if (mode === 'forgot' || mode === 'suspended') {
                 setMode('login')
@@ -144,20 +144,20 @@ export default function LoginScreen() {
 
           {mode === 'login' ? (
             <>
-              <Text style={styles.title}>{en.auth.welcomeBack}</Text>
+              <Text style={styles.title}>{t('auth.welcomeBack')}</Text>
               <Text style={styles.hint}>
-                {en.auth.welcomeBackHint} {hint}
+                {t('auth.welcomeBackHint')} {hint}
               </Text>
               <Text style={styles.switchRow}>
-                {en.auth.needAccountPrompt}{' '}
+                {t('auth.needAccountPrompt')}{' '}
                 <Text style={styles.switchLink} onPress={() => router.push(`/(auth)/register?role=${role}`)}>
-                  {en.auth.signUp}
+                  {t('auth.signUp')}
                 </Text>
               </Text>
 
               <View style={styles.card}>
                 <AuthField
-                  label={en.auth.email}
+                  label={t('auth.email')}
                   value={email}
                   onChangeText={(value) => {
                     setEmail(value)
@@ -169,7 +169,7 @@ export default function LoginScreen() {
                 {emailError ? <Text style={styles.error}>{emailError}</Text> : null}
 
                 <AuthField
-                  label={en.auth.password}
+                  label={t('auth.password')}
                   value={password}
                   onChangeText={(value) => {
                     setPassword(value)
@@ -190,7 +190,7 @@ export default function LoginScreen() {
                     <View style={[styles.checkbox, rememberMe ? styles.checkboxOn : null]}>
                       {rememberMe ? <Text style={styles.checkMark}>✓</Text> : null}
                     </View>
-                    <Text style={styles.rememberLabel}>{en.auth.rememberMe}</Text>
+                    <Text style={styles.rememberLabel}>{t('auth.rememberMe')}</Text>
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
@@ -201,7 +201,7 @@ export default function LoginScreen() {
                       setResetError(null)
                     }}
                   >
-                    <Text style={styles.forgot}>{en.auth.forgotPassword}</Text>
+                    <Text style={styles.forgot}>{t('auth.forgotPassword')}</Text>
                   </Pressable>
                 </View>
 
@@ -220,7 +220,7 @@ export default function LoginScreen() {
                   ]}
                 >
                   <Text style={styles.actionLabel}>
-                    {submitting ? en.auth.signingIn : en.auth.signIn}
+                    {submitting ? t('auth.signingIn') : t('auth.signIn')}
                   </Text>
                 </Pressable>
               </View>
@@ -229,12 +229,12 @@ export default function LoginScreen() {
 
           {mode === 'forgot' ? (
             <>
-              <Text style={styles.title}>{en.auth.forgotPasswordTitle}</Text>
-              <Text style={styles.hint}>{en.auth.forgotPasswordHint}</Text>
+              <Text style={styles.title}>{t('auth.forgotPasswordTitle')}</Text>
+              <Text style={styles.hint}>{t('auth.forgotPasswordHint')}</Text>
 
               <View style={styles.card}>
                 <AuthField
-                  label={en.auth.email}
+                  label={t('auth.email')}
                   value={resetEmail}
                   onChangeText={(value) => {
                     setResetEmail(value)
@@ -244,14 +244,14 @@ export default function LoginScreen() {
                   keyboardType="email-address"
                 />
                 {resetError ? <Text style={styles.error}>{resetError}</Text> : null}
-                {resetSent ? <Text style={styles.success}>{en.auth.forgotPasswordSent}</Text> : null}
+                {resetSent ? <Text style={styles.success}>{t('auth.forgotPasswordSent')}</Text> : null}
 
                 <Pressable
                   accessibilityRole="button"
                   onPress={onForgotSubmit}
                   style={({ pressed }) => [styles.action, pressed ? styles.pressed : null]}
                 >
-                  <Text style={styles.actionLabel}>{en.auth.forgotPasswordSend}</Text>
+                  <Text style={styles.actionLabel}>{t('auth.forgotPasswordSend')}</Text>
                 </Pressable>
               </View>
             </>
@@ -259,8 +259,8 @@ export default function LoginScreen() {
 
           {mode === 'suspended' ? (
             <>
-              <Text style={styles.title}>{en.auth.accountSuspendedTitle}</Text>
-              <Text style={styles.hint}>{en.auth.accountSuspendedMessage}</Text>
+              <Text style={styles.title}>{t('auth.accountSuspendedTitle')}</Text>
+              <Text style={styles.hint}>{t('auth.accountSuspendedMessage')}</Text>
               <View style={styles.card}>
                 <Pressable
                   accessibilityRole="button"
@@ -271,7 +271,7 @@ export default function LoginScreen() {
                   }}
                   style={({ pressed }) => [styles.action, pressed ? styles.pressed : null]}
                 >
-                  <Text style={styles.actionLabel}>{en.auth.backToLogin}</Text>
+                  <Text style={styles.actionLabel}>{t('auth.backToLogin')}</Text>
                 </Pressable>
               </View>
             </>

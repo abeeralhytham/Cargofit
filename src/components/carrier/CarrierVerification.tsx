@@ -1,4 +1,4 @@
-import { en } from '@/lib/i18n/en'
+import { t } from '@/lib/i18n'
 import { useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 
@@ -16,12 +16,12 @@ import { spacing } from '@/theme/spacing'
 
 function statusLabel(status: CarrierVerificationStatus): string {
   if (status === 'verified') {
-    return en.carrier.verifiedStatus
+    return t('carrier.verifiedStatus')
   }
   if (status === 'rejected') {
-    return en.carrier.rejectedStatus
+    return t('carrier.rejectedStatus')
   }
-  return en.carrier.pendingVerification
+  return t('carrier.pendingVerification')
 }
 
 function statusColor(status: CarrierVerificationStatus): string {
@@ -36,12 +36,12 @@ function statusColor(status: CarrierVerificationStatus): string {
 
 function statusBody(status: CarrierVerificationStatus): string {
   if (status === 'verified') {
-    return en.carrier.verificationVerifiedBody
+    return t('carrier.verificationVerifiedBody')
   }
   if (status === 'rejected') {
-    return en.carrier.verificationRejectedBody
+    return t('carrier.verificationRejectedBody')
   }
-  return en.carrier.verificationPendingBody
+  return t('carrier.verificationPendingBody')
 }
 
 export function CarrierVerification() {
@@ -53,7 +53,7 @@ export function CarrierVerification() {
   if (!profile || profile.role !== 'carrier') {
     return (
       <View style={styles.card}>
-        <EmptyState title={en.carrier.verificationScreenTitle} message={en.carrier.offersLockedMessage} />
+        <EmptyState title={t('carrier.verificationScreenTitle')} message={t('carrier.offersLockedMessage')} />
       </View>
     )
   }
@@ -62,17 +62,17 @@ export function CarrierVerification() {
     profile.carrierVerificationStatus,
     profile.carrierVerified,
   )
-  const license = profile.transportLicense?.trim() || '—'
+  const license = profile.transportLicense?.trim() || t('common.emptyValue')
 
   function onResubmit() {
     setError(null)
     setNotice(null)
     const result = resubmitCarrierLicense(draftLicense)
     if (!result.ok) {
-      setError(en.carrier.licenseResubmitError)
+      setError(t('carrier.licenseResubmitError'))
       return
     }
-    setNotice(en.carrier.licenseResubmitted)
+    setNotice(t('carrier.licenseResubmitted'))
   }
 
   return (
@@ -82,22 +82,22 @@ export function CarrierVerification() {
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.title}>{en.carrier.verificationScreenTitle}</Text>
-      <Text style={styles.hint}>{en.carrier.verificationScreenHint}</Text>
+      <Text style={styles.title}>{t('carrier.verificationScreenTitle')}</Text>
+      <Text style={styles.hint}>{t('carrier.verificationScreenHint')}</Text>
 
       <View style={[styles.card, status === 'rejected' ? styles.cardRejected : null]}>
         <Badge label={statusLabel(status)} color={statusColor(status)} />
-        <Text style={styles.caption}>{en.auth.license}</Text>
+        <Text style={styles.caption}>{t('auth.license')}</Text>
         <Text style={styles.license}>{license}</Text>
         <Text style={styles.body}>{statusBody(status)}</Text>
       </View>
 
       {status === 'rejected' ? (
         <View style={styles.card}>
-          <Text style={styles.section}>{en.carrier.updateLicenseTitle}</Text>
-          <Text style={styles.muted}>{en.carrier.updateLicenseHint}</Text>
+          <Text style={styles.section}>{t('carrier.updateLicenseTitle')}</Text>
+          <Text style={styles.muted}>{t('carrier.updateLicenseHint')}</Text>
           <TextField
-            label={en.auth.license}
+            label={t('auth.license')}
             value={draftLicense}
             onChangeText={(value) => {
               setDraftLicense(value)
@@ -107,7 +107,7 @@ export function CarrierVerification() {
           />
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-          <Button label={en.carrier.resubmitLicense} variant="brand" onPress={onResubmit} />
+          <Button label={t('carrier.resubmitLicense')} variant="brand" onPress={onResubmit} />
         </View>
       ) : null}
 

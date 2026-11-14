@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -8,7 +9,6 @@ import { AuthField } from '@/components/auth/AuthField'
 import { gccCountries, normalizeGccPhone, readAuthRole, type GccDial } from '@/components/auth/auth-role'
 import { PhoneField } from '@/components/auth/PhoneField'
 import { BackButton } from '@/components/shared/BackButton'
-import { en } from '@/lib/i18n/en'
 import { mockSignInDelay } from '@/lib/mock-auth'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { useAuth } from '@/providers/auth-provider'
@@ -48,22 +48,22 @@ export default function RegisterScreen() {
   function validateForm(): string | null {
     const formattedPhone = normalizeGccPhone(phone, dial)
     if (fullName.trim() === '') {
-      return en.auth.enterName
+      return t('auth.enterName')
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      return en.auth.invalidEmail
+      return t('auth.invalidEmail')
     }
     if (!formattedPhone) {
-      return en.auth.invalidPhone
+      return t('auth.invalidPhone')
     }
     if (password.length < 6) {
-      return en.auth.shortPassword
+      return t('auth.shortPassword')
     }
     if (password !== confirmPassword) {
-      return en.auth.passwordMismatch
+      return t('auth.passwordMismatch')
     }
     if (role === 'carrier' && license.trim().length < 3) {
-      return en.auth.missingLicense
+      return t('auth.missingLicense')
     }
     return null
   }
@@ -81,7 +81,7 @@ export default function RegisterScreen() {
 
     const formattedPhone = normalizeGccPhone(phone, dial)
     if (!formattedPhone) {
-      setError(en.auth.invalidPhone)
+      setError(t('auth.invalidPhone'))
       setInfo(null)
       return
     }
@@ -103,7 +103,7 @@ export default function RegisterScreen() {
         carrierVerificationStatus: role === 'carrier' ? 'pending' : 'verified',
       })
       setSubmitting(false)
-      setInfo(en.auth.mockRegisterSuccess)
+      setInfo(t('auth.mockRegisterSuccess'))
       return
     }
 
@@ -132,7 +132,7 @@ export default function RegisterScreen() {
       return
     }
     if (!data.session) {
-      setInfo(en.auth.checkEmail)
+      setInfo(t('auth.checkEmail'))
     }
   }
 
@@ -140,7 +140,7 @@ export default function RegisterScreen() {
     return null
   }
 
-  const hint = role === 'carrier' ? en.auth.carrierHint : en.auth.customerHint
+  const hint = role === 'carrier' ? t('auth.carrierHint') : t('auth.customerHint')
   const submitDisabled = submitting
 
   return (
@@ -152,31 +152,31 @@ export default function RegisterScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <BackButton label={en.auth.changeAccount} onPress={() => router.replace('/welcome')} />
+          <BackButton label={t('auth.changeAccount')} onPress={() => router.replace('/welcome')} />
 
-          <Text style={styles.title}>{en.auth.registerTitle}</Text>
+          <Text style={styles.title}>{t('auth.registerTitle')}</Text>
           <Text style={styles.hint}>{hint}</Text>
           <Text style={styles.switchRow}>
-            {en.auth.alreadyAccount}{' '}
+            {t('auth.alreadyAccount')}{' '}
             <Text style={styles.switchLink} onPress={() => router.replace(`/(auth)/login?role=${role}`)}>
-              {en.auth.signIn}
+              {t('auth.signIn')}
             </Text>
           </Text>
 
           {useMockRegister ? (
             <View style={styles.notice}>
-              <Text style={styles.noticeText}>{en.preview.notice}</Text>
+              <Text style={styles.noticeText}>{t('preview.notice')}</Text>
             </View>
           ) : null}
 
           <AuthField
-            label={en.auth.fullName}
+            label={t('auth.fullName')}
             value={fullName}
             onChangeText={setFullName}
             autoCapitalize="words"
           />
           <AuthField
-            label={en.auth.email}
+            label={t('auth.email')}
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
@@ -184,18 +184,18 @@ export default function RegisterScreen() {
           <PhoneField value={phone} onChangeText={setPhone} dial={dial} onDialChange={setDial} />
           {role === 'carrier' ? (
             <>
-              <AuthField label={en.auth.license} value={license} onChangeText={setLicense} />
-              <Text style={styles.fieldHint}>{en.auth.licenseRequiredHint}</Text>
+              <AuthField label={t('auth.license')} value={license} onChangeText={setLicense} />
+              <Text style={styles.fieldHint}>{t('auth.licenseRequiredHint')}</Text>
             </>
           ) : null}
           <AuthField
-            label={en.auth.password}
+            label={t('auth.password')}
             value={password}
             onChangeText={setPassword}
             secure
           />
           <AuthField
-            label={en.auth.confirmPassword}
+            label={t('auth.confirmPassword')}
             value={confirmPassword}
             onChangeText={setConfirmPassword}
             secure
@@ -216,7 +216,7 @@ export default function RegisterScreen() {
               submitDisabled ? styles.disabled : null,
             ]}
           >
-            <Text style={styles.actionLabel}>{en.auth.createAccount}</Text>
+            <Text style={styles.actionLabel}>{t('auth.createAccount')}</Text>
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>

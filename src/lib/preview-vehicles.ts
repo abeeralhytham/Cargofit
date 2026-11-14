@@ -3,6 +3,8 @@
  * Not database rows. Do not send them to Supabase.
  */
 
+import { t } from '@/lib/i18n'
+
 export type PreviewVehicle = {
   id: string
   vehicleType: string
@@ -69,27 +71,27 @@ export function vehicleCargoVolumeM3(vehicle: PreviewVehicle): number {
 export function validateVehicleInput(input: VehicleInput): VehicleFieldErrors {
   const errors: VehicleFieldErrors = {}
   if (input.vehicleType.trim() === '') {
-    errors.vehicleType = 'Enter the vehicle type.'
+    errors.vehicleType = t('carrier.vehicleTypeRequired')
   }
   if (input.plateNumber.trim() === '') {
-    errors.plateNumber = 'Enter the plate number.'
+    errors.plateNumber = t('carrier.plateRequired')
   } else {
     const plate = input.plateNumber.trim().toLowerCase()
     if (vehicles.some((row) => row.plateNumber.trim().toLowerCase() === plate)) {
-      errors.plateNumber = 'This plate number is already registered.'
+      errors.plateNumber = t('carrier.plateDuplicate')
     }
   }
   if (parsePositive(input.cargoLengthCm) === null) {
-    errors.cargoLengthCm = 'Enter a length greater than 0.'
+    errors.cargoLengthCm = t('carrier.vehicleLengthInvalid')
   }
   if (parsePositive(input.cargoWidthCm) === null) {
-    errors.cargoWidthCm = 'Enter a width greater than 0.'
+    errors.cargoWidthCm = t('carrier.vehicleWidthInvalid')
   }
   if (parsePositive(input.cargoHeightCm) === null) {
-    errors.cargoHeightCm = 'Enter a height greater than 0.'
+    errors.cargoHeightCm = t('carrier.vehicleHeightInvalid')
   }
   if (parsePositive(input.maxPayloadKg) === null) {
-    errors.maxPayloadKg = 'Enter a payload greater than 0.'
+    errors.maxPayloadKg = t('carrier.vehiclePayloadInvalid')
   }
   return errors
 }

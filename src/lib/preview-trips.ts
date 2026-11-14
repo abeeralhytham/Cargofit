@@ -3,6 +3,7 @@
  * Not database rows. Do not send them to Supabase.
  */
 
+import { t } from '@/lib/i18n'
 import {
   getPreviewVehicle,
   listPreviewVehicles,
@@ -117,7 +118,7 @@ export function tripDisplayStatus(trip: PreviewTrip, now = new Date()): TripDisp
 export function tripVehicleLabel(trip: PreviewTrip): string {
   const vehicle = getPreviewVehicle(trip.vehicleId)
   if (!vehicle) {
-    return 'Vehicle unavailable'
+    return t('carrier.vehicleUnavailable')
   }
   return `${vehicle.vehicleType} · ${vehicle.plateNumber}`
 }
@@ -126,29 +127,29 @@ export function validateTripInput(input: TripInput): TripFieldErrors {
   const errors: TripFieldErrors = {}
   const vehicles = listPreviewVehicles()
   if (vehicles.length === 0) {
-    errors.vehicleId = 'Add a vehicle before you create a trip.'
+    errors.vehicleId = t('carrier.tripVehicleRequired')
   } else if (input.vehicleId.trim() === '' || !getPreviewVehicle(input.vehicleId)) {
-    errors.vehicleId = 'Choose a vehicle.'
+    errors.vehicleId = t('carrier.tripChooseVehicle')
   }
 
   if (input.originCity.trim() === '') {
-    errors.originCity = 'Choose an origin city.'
+    errors.originCity = t('carrier.tripChooseOrigin')
   }
   if (input.destinationCity.trim() === '') {
-    errors.destinationCity = 'Choose a destination city.'
+    errors.destinationCity = t('carrier.tripChooseDestination')
   }
   if (
     input.originCity.trim() !== '' &&
     input.destinationCity.trim() !== '' &&
     input.originCity.trim().toLowerCase() === input.destinationCity.trim().toLowerCase()
   ) {
-    errors.destinationCity = 'Destination must be different from origin.'
+    errors.destinationCity = t('carrier.tripDifferentCities')
   }
 
   const departure = parseDateTime(input.departureAt)
   const arrival = parseDateTime(input.arrivalAt)
   if (!departure) {
-    errors.departureAt = 'Enter departure as YYYY-MM-DD HH:mm.'
+    errors.departureAt = t('carrier.tripDepartureFormat')
   } else {
     const today = riyadhToday()
     const departureDay = new Intl.DateTimeFormat('en-CA', {
@@ -158,13 +159,13 @@ export function validateTripInput(input: TripInput): TripFieldErrors {
       day: '2-digit',
     }).format(departure)
     if (departureDay < today) {
-      errors.departureAt = 'Departure cannot be in the past.'
+      errors.departureAt = t('carrier.tripDeparturePast')
     }
   }
   if (!arrival) {
-    errors.arrivalAt = 'Enter arrival as YYYY-MM-DD HH:mm.'
+    errors.arrivalAt = t('carrier.tripArrivalFormat')
   } else if (departure && arrival.getTime() < departure.getTime()) {
-    errors.arrivalAt = 'Arrival cannot be before departure.'
+    errors.arrivalAt = t('carrier.tripArrivalBeforeDeparture')
   }
 
   const weight = parsePositive(input.availableWeightKg)
@@ -173,22 +174,22 @@ export function validateTripInput(input: TripInput): TripFieldErrors {
   const vehicle = getPreviewVehicle(input.vehicleId)
 
   if (weight === null) {
-    errors.availableWeightKg = 'Enter available weight greater than 0.'
+    errors.availableWeightKg = t('carrier.tripWeightInvalid')
   } else if (vehicle && weight > vehicle.maxPayloadKg) {
-    errors.availableWeightKg = `Weight cannot exceed ${vehicle.maxPayloadKg} kg.`
+    errors.availableWeightKg = t('carrier.tripWeightExceeds', { max: vehicle.maxPayloadKg })
   }
 
   if (volume === null) {
-    errors.availableVolumeM3 = 'Enter available volume greater than 0.'
+    errors.availableVolumeM3 = t('carrier.tripVolumeInvalid')
   } else if (vehicle) {
     const maxVolume = Number(vehicleCargoVolumeM3(vehicle).toFixed(3))
     if (volume > maxVolume) {
-      errors.availableVolumeM3 = `Volume cannot exceed ${maxVolume} m³.`
+      errors.availableVolumeM3 = t('carrier.tripVolumeExceeds', { max: maxVolume })
     }
   }
 
   if (radius === null) {
-    errors.matchingRadiusKm = 'Enter a matching radius greater than 0.'
+    errors.matchingRadiusKm = t('carrier.tripRadiusInvalid')
   }
 
   return errors

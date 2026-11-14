@@ -1,6 +1,6 @@
+import { t } from '@/lib/i18n'
 import { StyleSheet, Text, View } from 'react-native'
 
-import { en } from '@/lib/i18n/en'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 import { fontSize } from '@/theme/typography'
@@ -8,7 +8,7 @@ import { fontSize } from '@/theme/typography'
 export function PreviewBanner() {
   return (
     <View style={styles.banner}>
-      <Text style={styles.label}>{en.preview.banner}</Text>
+      <Text style={styles.label}>{t('preview.banner')}</Text>
     </View>
   )
 }

@@ -1,8 +1,8 @@
+import { t } from '@/lib/i18n'
 import { SymbolView } from 'expo-symbols'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View, type TextStyle } from 'react-native'
 
-import { en } from '@/lib/i18n/en'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 
@@ -52,7 +52,7 @@ export function AuthField({
       {secure ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={hidden ? en.auth.showPassword : en.auth.hidePassword}
+          accessibilityLabel={hidden ? t('auth.showPassword') : t('auth.hidePassword')}
           onPress={() => setHidden((current) => !current)}
           hitSlop={8}
           style={styles.eye}

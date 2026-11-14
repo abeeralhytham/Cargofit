@@ -4,6 +4,8 @@
  * PostgREST often returns numeric columns as strings, so these accept both.
  */
 
+import { getIntlLocale, t } from '@/lib/i18n'
+
 const riyadhDate: Intl.DateTimeFormatOptions = {
   timeZone: 'Asia/Riyadh',
   day: 'numeric',
@@ -21,7 +23,7 @@ export function formatDate(value: string | Date): string {
   if (Number.isNaN(date.getTime())) {
     return String(value)
   }
-  return new Intl.DateTimeFormat('en-GB', riyadhDate).format(date)
+  return new Intl.DateTimeFormat(getIntlLocale(), riyadhDate).format(date)
 }
 
 const riyadhDateTime: Intl.DateTimeFormatOptions = {
@@ -35,7 +37,7 @@ export function formatDateTime(value: string | Date): string {
   if (Number.isNaN(date.getTime())) {
     return String(value)
   }
-  return new Intl.DateTimeFormat('en-GB', riyadhDateTime).format(date)
+  return new Intl.DateTimeFormat(getIntlLocale(), riyadhDateTime).format(date)
 }
 
 /** Compact local form value for trip inputs, Asia/Riyadh wall clock. */
@@ -62,7 +64,7 @@ export function formatSAR(amount: number | string): string {
   if (value === null) {
     return String(amount)
   }
-  return new Intl.NumberFormat('en-SA', {
+  return new Intl.NumberFormat(getIntlLocale() === 'ar-SA' ? 'ar-SA' : 'en-SA', {
     style: 'currency',
     currency: 'SAR',
   }).format(value)
@@ -73,35 +75,39 @@ export function formatDimensions(
   widthCm: number | string,
   heightCm: number | string,
 ): string {
+  const unit = t('common.unitCm')
   const length = asNumber(lengthCm)
   const width = asNumber(widthCm)
   const height = asNumber(heightCm)
   if (length === null || width === null || height === null) {
-    return `${lengthCm} × ${widthCm} × ${heightCm} cm`
+    return `${lengthCm} × ${widthCm} × ${heightCm} ${unit}`
   }
-  return `${length} × ${width} × ${height} cm`
+  return `${length} × ${width} × ${height} ${unit}`
 }
 
 export function formatWeight(kg: number | string): string {
+  const unit = t('common.unitKg')
   const value = asNumber(kg)
   if (value === null) {
-    return `${kg} kg`
+    return `${kg} ${unit}`
   }
-  return `${value} kg`
+  return `${value} ${unit}`
 }
 
 export function formatVolume(m3: number | string): string {
+  const unit = t('common.unitM3')
   const value = asNumber(m3)
   if (value === null) {
-    return `${m3} m³`
+    return `${m3} ${unit}`
   }
-  return `${value} m³`
+  return `${value} ${unit}`
 }
 
 export function formatDistanceKm(km: number | string): string {
+  const unit = t('common.unitKm')
   const value = asNumber(km)
   if (value === null) {
-    return `${km} km`
+    return `${km} ${unit}`
   }
-  return `${Math.round(value)} km`
+  return `${Math.round(value)} ${unit}`
 }

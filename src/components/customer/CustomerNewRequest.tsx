@@ -1,4 +1,4 @@
-import { en, requestErrorText } from '@/lib/i18n/en'
+import { requestErrorText, t } from '@/lib/i18n'
 import { DateTimePicker } from '@expo/ui/community/datetime-picker'
 import { router } from 'expo-router'
 import { useMemo, useRef, useState } from 'react'
@@ -132,19 +132,19 @@ function applyRouteErrors(edits: RequestEdits, errors: FieldErrors) {
   const destinationCity = edits.destinationCity.trim()
   const preferredPickupDate = edits.preferredPickupDate.trim()
   if (pickupAddress === '') {
-    errors.pickupAddress = en.customer.fieldRequired
+    errors.pickupAddress = t('customer.fieldRequired')
   }
   if (pickupCity === '') {
-    errors.pickupCity = en.customer.fieldRequired
+    errors.pickupCity = t('customer.fieldRequired')
   }
   if (destinationAddress === '') {
-    errors.destinationAddress = en.customer.fieldRequired
+    errors.destinationAddress = t('customer.fieldRequired')
   }
   if (destinationCity === '') {
-    errors.destinationCity = en.customer.fieldRequired
+    errors.destinationCity = t('customer.fieldRequired')
   }
   if (preferredPickupDate === '') {
-    errors.preferredPickupDate = en.customer.fieldRequired
+    errors.preferredPickupDate = t('customer.fieldRequired')
   } else {
     const dateCode = validateRequestEdits({
       pickupAddress: 'pickup',
@@ -171,22 +171,22 @@ function readPackage(draft: PackageDraft, errors: FieldErrors): NewPackageInput 
   const weightKg = parsePositive(draft.weightKg)
   const quantity = parseQuantity(draft.quantity)
   if (description === '') {
-    item.description = en.customer.descriptionRequired
+    item.description = t('customer.descriptionRequired')
   }
   if (lengthCm === null) {
-    item.lengthCm = en.customer.lengthInvalid
+    item.lengthCm = t('customer.lengthInvalid')
   }
   if (widthCm === null) {
-    item.widthCm = en.customer.widthInvalid
+    item.widthCm = t('customer.widthInvalid')
   }
   if (heightCm === null) {
-    item.heightCm = en.customer.heightInvalid
+    item.heightCm = t('customer.heightInvalid')
   }
   if (weightKg === null) {
-    item.weightKg = en.customer.weightInvalid
+    item.weightKg = t('customer.weightInvalid')
   }
   if (quantity === null) {
-    item.quantity = en.customer.quantityInvalid
+    item.quantity = t('customer.quantityInvalid')
   }
   if (description === '' || lengthCm === null || widthCm === null || heightCm === null || weightKg === null || quantity === null) {
     errors.items[draft.key] = item
@@ -222,7 +222,7 @@ function readForm(edits: RequestEdits, drafts: PackageDraft[], checkRoute: boole
   }
   const packages: NewPackageInput[] = []
   if (drafts.length === 0) {
-    errors.packages = en.customer.packagesRequired
+    errors.packages = t('customer.packagesRequired')
   }
   for (const draft of drafts) {
     const parsed = readPackage(draft, errors)
@@ -236,15 +236,15 @@ function readForm(edits: RequestEdits, drafts: PackageDraft[], checkRoute: boole
 
 function submissionText(err: unknown): string {
   const raw = err instanceof Error ? err.message.trim() : ''
-  return raw === '' ? en.customer.requestSaveFailed : requestErrorText(raw)
+  return raw === '' ? t('customer.requestSaveFailed') : requestErrorText(raw)
 }
 
 function packageFailureText(err: unknown): string {
   const raw = err instanceof Error ? err.message.trim() : ''
   if (raw === '' || raw === 'packages_required' || raw.startsWith('package_')) {
-    return en.customer.packagesSaveFailed
+    return t('customer.packagesSaveFailed')
   }
-  return `${en.customer.packagesSaveFailed} ${requestErrorText(raw)}`
+  return `${t('customer.packagesSaveFailed')} ${requestErrorText(raw)}`
 }
 
 async function packagesLanded(requestId: string, count: number): Promise<boolean> {
@@ -337,7 +337,7 @@ export function CustomerNewRequest() {
         return
       }
       if (!customerId || customerId.trim() === '') {
-        setFormError(en.customer.requestSaveFailed)
+        setFormError(t('customer.requestSaveFailed'))
         return
       }
       let requestId = pendingIdRef.current
@@ -396,15 +396,15 @@ export function CustomerNewRequest() {
               }
             }}
           />
-          <Text style={styles.title}>{en.customer.newRequestTitle}</Text>
+          <Text style={styles.title}>{t('customer.newRequestTitle')}</Text>
         </View>
-        <Text style={styles.hint}>{en.customer.newRequestHint}</Text>
+        <Text style={styles.hint}>{t('customer.newRequestHint')}</Text>
       </View>
 
       <Card>
-        <SectionTitle icon={ICONS.pickup} label={en.customer.pickupLabel} />
+        <SectionTitle icon={ICONS.pickup} label={t('customer.pickupLabel')} />
         <TextField
-          label={`${en.customer.pickupLabel} ${en.customer.addressLabel}`}
+          label={t('customer.pickupAddressLabel')}
           value={edits.pickupAddress}
           onChangeText={(value) => changeRoute('pickupAddress', value)}
           editable={!saving && !routeLocked}
@@ -412,7 +412,7 @@ export function CustomerNewRequest() {
         />
         <FieldMessage message={errors.pickupAddress} />
         <TextField
-          label={`${en.customer.pickupLabel} ${en.customer.cityLabel}`}
+          label={t('customer.pickupCityLabel')}
           value={edits.pickupCity}
           onChangeText={(value) => changeRoute('pickupCity', value)}
           autoCapitalize="words"
@@ -423,9 +423,9 @@ export function CustomerNewRequest() {
       </Card>
 
       <Card>
-        <SectionTitle icon={ICONS.destination} label={en.customer.destinationLabel} />
+        <SectionTitle icon={ICONS.destination} label={t('customer.destinationLabel')} />
         <TextField
-          label={`${en.customer.destinationLabel} ${en.customer.addressLabel}`}
+          label={t('customer.destinationAddressLabel')}
           value={edits.destinationAddress}
           onChangeText={(value) => changeRoute('destinationAddress', value)}
           editable={!saving && !routeLocked}
@@ -433,7 +433,7 @@ export function CustomerNewRequest() {
         />
         <FieldMessage message={errors.destinationAddress} />
         <TextField
-          label={`${en.customer.destinationLabel} ${en.customer.cityLabel}`}
+          label={t('customer.destinationCityLabel')}
           value={edits.destinationCity}
           onChangeText={(value) => changeRoute('destinationCity', value)}
           autoCapitalize="words"
@@ -444,7 +444,7 @@ export function CustomerNewRequest() {
       </Card>
 
       <Card>
-        <SectionTitle icon={ICONS.date} label={en.customer.preferredPickupLabel} />
+        <SectionTitle icon={ICONS.date} label={t('customer.preferredPickupLabel')} />
         <PickupDateField
           value={edits.preferredPickupDate}
           onChange={(value) => changeRoute('preferredPickupDate', value)}
@@ -454,14 +454,14 @@ export function CustomerNewRequest() {
       </Card>
 
       <View style={styles.packageHeader}>
-        <SectionTitle icon={ICONS.packages} label={en.customer.packagesTitle} />
+        <SectionTitle icon={ICONS.packages} label={t('customer.packagesTitle')} />
       </View>
 
       {packages.length === 0 ? (
         <Card>
-          <EmptyState title={en.customer.noPackagesTitle} message={en.customer.noPackagesMessage} />
+          <EmptyState title={t('customer.noPackagesTitle')} message={t('customer.noPackagesMessage')} />
           <FieldMessage message={errors.packages} />
-          <Button label={en.customer.addPackage} variant="secondary" onPress={addPackage} disabled={saving} />
+          <Button label={t('customer.addPackage')} variant="secondary" onPress={addPackage} disabled={saving} />
         </Card>
       ) : (
         packages.map((draft, index) => (
@@ -478,35 +478,35 @@ export function CustomerNewRequest() {
       )}
 
       {packages.length > 0 ? (
-        <Button label={en.customer.addPackage} variant="secondary" onPress={addPackage} disabled={saving} />
+        <Button label={t('customer.addPackage')} variant="secondary" onPress={addPackage} disabled={saving} />
       ) : null}
 
       {postedId ? (
         <Card>
-          <Text style={styles.note}>{en.customer.requestPosted}</Text>
+          <Text style={styles.note}>{t('customer.requestPosted')}</Text>
           <Text style={styles.requestId}>
-            {en.customer.requestNumber}: {postedId}
+            {t('customer.requestNumber')}: {postedId}
           </Text>
-          <Button label={en.customer.viewPostedRequest} variant="brand" onPress={() => openRequest(postedId)} disabled={saving} />
+          <Button label={t('customer.viewPostedRequest')} variant="brand" onPress={() => openRequest(postedId)} disabled={saving} />
         </Card>
       ) : null}
 
       {pendingRequestId ? (
         <Text style={styles.note}>
-          {en.customer.packagesRetryHint} {en.customer.requestNumber}: {pendingRequestId}
+          {t('customer.packagesRetryHint')} {t('customer.requestNumber')}: {pendingRequestId}
         </Text>
       ) : null}
       {formError ? <Text style={text.error}>{formError}</Text> : null}
       {saving ? <ActivityIndicator color={colors.petrol} /> : null}
       <Button
-        label={saving ? en.customer.savingRequest : en.customer.submitRequest}
+        label={saving ? t('customer.savingRequest') : t('customer.submitRequest')}
         variant="brand"
         onPress={submit}
         disabled={saving}
       />
       {pendingRequestId ? (
         <Button
-          label={en.customer.viewPostedRequest}
+          label={t('customer.viewPostedRequest')}
           variant="secondary"
           onPress={() => openRequest(pendingRequestId)}
           disabled={saving}
@@ -534,10 +534,10 @@ function PackageCard({
   return (
     <Card>
       <Text style={styles.section}>
-        {en.customer.packageHeading} {index + 1}
+        {t('customer.packageHeading')} {index + 1}
       </Text>
       <TextField
-        label={en.customer.descriptionLabel}
+        label={t('customer.descriptionLabel')}
         value={draft.description}
         onChangeText={(value) => onChange('description', value)}
         editable={!disabled}
@@ -545,7 +545,7 @@ function PackageCard({
       />
       <FieldMessage message={errors?.description} />
       <TextField
-        label={en.customer.lengthLabel}
+        label={t('customer.lengthLabel')}
         value={draft.lengthCm}
         onChangeText={(value) => onChange('lengthCm', value)}
         keyboardType="decimal-pad"
@@ -554,7 +554,7 @@ function PackageCard({
       />
       <FieldMessage message={errors?.lengthCm} />
       <TextField
-        label={en.customer.widthLabel}
+        label={t('customer.widthLabel')}
         value={draft.widthCm}
         onChangeText={(value) => onChange('widthCm', value)}
         keyboardType="decimal-pad"
@@ -563,7 +563,7 @@ function PackageCard({
       />
       <FieldMessage message={errors?.widthCm} />
       <TextField
-        label={en.customer.heightLabel}
+        label={t('customer.heightLabel')}
         value={draft.heightCm}
         onChangeText={(value) => onChange('heightCm', value)}
         keyboardType="decimal-pad"
@@ -572,7 +572,7 @@ function PackageCard({
       />
       <FieldMessage message={errors?.heightCm} />
       <TextField
-        label={en.customer.weightKgLabel}
+        label={t('customer.weightKgLabel')}
         value={draft.weightKg}
         onChangeText={(value) => onChange('weightKg', value)}
         keyboardType="decimal-pad"
@@ -581,7 +581,7 @@ function PackageCard({
       />
       <FieldMessage message={errors?.weightKg} />
       <TextField
-        label={en.customer.quantityLabel}
+        label={t('customer.quantityLabel')}
         value={draft.quantity}
         onChangeText={(value) => onChange('quantity', value)}
         keyboardType="number-pad"
@@ -589,7 +589,7 @@ function PackageCard({
         appearance="brand"
       />
       <FieldMessage message={errors?.quantity} />
-      <Button label={en.customer.removePackage} variant="secondary" onPress={onRemove} disabled={disabled} />
+      <Button label={t('customer.removePackage')} variant="secondary" onPress={onRemove} disabled={disabled} />
     </Card>
   )
 }
@@ -613,7 +613,7 @@ function PickupDateField({
     return (
       <>
         <TextField
-          label={`${en.customer.preferredPickupLabel} (${en.customer.dateHint})`}
+          label={`${t('customer.preferredPickupLabel')} (${t('customer.dateHint')})`}
           value={value}
           onChangeText={onChange}
           autoCapitalize="none"
@@ -627,7 +627,7 @@ function PickupDateField({
 
   return (
     <View pointerEvents={disabled ? 'none' : 'auto'} style={disabled ? styles.lockedDate : null}>
-      <Text style={styles.hint}>{en.customer.datePickerHint}</Text>
+      <Text style={styles.hint}>{t('customer.datePickerHint')}</Text>
       <DateTimePicker
         value={selected}
         mode="date"

@@ -1,4 +1,4 @@
-import { en } from '@/lib/i18n/en'
+import { t } from '@/lib/i18n'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -70,13 +70,13 @@ export function CarrierAddVehicle() {
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.intro}>
-        <Text style={styles.title}>{en.carrier.addVehicleTitle}</Text>
-        <Text style={styles.hint}>{en.carrier.addVehicleHint}</Text>
+        <Text style={styles.title}>{t('carrier.addVehicleTitle')}</Text>
+        <Text style={styles.hint}>{t('carrier.addVehicleHint')}</Text>
       </View>
 
       <View style={styles.card}>
         <TextField
-          label={en.carrier.vehicleType}
+          label={t('carrier.vehicleType')}
           value={draft.vehicleType}
           onChangeText={(value) => change('vehicleType', value)}
           appearance="brand"
@@ -84,7 +84,7 @@ export function CarrierAddVehicle() {
         <FieldError message={errors.vehicleType} />
 
         <TextField
-          label={en.carrier.plateNumber}
+          label={t('carrier.plateNumber')}
           value={draft.plateNumber}
           onChangeText={(value) => change('plateNumber', value)}
           autoCapitalize="characters"
@@ -92,9 +92,9 @@ export function CarrierAddVehicle() {
         />
         <FieldError message={errors.plateNumber} />
 
-        <Text style={styles.section}>{en.carrier.cargoSpace}</Text>
+        <Text style={styles.section}>{t('carrier.cargoSpace')}</Text>
         <TextField
-          label={en.carrier.cargoLength}
+          label={t('carrier.cargoLength')}
           value={draft.cargoLengthCm}
           onChangeText={(value) => change('cargoLengthCm', value)}
           keyboardType="decimal-pad"
@@ -102,7 +102,7 @@ export function CarrierAddVehicle() {
         />
         <FieldError message={errors.cargoLengthCm} />
         <TextField
-          label={en.carrier.cargoWidth}
+          label={t('carrier.cargoWidth')}
           value={draft.cargoWidthCm}
           onChangeText={(value) => change('cargoWidthCm', value)}
           keyboardType="decimal-pad"
@@ -110,7 +110,7 @@ export function CarrierAddVehicle() {
         />
         <FieldError message={errors.cargoWidthCm} />
         <TextField
-          label={en.carrier.cargoHeight}
+          label={t('carrier.cargoHeight')}
           value={draft.cargoHeightCm}
           onChangeText={(value) => change('cargoHeightCm', value)}
           keyboardType="decimal-pad"
@@ -119,7 +119,7 @@ export function CarrierAddVehicle() {
         <FieldError message={errors.cargoHeightCm} />
 
         <TextField
-          label={en.carrier.maxPayload}
+          label={t('carrier.maxPayload')}
           value={draft.maxPayloadKg}
           onChangeText={(value) => change('maxPayloadKg', value)}
           keyboardType="decimal-pad"
@@ -139,7 +139,7 @@ export function CarrierAddVehicle() {
           saving ? styles.disabled : null,
         ]}
       >
-        <Text style={styles.saveLabel}>{en.carrier.saveVehicle}</Text>
+        <Text style={styles.saveLabel}>{t('carrier.saveVehicle')}</Text>
       </Pressable>
     </ScrollView>
   )

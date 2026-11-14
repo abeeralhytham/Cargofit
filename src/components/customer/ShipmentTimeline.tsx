@@ -1,4 +1,4 @@
-import { en } from '@/lib/i18n/en'
+import { t } from '@/lib/i18n'
 import { formatDateTime } from '@/lib/format'
 import {
   buildShipmentTimeline,
@@ -67,7 +67,7 @@ export function ShipmentTimeline({ status, createdAt, events, carrier, transport
 
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>{en.customer.timelineTitle}</Text>
+      <Text style={styles.title}>{t('customer.timelineTitle')}</Text>
 
       <View style={styles.list}>
         {steps.map((step, index) => {
@@ -101,16 +101,16 @@ export function ShipmentTimeline({ status, createdAt, events, carrier, transport
 
       {carrierVisible && carrier ? (
         <View style={styles.metaBlock}>
-          <Text style={styles.metaTitle}>{en.customer.carrierLabel}</Text>
+          <Text style={styles.metaTitle}>{t('customer.carrierLabel')}</Text>
           <Text style={styles.metaValue}>{carrier.name}</Text>
           {carrier.phone ? (
             <Text style={styles.metaMuted}>
-              {en.customer.carrierPhone}: {carrier.phone}
+              {t('customer.carrierPhone')}: {carrier.phone}
             </Text>
           ) : null}
           {carrier.vehicleType ? (
             <Text style={styles.metaMuted}>
-              {en.customer.vehicleTypeLabel}: {carrier.vehicleType}
+              {t('customer.vehicleTypeLabel')}: {carrier.vehicleType}
             </Text>
           ) : null}
         </View>
@@ -118,9 +118,9 @@ export function ShipmentTimeline({ status, createdAt, events, carrier, transport
 
       {documentVisible ? (
         <View style={styles.metaBlock}>
-          <Text style={styles.metaTitle}>{en.customer.transportDocument}</Text>
+          <Text style={styles.metaTitle}>{t('customer.transportDocument')}</Text>
           <Text style={transportDocument ? styles.metaValue : styles.metaMuted}>
-            {transportDocument ?? en.customer.transportDocumentMissing}
+            {transportDocument ?? t('customer.transportDocumentMissing')}
           </Text>
         </View>
       ) : null}

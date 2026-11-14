@@ -1,8 +1,8 @@
-import { en } from '@/lib/i18n/en'
+import { t } from '@/lib/i18n'
 import { DateTimePicker } from '@expo/ui/community/datetime-picker'
 import { router, useFocusEffect } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
-import { createElement, useCallback, useRef, useState, type RefObject } from 'react'
+import { createElement, useCallback, useId, useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { TextField } from '@/components/ui/TextField'
@@ -158,14 +158,14 @@ export function CarrierAddTrip() {
     return (
       <View style={styles.emptyWrap}>
         <View style={styles.card}>
-          <Text style={styles.title}>{en.carrier.noVehicleForTripTitle}</Text>
-          <Text style={styles.hint}>{en.carrier.noVehicleForTripMessage}</Text>
+          <Text style={styles.title}>{t('carrier.noVehicleForTripTitle')}</Text>
+          <Text style={styles.hint}>{t('carrier.noVehicleForTripMessage')}</Text>
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push('/(carrier)/my-vehicles')}
             style={({ pressed }) => [styles.save, pressed ? styles.pressed : null]}
           >
-            <Text style={styles.saveLabel}>{en.carrier.goToVehicles}</Text>
+            <Text style={styles.saveLabel}>{t('carrier.goToVehicles')}</Text>
           </Pressable>
         </View>
       </View>
@@ -182,15 +182,15 @@ export function CarrierAddTrip() {
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.intro}>
-        <Text style={styles.title}>{en.carrier.addTripTitle}</Text>
-        <Text style={styles.hint}>{en.carrier.addTripHint}</Text>
+        <Text style={styles.title}>{t('carrier.addTripTitle')}</Text>
+        <Text style={styles.hint}>{t('carrier.addTripHint')}</Text>
       </View>
 
       <View style={styles.card}>
         <SelectField
-          label={en.carrier.vehicleLabel}
+          label={t('carrier.vehicleLabel')}
           value={selectedVehicle ? vehicleOptionLabel(selectedVehicle) : ''}
-          placeholder={en.carrier.chooseVehicle}
+          placeholder={t('carrier.chooseVehicle')}
           open={openMenu === 'vehicle'}
           onToggle={() => {
             setOpenPicker(null)
@@ -208,9 +208,9 @@ export function CarrierAddTrip() {
         <FieldError message={errors.vehicleId} />
 
         <SelectField
-          label={en.carrier.originCity}
+          label={t('carrier.originCity')}
           value={draft.originCity}
-          placeholder={en.carrier.chooseCity}
+          placeholder={t('carrier.chooseCity')}
           open={openMenu === 'origin'}
           onToggle={() => {
             setOpenPicker(null)
@@ -225,9 +225,9 @@ export function CarrierAddTrip() {
         <FieldError message={errors.originCity} />
 
         <SelectField
-          label={en.carrier.destinationCity}
+          label={t('carrier.destinationCity')}
           value={draft.destinationCity}
-          placeholder={en.carrier.chooseCity}
+          placeholder={t('carrier.chooseCity')}
           open={openMenu === 'destination'}
           onToggle={() => {
             setOpenPicker(null)
@@ -242,11 +242,11 @@ export function CarrierAddTrip() {
         <FieldError message={errors.destinationCity} />
 
         <DateOrTimeField
-          label={en.carrier.departureDate}
+          label={t('carrier.departureDate')}
           mode="date"
           value={schedule.departureDate}
           displayValue={displayDate(schedule.departureDate)}
-          placeholder={en.carrier.chooseDate}
+          placeholder={t('carrier.chooseDate')}
           open={openPicker === 'departureDate'}
           onOpen={() => {
             setOpenMenu(null)
@@ -260,11 +260,11 @@ export function CarrierAddTrip() {
         <FieldError message={errors.departureAt} />
 
         <DateOrTimeField
-          label={en.carrier.departureTime}
+          label={t('carrier.departureTime')}
           mode="time"
           value={schedule.departureTime}
           displayValue={schedule.departureTime}
-          placeholder={en.carrier.chooseTime}
+          placeholder={t('carrier.chooseTime')}
           open={openPicker === 'departureTime'}
           onOpen={() => {
             setOpenMenu(null)
@@ -277,11 +277,11 @@ export function CarrierAddTrip() {
         />
 
         <DateOrTimeField
-          label={en.carrier.arrivalDate}
+          label={t('carrier.arrivalDate')}
           mode="date"
           value={schedule.arrivalDate}
           displayValue={displayDate(schedule.arrivalDate)}
-          placeholder={en.carrier.chooseDate}
+          placeholder={t('carrier.chooseDate')}
           open={openPicker === 'arrivalDate'}
           onOpen={() => {
             setOpenMenu(null)
@@ -295,11 +295,11 @@ export function CarrierAddTrip() {
         <FieldError message={errors.arrivalAt} />
 
         <DateOrTimeField
-          label={en.carrier.arrivalTime}
+          label={t('carrier.arrivalTime')}
           mode="time"
           value={schedule.arrivalTime}
           displayValue={schedule.arrivalTime}
-          placeholder={en.carrier.chooseTime}
+          placeholder={t('carrier.chooseTime')}
           open={openPicker === 'arrivalTime'}
           onOpen={() => {
             setOpenMenu(null)
@@ -312,7 +312,7 @@ export function CarrierAddTrip() {
         />
 
         <TextField
-          label={en.carrier.availableWeight}
+          label={t('carrier.availableWeight')}
           value={draft.availableWeightKg}
           onChangeText={(value) => change('availableWeightKg', value)}
           keyboardType="decimal-pad"
@@ -321,7 +321,7 @@ export function CarrierAddTrip() {
         <FieldError message={errors.availableWeightKg} />
 
         <TextField
-          label={en.carrier.availableVolume}
+          label={t('carrier.availableVolume')}
           value={draft.availableVolumeM3}
           onChangeText={(value) => change('availableVolumeM3', value)}
           keyboardType="decimal-pad"
@@ -330,7 +330,7 @@ export function CarrierAddTrip() {
         <FieldError message={errors.availableVolumeM3} />
 
         <TextField
-          label={en.carrier.matchingRadius}
+          label={t('carrier.matchingRadius')}
           value={draft.matchingRadiusKm}
           onChangeText={(value) => change('matchingRadiusKm', value)}
           keyboardType="decimal-pad"
@@ -350,7 +350,7 @@ export function CarrierAddTrip() {
           saving ? styles.disabled : null,
         ]}
       >
-        <Text style={styles.saveLabel}>{en.carrier.saveTrip}</Text>
+        <Text style={styles.saveLabel}>{t('carrier.saveTrip')}</Text>
       </Pressable>
     </ScrollView>
   )
@@ -381,7 +381,7 @@ function DateOrTimeField({
   companionDate: string
   companionTime: string
 }) {
-  const inputRef = useRef<HTMLInputElement | null>(null)
+  const inputId = useId()
   const selected = parsePartToDate(companionDate, companionTime, mode)
   const icon =
     mode === 'date'
@@ -389,7 +389,10 @@ function DateOrTimeField({
       : ({ ios: 'clock', android: 'schedule', web: 'schedule' } as const)
 
   function openWebPicker() {
-    const node = inputRef.current
+    if (typeof document === 'undefined') {
+      return
+    }
+    const node = document.getElementById(inputId) as HTMLInputElement | null
     if (!node) {
       return
     }
@@ -427,7 +430,7 @@ function DateOrTimeField({
 
       {Platform.OS === 'web'
         ? createElement('input', {
-            ref: inputRef as RefObject<HTMLInputElement>,
+            id: inputId,
             type: mode,
             value: value || '',
             onChange: (event: { target: { value: string } }) => {
@@ -477,7 +480,7 @@ function DateOrTimeField({
               onPress={onClose}
               style={({ pressed }) => [styles.pickerDone, pressed ? styles.pressed : null]}
             >
-              <Text style={styles.pickerDoneLabel}>{en.common.done}</Text>
+              <Text style={styles.pickerDoneLabel}>{t('common.done')}</Text>
             </Pressable>
           ) : null}
         </View>

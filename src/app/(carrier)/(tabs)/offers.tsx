@@ -19,11 +19,11 @@
  * Pull-to-refresh on the list. See src/lib/queries/offers.ts.
  */
 
+import { t } from '@/lib/i18n'
 import { Text } from 'react-native'
 
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Screen } from '@/components/ui/Screen'
-import { en } from '@/lib/i18n/en'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { text } from '@/theme/typography'
@@ -34,10 +34,10 @@ export default function OffersScreen() {
 
   return (
     <Screen backgroundColor={colors.ice} bottomInset={108}>
-      <Text style={text.title}>{en.carrier.offersTitle}</Text>
+      <Text style={text.title}>{t('carrier.offersTitle')}</Text>
       <EmptyState
-        title={locked ? en.carrier.offersLockedTitle : en.common.comingSoon}
-        message={locked ? en.carrier.offersLockedMessage : en.carrier.offersHint}
+        title={locked ? t('carrier.offersLockedTitle') : t('common.comingSoon')}
+        message={locked ? t('carrier.offersLockedMessage') : t('carrier.offersHint')}
       />
     </Screen>
   )

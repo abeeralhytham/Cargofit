@@ -1,4 +1,4 @@
-import { en } from '@/lib/i18n/en'
+import { t } from '@/lib/i18n'
 import type { Session } from '@supabase/supabase-js'
 import { useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
@@ -82,7 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!active) {
           return
         }
-        setAuthMessage(en.auth.profileError)
+        setAuthMessage(t('auth.profileError'))
         setSessionChecked(true)
       })
 
@@ -133,15 +133,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const next = readProfile(data, session?.user.user_metadata)
       if (error || !next) {
-        await rejectSession(en.auth.profileError)
+        await rejectSession(t('auth.profileError'))
         return
       }
       if (next.account_status === 'suspended') {
-        await rejectSession(en.auth.suspended)
+        await rejectSession(t('auth.suspended'))
         return
       }
       if (next.role === 'admin') {
-        await rejectSession(en.auth.adminBlocked)
+        await rejectSession(t('auth.adminBlocked'))
         return
       }
 

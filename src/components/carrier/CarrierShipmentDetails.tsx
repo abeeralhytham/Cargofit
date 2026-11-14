@@ -1,4 +1,4 @@
-import { en } from '@/lib/i18n/en'
+import { t } from '@/lib/i18n'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import {
@@ -31,32 +31,32 @@ type Phase = 'loading' | 'ready' | 'empty' | 'error'
 
 function actionLabel(next: RequestStatus): string {
   if (next === 'picked_up') {
-    return en.carrier.markPickedUp
+    return t('carrier.markPickedUp')
   }
   if (next === 'in_transit') {
-    return en.carrier.markInTransit
+    return t('carrier.markInTransit')
   }
-  return en.carrier.markDelivered
+  return t('carrier.markDelivered')
 }
 
 function confirmCopy(next: RequestStatus): { title: string; message: string } {
   if (next === 'picked_up') {
-    return { title: en.carrier.confirmPickedUpTitle, message: en.carrier.confirmPickedUpMessage }
+    return { title: t('carrier.confirmPickedUpTitle'), message: t('carrier.confirmPickedUpMessage') }
   }
   if (next === 'in_transit') {
-    return { title: en.carrier.confirmInTransitTitle, message: en.carrier.confirmInTransitMessage }
+    return { title: t('carrier.confirmInTransitTitle'), message: t('carrier.confirmInTransitMessage') }
   }
-  return { title: en.carrier.confirmDeliveredTitle, message: en.carrier.confirmDeliveredMessage }
+  return { title: t('carrier.confirmDeliveredTitle'), message: t('carrier.confirmDeliveredMessage') }
 }
 
 function successMessage(status: RequestStatus): string {
   if (status === 'picked_up') {
-    return en.carrier.statusUpdatedPickedUp
+    return t('carrier.statusUpdatedPickedUp')
   }
   if (status === 'in_transit') {
-    return en.carrier.statusUpdatedInTransit
+    return t('carrier.statusUpdatedInTransit')
   }
-  return en.carrier.statusUpdatedDelivered
+  return t('carrier.statusUpdatedDelivered')
 }
 
 export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
@@ -114,7 +114,7 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
       return
     }
     if (confirmNext === 'picked_up' && documentNumber.trim() === '') {
-      setDocumentError(en.carrier.transportDocumentRequired)
+      setDocumentError(t('carrier.transportDocumentRequired'))
       return
     }
     setBusy(true)
@@ -131,8 +131,8 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
       const code = err instanceof Error ? err.message : ''
       setDocumentError(
         code === 'transport_document_required'
-          ? en.carrier.transportDocumentRequired
-          : en.carrier.shipmentErrorMessage,
+          ? t('carrier.transportDocumentRequired')
+          : t('carrier.shipmentErrorMessage'),
       )
     } finally {
       setBusy(false)
@@ -143,7 +143,7 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
     return (
       <View style={styles.center}>
         <ActivityIndicator color={colors.petrol} />
-        <Text style={styles.muted}>{en.carrier.shipmentLoading}</Text>
+        <Text style={styles.muted}>{t('carrier.shipmentLoading')}</Text>
       </View>
     )
   }
@@ -151,8 +151,8 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
   if (phase === 'error') {
     return (
       <View style={styles.center}>
-        <EmptyState title={en.carrier.shipmentErrorTitle} message={en.carrier.shipmentErrorMessage} />
-        <Button label={en.carrier.shipmentRetry} variant="brand" onPress={() => void load()} />
+        <EmptyState title={t('carrier.shipmentErrorTitle')} message={t('carrier.shipmentErrorMessage')} />
+        <Button label={t('carrier.shipmentRetry')} variant="brand" onPress={() => void load()} />
       </View>
     )
   }
@@ -160,7 +160,7 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
   if (phase === 'empty' || shipment === null) {
     return (
       <View style={styles.center}>
-        <EmptyState title={en.carrier.shipmentEmptyTitle} message={en.carrier.shipmentEmptyMessage} />
+        <EmptyState title={t('carrier.shipmentEmptyTitle')} message={t('carrier.shipmentEmptyMessage')} />
       </View>
     )
   }
@@ -176,34 +176,34 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.card}>
-        <Text style={styles.caption}>{en.carrier.shipmentIdLabel}</Text>
+        <Text style={styles.caption}>{t('carrier.shipmentIdLabel')}</Text>
         <Text style={styles.title}>{shipment.shipment_id}</Text>
         <StatusBadge kind="request" value={shipment.status} />
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.section}>{en.carrier.shipmentTitle}</Text>
-        <Row label={en.carrier.customerLabel} value={shipment.customer_name} />
-        <Row label={en.carrier.customerPhoneLabel} value={shipment.customer_phone} />
-        <Row label={en.customer.pickupLabel} value={shipment.pickup_city} />
-        <Row label={en.customer.addressLabel} value={shipment.pickup_address} />
-        <Row label={en.customer.destinationLabel} value={shipment.delivery_city} />
-        <Row label={en.customer.addressLabel} value={shipment.delivery_address} />
+        <Text style={styles.section}>{t('carrier.shipmentTitle')}</Text>
+        <Row label={t('carrier.customerLabel')} value={shipment.customer_name} />
+        <Row label={t('carrier.customerPhoneLabel')} value={shipment.customer_phone} />
+        <Row label={t('customer.pickupLabel')} value={shipment.pickup_city} />
+        <Row label={t('customer.addressLabel')} value={shipment.pickup_address} />
+        <Row label={t('customer.destinationLabel')} value={shipment.delivery_city} />
+        <Row label={t('customer.addressLabel')} value={shipment.delivery_address} />
         <Row
-          label={en.customer.preferredPickupLabel}
+          label={t('customer.preferredPickupLabel')}
           value={formatDate(shipment.preferred_pickup_date)}
         />
-        <Row label={en.customer.totalWeight} value={formatWeight(shipment.total_weight)} />
-        <Row label={en.customer.totalVolume} value={formatVolume(shipment.total_volume)} />
+        <Row label={t('customer.totalWeight')} value={formatWeight(shipment.total_weight)} />
+        <Row label={t('customer.totalVolume')} value={formatVolume(shipment.total_volume)} />
         {shipment.transport_document_number ? (
-          <Row label={en.customer.transportDocument} value={shipment.transport_document_number} />
+          <Row label={t('customer.transportDocument')} value={shipment.transport_document_number} />
         ) : null}
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.section}>{en.carrier.shipmentPackagesTitle}</Text>
+        <Text style={styles.section}>{t('carrier.shipmentPackagesTitle')}</Text>
         {shipment.packages.length === 0 ? (
-          <Text style={styles.muted}>{en.customer.noPackages}</Text>
+          <Text style={styles.muted}>{t('customer.noPackages')}</Text>
         ) : (
           shipment.packages.map((item, index) => <PackageBlock key={`${item.description}-${index}`} item={item} />)
         )}
@@ -225,9 +225,9 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
           <Text style={styles.muted}>{confirm.message}</Text>
           {confirmNext === 'picked_up' ? (
             <>
-              <Text style={styles.muted}>{en.carrier.transportDocumentHint}</Text>
+              <Text style={styles.muted}>{t('carrier.transportDocumentHint')}</Text>
               <TextField
-                label={en.carrier.transportDocumentLabel}
+                label={t('carrier.transportDocumentLabel')}
                 value={documentNumber}
                 onChangeText={(value) => {
                   setDocumentNumber(value)
@@ -241,13 +241,13 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
             <Text style={styles.error}>{documentError}</Text>
           ) : null}
           <Button
-            label={en.carrier.confirmStatusUpdate}
+            label={t('carrier.confirmStatusUpdate')}
             variant="brand"
             onPress={applyUpdate}
             disabled={busy}
           />
           <Button
-            label={en.carrier.keepShipmentStatus}
+            label={t('carrier.keepShipmentStatus')}
             variant="secondary"
             onPress={cancelUpdate}
             disabled={busy}
@@ -255,12 +255,12 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
         </View>
       ) : (
         <View style={styles.card}>
-          <Text style={styles.section}>{en.carrier.updateStatusTitle}</Text>
-          <Text style={styles.muted}>{en.carrier.updateStatusHint}</Text>
+          <Text style={styles.section}>{t('carrier.updateStatusTitle')}</Text>
+          <Text style={styles.muted}>{t('carrier.updateStatusHint')}</Text>
           {next ? (
             <ActionButton label={actionLabel(next)} onPress={beginUpdate} />
           ) : (
-            <Text style={styles.muted}>{en.carrier.shipmentClosedActions}</Text>
+            <Text style={styles.muted}>{t('carrier.shipmentClosedActions')}</Text>
           )}
         </View>
       )}
@@ -273,14 +273,14 @@ function PackageBlock({ item }: { item: CarrierShipmentPackage }) {
     <View style={styles.packageBlock}>
       <Text style={styles.value}>{item.description}</Text>
       <Text style={styles.muted}>
-        {en.customer.dimensionsLabel}:{' '}
+        {t('customer.dimensionsLabel')}:{' '}
         {formatDimensions(item.length_cm, item.width_cm, item.height_cm)}
       </Text>
       <Text style={styles.muted}>
-        {en.customer.quantityLabel}: {item.quantity}
+        {t('customer.quantityLabel')}: {item.quantity}
       </Text>
       <Text style={styles.muted}>
-        {en.customer.weightLabel}: {formatWeight(item.weight_kg * item.quantity)}
+        {t('customer.weightLabel')}: {formatWeight(item.weight_kg * item.quantity)}
       </Text>
     </View>
   )

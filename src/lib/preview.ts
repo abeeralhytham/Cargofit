@@ -1,8 +1,8 @@
+import { t } from '@/lib/i18n'
 import {
   resolveCarrierVerificationStatus,
   type CarrierVerificationStatus,
 } from '@/lib/carrier-verification'
-import { en } from '@/lib/i18n/en'
 import { isSupabaseConfigured } from '@/lib/supabase'
 
 export type PreviewRole = 'customer' | 'carrier'
@@ -44,7 +44,7 @@ export function canUsePreview(): boolean {
 export function createPreviewProfile(role: PreviewRole): PreviewProfile {
   return {
     id: 'preview',
-    full_name: en.preview.userName,
+    full_name: t('preview.userName'),
     phone: role === 'carrier' ? '+966 50 000 0000' : '',
     email: role === 'carrier' ? 'preview.carrier@cargofit.app' : 'preview.customer@cargofit.app',
     transportLicense: role === 'carrier' ? 'TL-PREVIEW' : '',
@@ -67,7 +67,7 @@ export function createLocalSessionProfile(options: LocalSessionOptions): Preview
   const carrierVerified = options.role === 'carrier' ? carrierVerificationStatus === 'verified' : true
   return {
     id: 'preview',
-    full_name: options.fullName?.trim() || en.preview.userName,
+    full_name: options.fullName?.trim() || t('preview.userName'),
     phone: options.phone?.trim() ?? '',
     email: options.email?.trim() ?? '',
     transportLicense: options.role === 'carrier' ? (options.transportLicense?.trim() ?? '') : '',

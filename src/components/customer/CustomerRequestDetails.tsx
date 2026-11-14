@@ -1,4 +1,4 @@
-import { en, requestErrorText } from '@/lib/i18n/en'
+import { requestErrorText, t } from '@/lib/i18n'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 import {
@@ -73,7 +73,7 @@ function editsFrom(request: CustomerRequestDetail): RequestEdits {
 
 function display(value: string) {
   const trimmed = value.trim()
-  return trimmed === '' ? '—' : trimmed
+  return trimmed === '' ? t('common.emptyValue') : trimmed
 }
 
 export function CustomerRequestDetails({ requestId }: { requestId: string }) {
@@ -124,7 +124,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
         const message =
           err instanceof Error && err.message.trim() !== ''
             ? requestErrorText(err.message)
-            : en.customer.requestsErrorMessage
+            : t('customer.requestsErrorMessage')
         setError(message)
       } finally {
         setLoading(false)
@@ -164,7 +164,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
       setNotice(message)
       applyTracking(next.id)
     } catch (err) {
-      const text = err instanceof Error && err.message.trim() !== '' ? requestErrorText(err.message) : en.customer.requestsErrorMessage
+      const text = err instanceof Error && err.message.trim() !== '' ? requestErrorText(err.message) : t('customer.requestsErrorMessage')
       setFormError(text)
     } finally {
       setBusy(false)
@@ -196,7 +196,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
         return updatePreviewRequest(request.id, draft)
       }
       return updateCustomerRequest(customerId ?? '', request.id, draft)
-    }, en.customer.changesSaved)
+    }, t('customer.changesSaved'))
   }
 
   function confirmReopen() {
@@ -226,14 +226,14 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
           return reopenPreviewRequest(request.id)
         }
         return reopenCustomerRequest(customerId ?? '', request.id)
-      }, en.customer.requestReopened)
+      }, t('customer.requestReopened'))
     } else {
       void run(() => {
         if (isPreview || customerId === 'preview') {
           return cancelPreviewRequest(request.id)
         }
         return cancelCustomerRequest(customerId ?? '', request.id)
-      }, en.customer.requestCancelled)
+      }, t('customer.requestCancelled'))
     }
     setConfirm(null)
   }
@@ -242,7 +242,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
     return (
       <View style={styles.center}>
         <ActivityIndicator color={colors.petrol} />
-        <Text style={styles.muted}>{en.customer.loadingRequests}</Text>
+        <Text style={styles.muted}>{t('customer.loadingRequests')}</Text>
       </View>
     )
   }
@@ -250,8 +250,8 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
   if (error && request === null) {
     return (
       <View style={styles.center}>
-        <EmptyState title={en.customer.requestsErrorTitle} message={error} />
-        <ActionButton label={en.customer.retry} onPress={() => void load('initial')} />
+        <EmptyState title={t('customer.requestsErrorTitle')} message={error} />
+        <ActionButton label={t('customer.retry')} onPress={() => void load('initial')} />
       </View>
     )
   }
@@ -259,7 +259,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
   if (missing || request === null) {
     return (
       <View style={styles.center}>
-        <EmptyState title={en.customer.notFoundTitle} message={en.customer.notFoundMessage} />
+        <EmptyState title={t('customer.notFoundTitle')} message={t('customer.notFoundMessage')} />
       </View>
     )
   }
@@ -294,44 +294,44 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
             />
           </View>
           <View style={styles.titleCopy}>
-            <Text style={styles.caption}>{en.customer.requestNumber}</Text>
+            <Text style={styles.caption}>{t('customer.requestNumber')}</Text>
             <Text style={styles.title}>{request.id}</Text>
           </View>
         </View>
         <StatusBadge kind="request" value={request.status} />
-        {request.cancellation === 'late' ? <Text style={styles.late}>{en.customer.lateCancellationRecord}</Text> : null}
-        {request.cancellation === 'free' ? <Text style={styles.note}>{en.customer.freeCancellationRecord}</Text> : null}
+        {request.cancellation === 'late' ? <Text style={styles.late}>{t('customer.lateCancellationRecord')}</Text> : null}
+        {request.cancellation === 'free' ? <Text style={styles.note}>{t('customer.freeCancellationRecord')}</Text> : null}
       </View>
 
       <View style={styles.card}>
         {editing && draft ? (
           <>
             <TextField
-              label={en.customer.pickupLabel}
+              label={t('customer.pickupLabel')}
               value={draft.pickupCity}
               onChangeText={(pickupCity) => setDraft({ ...draft, pickupCity })}
               appearance="brand"
             />
             <TextField
-              label={`${en.customer.pickupLabel} ${en.customer.addressLabel}`}
+              label={`${t('customer.pickupLabel')} ${t('customer.addressLabel')}`}
               value={draft.pickupAddress}
               onChangeText={(pickupAddress) => setDraft({ ...draft, pickupAddress })}
               appearance="brand"
             />
             <TextField
-              label={en.customer.destinationLabel}
+              label={t('customer.destinationLabel')}
               value={draft.destinationCity}
               onChangeText={(destinationCity) => setDraft({ ...draft, destinationCity })}
               appearance="brand"
             />
             <TextField
-              label={`${en.customer.destinationLabel} ${en.customer.addressLabel}`}
+              label={`${t('customer.destinationLabel')} ${t('customer.addressLabel')}`}
               value={draft.destinationAddress}
               onChangeText={(destinationAddress) => setDraft({ ...draft, destinationAddress })}
               appearance="brand"
             />
             <TextField
-              label={`${en.customer.preferredPickupLabel} (${en.customer.dateHint})`}
+              label={`${t('customer.preferredPickupLabel')} (${t('customer.dateHint')})`}
               value={draft.preferredPickupDate}
               onChangeText={(preferredPickupDate) => setDraft({ ...draft, preferredPickupDate })}
               autoCapitalize="none"
@@ -342,13 +342,13 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
           <>
             <Place
               icon={{ ios: 'mappin', android: 'location_on', web: 'location_on' }}
-              label={en.customer.pickupLabel}
+              label={t('customer.pickupLabel')}
               city={request.pickupCity}
               address={request.pickupAddress}
             />
             <Place
               icon={{ ios: 'flag.fill', android: 'flag', web: 'flag' }}
-              label={en.customer.destinationLabel}
+              label={t('customer.destinationLabel')}
               city={request.destinationCity}
               address={request.destinationAddress}
             />
@@ -361,7 +361,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
                 />
               </View>
               <View style={styles.fieldCopy}>
-                <Text style={styles.caption}>{en.customer.preferredPickupLabel}</Text>
+                <Text style={styles.caption}>{t('customer.preferredPickupLabel')}</Text>
                 <Text style={styles.value}>{display(formatDate(request.preferredPickupDate))}</Text>
               </View>
             </View>
@@ -370,34 +370,34 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.section}>{en.customer.packagesTitle}</Text>
+        <Text style={styles.section}>{t('customer.packagesTitle')}</Text>
         <Text style={styles.value}>
-          {totals.count} {totals.count === 1 ? en.customer.packageOne : en.customer.packageMany}
+          {totals.count} {totals.count === 1 ? t('customer.packageOne') : t('customer.packageMany')}
         </Text>
-        {request.packages.length === 0 ? <Text style={styles.muted}>{en.customer.noPackages}</Text> : null}
+        {request.packages.length === 0 ? <Text style={styles.muted}>{t('customer.noPackages')}</Text> : null}
         {request.packages.map((item) => (
           <View key={item.id} style={styles.packageRow}>
-            <Text style={styles.value}>{item.description.trim() === '' ? en.customer.packagesTitle : item.description}</Text>
+            <Text style={styles.value}>{item.description.trim() === '' ? t('customer.packagesTitle') : item.description}</Text>
             <Text style={styles.muted}>
-              {en.customer.quantityLabel}: {item.quantity}
+              {t('customer.quantityLabel')}: {item.quantity}
             </Text>
             <Text style={styles.muted}>
-              {en.customer.dimensionsLabel}: {formatDimensions(item.lengthCm, item.widthCm, item.heightCm)}
+              {t('customer.dimensionsLabel')}: {formatDimensions(item.lengthCm, item.widthCm, item.heightCm)}
             </Text>
             <Text style={styles.muted}>
-              {en.customer.weightLabel}: {formatWeight(item.weightKg * item.quantity)}
+              {t('customer.weightLabel')}: {formatWeight(item.weightKg * item.quantity)}
             </Text>
             <Text style={styles.muted}>
-              {en.customer.volumeLabel}: {formatVolume(packageVolume(item))}
+              {t('customer.volumeLabel')}: {formatVolume(packageVolume(item))}
             </Text>
           </View>
         ))}
         <View style={styles.totals}>
           <Text style={styles.value}>
-            {en.customer.totalWeight}: {formatWeight(totals.weightKg)}
+            {t('customer.totalWeight')}: {formatWeight(totals.weightKg)}
           </Text>
           <Text style={styles.value}>
-            {en.customer.totalVolume}: {formatVolume(totals.volumeM3)}
+            {t('customer.totalVolume')}: {formatVolume(totals.volumeM3)}
           </Text>
         </View>
       </View>
@@ -419,45 +419,45 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
       {confirm ? (
         <View style={styles.card}>
           <Text style={styles.section}>
-            {confirm === 'reopen' ? en.customer.reopenConfirmTitle : en.customer.cancelConfirmTitle}
+            {confirm === 'reopen' ? t('customer.reopenConfirmTitle') : t('customer.cancelConfirmTitle')}
           </Text>
           <Text style={styles.muted}>
             {confirm === 'reopen'
-              ? en.customer.reopenConfirmMessage
+              ? t('customer.reopenConfirmMessage')
               : timing === 'free'
-                ? en.customer.cancelFreeMessage
-                : en.customer.cancelLateMessage}
+                ? t('customer.cancelFreeMessage')
+                : t('customer.cancelLateMessage')}
           </Text>
           <ActionButton
-            label={confirm === 'reopen' ? en.customer.reopenConfirm : en.customer.confirmCancel}
+            label={confirm === 'reopen' ? t('customer.reopenConfirm') : t('customer.confirmCancel')}
             onPress={applyConfirm}
             disabled={busy}
             tone={confirm === 'cancel' ? 'danger' : 'primary'}
           />
-          <ActionButton label={en.customer.keepRequest} onPress={() => setConfirm(null)} disabled={busy} tone="secondary" />
+          <ActionButton label={t('customer.keepRequest')} onPress={() => setConfirm(null)} disabled={busy} tone="secondary" />
         </View>
       ) : null}
 
       <View style={styles.actions}>
         {editing ? (
           <>
-            <ActionButton label={en.customer.saveRequest} onPress={saveEdit} disabled={busy} />
-            <ActionButton label={en.customer.discardEdit} onPress={() => setEditing(false)} disabled={busy} tone="secondary" />
+            <ActionButton label={t('customer.saveRequest')} onPress={saveEdit} disabled={busy} />
+            <ActionButton label={t('customer.discardEdit')} onPress={() => setEditing(false)} disabled={busy} tone="secondary" />
           </>
         ) : (
           <>
             {editAllowed || reopenAllowed ? (
-              <ActionButton label={en.customer.editRequest} onPress={startEdit} disabled={!editAllowed || busy} />
+              <ActionButton label={t('customer.editRequest')} onPress={startEdit} disabled={!editAllowed || busy} />
             ) : null}
-            {reopenAllowed ? <Text style={styles.muted}>{en.customer.editLocked}</Text> : null}
+            {reopenAllowed ? <Text style={styles.muted}>{t('customer.editLocked')}</Text> : null}
             {reopenAllowed ? (
-              <ActionButton label={en.customer.reopenRequest} onPress={confirmReopen} disabled={busy} tone="secondary" />
+              <ActionButton label={t('customer.reopenRequest')} onPress={confirmReopen} disabled={busy} tone="secondary" />
             ) : null}
             {cancelAllowed ? (
-              <ActionButton label={en.customer.cancelRequest} onPress={confirmCancel} disabled={busy} tone="danger" />
+              <ActionButton label={t('customer.cancelRequest')} onPress={confirmCancel} disabled={busy} tone="danger" />
             ) : null}
             {timing === 'closed' && request.status !== 'cancelled' ? (
-              <Text style={styles.muted}>{en.customer.cancelBlocked}</Text>
+              <Text style={styles.muted}>{t('customer.cancelBlocked')}</Text>
             ) : null}
           </>
         )}

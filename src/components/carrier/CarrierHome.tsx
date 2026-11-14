@@ -1,4 +1,4 @@
-import { en } from '@/lib/i18n/en'
+import { t } from '@/lib/i18n'
 import { router, useFocusEffect } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { useCallback, useState } from 'react'
@@ -16,7 +16,7 @@ import { spacing } from '@/theme/spacing'
 
 function firstName(fullName: string | undefined) {
   const name = fullName?.trim().split(/\s+/)[0]
-  return name || en.preview.userName
+  return name || t('preview.userName')
 }
 
 function openVehicles() {
@@ -60,14 +60,14 @@ export function CarrierHome() {
       <View style={styles.header}>
         <View style={styles.headerCopy}>
           <Text style={styles.hello}>
-            {en.carrier.homeHello}, {firstName(profile?.full_name)}
+            {t('carrier.homeHello')}, {firstName(profile?.full_name)}
           </Text>
-          <Text style={styles.areaLabel}>{en.carrier.homeAreaLabel}</Text>
-          <Text style={styles.area}>{en.carrier.homeArea}</Text>
+          <Text style={styles.areaLabel}>{t('carrier.homeAreaLabel')}</Text>
+          <Text style={styles.area}>{t('carrier.homeArea')}</Text>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={en.tabs.profile}
+          accessibilityLabel={t('tabs.profile')}
           onPress={() => router.push('/(carrier)/(tabs)/profile')}
           style={styles.avatar}
         >
@@ -78,7 +78,7 @@ export function CarrierHome() {
       {showVerificationNotice ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={en.carrier.openVerification}
+          accessibilityLabel={t('carrier.openVerification')}
           onPress={() => router.push('/(carrier)/verification')}
           style={[styles.notice, verification === 'rejected' ? styles.noticeRejected : null]}
         >
@@ -88,39 +88,39 @@ export function CarrierHome() {
               verification === 'rejected' ? styles.noticeBadgeRejected : null,
             ]}
           >
-            {verification === 'rejected' ? en.carrier.rejectedStatus : en.carrier.pendingVerification}
+            {verification === 'rejected' ? t('carrier.rejectedStatus') : t('carrier.pendingVerification')}
           </Text>
           <Text style={styles.noticeTitle}>
             {verification === 'rejected'
-              ? en.carrier.rejectedNoticeTitle
-              : en.carrier.verificationNoticeTitle}
+              ? t('carrier.rejectedNoticeTitle')
+              : t('carrier.verificationNoticeTitle')}
           </Text>
           <Text style={styles.noticeBody}>
             {verification === 'rejected'
-              ? en.carrier.rejectedNoticeMessage
-              : en.carrier.verificationNoticeMessage}
+              ? t('carrier.rejectedNoticeMessage')
+              : t('carrier.verificationNoticeMessage')}
           </Text>
         </Pressable>
       ) : null}
 
       <View style={styles.shipmentsCard}>
-        <Text style={styles.shipmentsTitle}>{en.carrier.activeShipmentsTitle}</Text>
-        <Text style={styles.shipmentsHint}>{en.carrier.activeShipmentsHint}</Text>
+        <Text style={styles.shipmentsTitle}>{t('carrier.activeShipmentsTitle')}</Text>
+        <Text style={styles.shipmentsHint}>{t('carrier.activeShipmentsHint')}</Text>
         {shipments.length === 0 ? (
-          <Text style={styles.shipmentsHint}>{en.carrier.noActiveShipments}</Text>
+          <Text style={styles.shipmentsHint}>{t('carrier.noActiveShipments')}</Text>
         ) : (
           shipments.map((row) => (
             <Pressable
               key={row.shipment_id}
               accessibilityRole="button"
-              accessibilityLabel={`${en.carrier.openShipment} ${row.shipment_id}`}
+              accessibilityLabel={`${t('carrier.openShipment')} ${row.shipment_id}`}
               onPress={() => openShipment(row.shipment_id)}
               style={({ pressed }) => [styles.shipmentRow, pressed ? styles.pressed : null]}
             >
               <View style={styles.shipmentCopy}>
                 <Text style={styles.shipmentId}>{row.shipment_id}</Text>
                 <Text style={styles.shipmentRoute}>
-                  {row.pickup_city} {en.customer.routeArrow} {row.delivery_city}
+                  {row.pickup_city} {t('customer.routeArrow')} {row.delivery_city}
                 </Text>
                 <StatusBadge kind="request" value={row.status} />
               </View>
@@ -137,7 +137,7 @@ export function CarrierHome() {
       <View style={styles.actions}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={en.carrier.tripsCard}
+          accessibilityLabel={t('carrier.tripsCard')}
           onPress={openTrips}
           style={[styles.action, styles.actionPrimary]}
         >
@@ -148,12 +148,12 @@ export function CarrierHome() {
               size={20}
             />
           </View>
-          <Text style={styles.actionTitleLight}>{en.carrier.tripsCard}</Text>
-          <Text style={styles.actionHintLight}>{en.carrier.tripsCardHint}</Text>
+          <Text style={styles.actionTitleLight}>{t('carrier.tripsCard')}</Text>
+          <Text style={styles.actionHintLight}>{t('carrier.tripsCardHint')}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={en.carrier.vehiclesCard}
+          accessibilityLabel={t('carrier.vehiclesCard')}
           onPress={openVehicles}
           style={[styles.action, styles.actionSecondary]}
         >
@@ -164,14 +164,14 @@ export function CarrierHome() {
               size={20}
             />
           </View>
-          <Text style={styles.actionTitle}>{en.carrier.vehiclesCard}</Text>
-          <Text style={styles.actionHint}>{en.carrier.vehiclesCardHint}</Text>
+          <Text style={styles.actionTitle}>{t('carrier.vehiclesCard')}</Text>
+          <Text style={styles.actionHint}>{t('carrier.vehiclesCardHint')}</Text>
         </Pressable>
       </View>
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={en.carrier.browseCard}
+        accessibilityLabel={t('carrier.browseCard')}
         onPress={openBrowse}
         style={styles.browseRow}
       >
@@ -183,8 +183,8 @@ export function CarrierHome() {
           />
         </View>
         <View style={styles.browseCopy}>
-          <Text style={styles.actionTitle}>{en.carrier.browseCard}</Text>
-          <Text style={styles.actionHint}>{en.carrier.browseCardHint}</Text>
+          <Text style={styles.actionTitle}>{t('carrier.browseCard')}</Text>
+          <Text style={styles.actionHint}>{t('carrier.browseCardHint')}</Text>
         </View>
         <SymbolView
           name={{ ios: 'chevron.forward', android: 'chevron_right', web: 'chevron_right' }}

@@ -1,4 +1,4 @@
-import { en } from '@/lib/i18n/en'
+import { t } from '@/lib/i18n'
 import { DateTimePicker } from '@expo/ui/community/datetime-picker'
 import { router, useFocusEffect } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
@@ -32,15 +32,15 @@ function packageVolume(item: ShipmentPackage): number {
 
 function parcelType(lines: ShipmentPackage[] | null): string {
   if (lines === null || lines.length === 0) {
-    return '—'
+    return t('common.emptyValue')
   }
   const names = [...new Set(lines.map((item) => item.description.trim()).filter((name) => name !== ''))]
-  return names.length === 0 ? '—' : names.join(', ')
+  return names.length === 0 ? t('common.emptyValue') : names.join(', ')
 }
 
 function packageLabel(count: number): string {
   const amount = Math.round(count)
-  return `${amount} ${amount === 1 ? en.customer.packageOne : en.customer.packageMany}`
+  return `${amount} ${amount === 1 ? t('customer.packageOne') : t('customer.packageMany')}`
 }
 
 function classifyDetail(detail: CompatibleRequestDetail | null): OfferCase {
@@ -77,7 +77,7 @@ function groupPrice(raw: string): string {
 }
 
 function formatOfferPrice(amount: number): string {
-  return `${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} SAR`
+  return `${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${t('common.currencySar')}`
 }
 
 /** datetime-local value interpreted as Asia/Riyadh, which does not observe DST. */
@@ -149,7 +149,7 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
       }
       setError(null)
     } catch (err) {
-      const message = err instanceof Error && err.message.trim() !== '' ? err.message : en.customer.requestsErrorMessage
+      const message = err instanceof Error && err.message.trim() !== '' ? err.message : t('customer.requestsErrorMessage')
       setError(message)
     } finally {
       setLoading(false)
@@ -171,8 +171,8 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
     }
     const amount = parsePrice(price)
     const when = riyadhInputToDate(pickup)
-    const nextPriceError = amount === null ? en.carrier.submitPriceError : null
-    const nextPickupError = !when ? en.carrier.submitPickupError : when.getTime() < Date.now() ? en.carrier.submitPickupPast : null
+    const nextPriceError = amount === null ? t('carrier.submitPriceError') : null
+    const nextPickupError = !when ? t('carrier.submitPickupError') : when.getTime() < Date.now() ? t('carrier.submitPickupPast') : null
     setPriceError(nextPriceError)
     setPickupError(nextPickupError)
     if (amount === null || !when || nextPickupError) {
@@ -211,9 +211,9 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
   if (error && offerCase === null) {
     return (
       <View style={styles.center}>
-        <EmptyState title={en.carrier.browseErrorTitle} message={error} />
+        <EmptyState title={t('carrier.browseErrorTitle')} message={error} />
         <Pressable accessibilityRole="button" onPress={() => void load()} style={styles.submitButton}>
-          <Text style={styles.submitLabel}>{en.customer.retry}</Text>
+          <Text style={styles.submitLabel}>{t('customer.retry')}</Text>
         </Pressable>
       </View>
     )
@@ -222,7 +222,7 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
   if (!offerCase || offerCase.status === 'incompatible') {
     return (
       <View style={styles.center}>
-        <EmptyState title={en.carrier.submitIncompatibleTitle} message={en.carrier.submitIncompatibleMessage} />
+        <EmptyState title={t('carrier.submitIncompatibleTitle')} message={t('carrier.submitIncompatibleMessage')} />
       </View>
     )
   }
@@ -247,7 +247,7 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <Text style={styles.hint}>{en.carrier.submitOfferHint}</Text>
+      <Text style={styles.hint}>{t('carrier.submitOfferHint')}</Text>
 
       <View style={styles.card}>
         <View style={styles.cardTop}>
@@ -257,17 +257,17 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
               tintColor={routeGreen}
               size={18}
             />
-            <Text style={styles.cardHeading}>{en.carrier.submitShippingRequest}</Text>
+            <Text style={styles.cardHeading}>{t('carrier.submitShippingRequest')}</Text>
           </View>
           <View style={styles.idPill}>
             <Text style={styles.idPillLabel}>
-              {en.carrier.submitReqPrefix} #{detail.requestId}
+              {t('carrier.submitReqPrefix')} #{detail.requestId}
             </Text>
           </View>
         </View>
         <SummaryLine
           icon={{ ios: 'mappin', android: 'location_on', web: 'location_on' }}
-          value={`${detail.pickupCity} ${en.customer.routeArrow} ${detail.destinationCity}`}
+          value={`${detail.pickupCity} ${t('customer.routeArrow')} ${detail.destinationCity}`}
           wide
         />
         <View style={styles.summaryGrid}>
@@ -293,18 +293,18 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
                 tintColor={routeGreen}
                 size={18}
               />
-              <Text style={styles.cardHeading}>{en.carrier.submitSelectedTrip}</Text>
+              <Text style={styles.cardHeading}>{t('carrier.submitSelectedTrip')}</Text>
             </View>
             <View style={styles.idPill}>
               <Text style={styles.idPillLabel}>
-                {en.carrier.submitTripPrefix} #{detail.trip.id}
+                {t('carrier.submitTripPrefix')} #{detail.trip.id}
               </Text>
             </View>
           </View>
           <View style={styles.summaryGrid}>
             <SummaryLine
               icon={{ ios: 'mappin', android: 'location_on', web: 'location_on' }}
-              value={`${detail.trip.originCity} ${en.customer.routeArrow} ${detail.trip.destinationCity}`}
+              value={`${detail.trip.originCity} ${t('customer.routeArrow')} ${detail.trip.destinationCity}`}
             />
             <SummaryLine
               icon={{ ios: 'calendar', android: 'calendar_today', web: 'calendar_today' }}
@@ -312,7 +312,7 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
             />
           </View>
           <View style={styles.capacity}>
-            <Text style={styles.capacityLabel}>{en.carrier.submitAvailableCapacity}:</Text>
+            <Text style={styles.capacityLabel}>{t('carrier.submitAvailableCapacity')}:</Text>
             <SummaryLine
               icon={{ ios: 'scalemass', android: 'scale', web: 'scale' }}
               value={formatWeight(detail.trip.availableWeightKg)}
@@ -329,45 +329,45 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
 
       {!verified ? (
         <View style={styles.noticeWarn}>
-          <Text style={styles.noticeTitle}>{en.carrier.offersLockedTitle}</Text>
-          <Text style={styles.noticeBody}>{en.carrier.offersLockedMessage}</Text>
+          <Text style={styles.noticeTitle}>{t('carrier.offersLockedTitle')}</Text>
+          <Text style={styles.noticeBody}>{t('carrier.offersLockedMessage')}</Text>
         </View>
       ) : null}
 
       {offerCase.status === 'capacity' ? (
         <View style={styles.noticeWarn}>
-          <Text style={styles.noticeTitle}>{en.carrier.submitCapacityTitle}</Text>
-          <Text style={styles.noticeBody}>{en.carrier.submitCapacityMessage}</Text>
+          <Text style={styles.noticeTitle}>{t('carrier.submitCapacityTitle')}</Text>
+          <Text style={styles.noticeBody}>{t('carrier.submitCapacityMessage')}</Text>
         </View>
       ) : null}
 
       {sent || offerCase.status === 'sent' ? (
         <View style={styles.success}>
           <SymbolView name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} tintColor={routeGreen} size={28} />
-          <Text style={styles.successTitle}>{en.carrier.submitSuccessTitle}</Text>
+          <Text style={styles.successTitle}>{t('carrier.submitSuccessTitle')}</Text>
           <Text style={styles.successBody}>
             {sent
               ? `${formatOfferPrice(sent.price)} · ${formatDateTime(sent.pickupAt)}`
-              : en.carrier.browseOfferSubmittedDetail}
+              : t('carrier.browseOfferSubmittedDetail')}
           </Text>
-          <Text style={styles.successBody}>{en.carrier.submitSuccessMessage}</Text>
+          <Text style={styles.successBody}>{t('carrier.submitSuccessMessage')}</Text>
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.submitButton}>
-            <Text style={styles.submitLabel}>{en.carrier.submitDone}</Text>
+            <Text style={styles.submitLabel}>{t('carrier.submitDone')}</Text>
           </Pressable>
         </View>
       ) : null}
 
       {showForm ? (
         <View style={styles.form}>
-          <Text style={styles.formTitle}>{en.carrier.submitYourOffer}</Text>
+          <Text style={styles.formTitle}>{t('carrier.submitYourOffer')}</Text>
           <View style={styles.field}>
             <Text style={styles.fieldLabel}>
-              {en.carrier.submitPriceLabel} <Text style={styles.required}>*</Text>
+              {t('carrier.submitPriceLabel')} <Text style={styles.required}>*</Text>
             </Text>
             <View style={styles.priceBox}>
               <SymbolView name={{ ios: 'banknote', android: 'payments', web: 'payments' }} tintColor={routeGreen} size={18} />
               <TextInput
-                accessibilityLabel={en.carrier.submitPriceLabel}
+                accessibilityLabel={t('carrier.submitPriceLabel')}
                 value={price}
                 onChangeText={(value) => {
                   setPrice(groupPrice(value))
@@ -378,14 +378,14 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
                 placeholderTextColor="#8AA0A6"
                 style={styles.priceInput}
               />
-              <Text style={styles.currency}>SAR</Text>
+              <Text style={styles.currency}>{t('common.currencySar')}</Text>
             </View>
             {priceError ? <Text style={styles.fieldError}>{priceError}</Text> : null}
           </View>
 
           <View style={styles.field}>
             <Text style={styles.fieldLabel}>
-              {en.carrier.submitPickupLabel} <Text style={styles.required}>*</Text>
+              {t('carrier.submitPickupLabel')} <Text style={styles.required}>*</Text>
             </Text>
             {Platform.OS === 'web' ? (
               <View style={styles.priceBox}>
@@ -393,7 +393,7 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
                 {createElement('input', {
                   type: 'datetime-local',
                   value: pickup,
-                  'aria-label': en.carrier.submitPickupLabel,
+                  'aria-label': t('carrier.submitPickupLabel'),
                   onChange: (event: { target: { value: string } }) => {
                     setPickup(event.target.value)
                     setPickupError(null)
@@ -402,9 +402,9 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
                 })}
               </View>
             ) : (
-              <Pressable accessibilityRole="button" accessibilityLabel={en.carrier.submitPickupLabel} onPress={() => setPickerOpen(true)} style={styles.priceBox}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('carrier.submitPickupLabel')} onPress={() => setPickerOpen(true)} style={styles.priceBox}>
                 <SymbolView name={{ ios: 'calendar', android: 'calendar_today', web: 'calendar_today' }} tintColor={routeGreen} size={18} />
-                <Text style={styles.pickupValue}>{pickupDisplay ? formatDateTime(pickupDisplay) : en.carrier.submitPickupLabel}</Text>
+                <Text style={styles.pickupValue}>{pickupDisplay ? formatDateTime(pickupDisplay) : t('carrier.submitPickupLabel')}</Text>
               </Pressable>
             )}
             {Platform.OS !== 'web' && pickerOpen ? (
@@ -436,7 +436,7 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
           {offerCase.status === 'open' ? (
             <View style={styles.noticeFit}>
               <SymbolView name={{ ios: 'info.circle', android: 'info', web: 'info' }} tintColor={colors.petrol} size={16} />
-              <Text style={styles.fitText}>{en.carrier.submitFits}</Text>
+              <Text style={styles.fitText}>{t('carrier.submitFits')}</Text>
             </View>
           ) : null}
 
@@ -448,7 +448,7 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
             style={({ pressed }) => [styles.submitButton, blocked ? styles.submitDisabled : null, pressed ? styles.pressed : null]}
           >
             <SymbolView name={{ ios: 'paperplane.fill', android: 'send', web: 'send' }} tintColor={colors.lime} size={16} />
-            <Text style={styles.submitLabel}>{en.carrier.submitOfferTitle}</Text>
+            <Text style={styles.submitLabel}>{t('carrier.submitOfferTitle')}</Text>
           </Pressable>
         </View>
       ) : null}

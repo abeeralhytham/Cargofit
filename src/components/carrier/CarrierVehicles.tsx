@@ -1,4 +1,4 @@
-import { en } from '@/lib/i18n/en'
+import { t } from '@/lib/i18n'
 import { router, useFocusEffect } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { useCallback, useState } from 'react'
@@ -28,7 +28,7 @@ export function CarrierVehicles() {
       >
         {rows.length === 0 ? (
           <View style={styles.emptyCard}>
-            <EmptyState title={en.carrier.vehiclesEmptyTitle} message={en.carrier.vehiclesEmptyMessage} />
+            <EmptyState title={t('carrier.vehiclesEmptyTitle')} message={t('carrier.vehiclesEmptyMessage')} />
           </View>
         ) : (
           rows.map((vehicle) => (
@@ -47,11 +47,11 @@ export function CarrierVehicles() {
                 </View>
               </View>
               <Text style={styles.meta}>
-                {en.carrier.cargoLabel}:{' '}
+                {t('carrier.cargoLabel')}:{' '}
                 {formatDimensions(vehicle.cargoLengthCm, vehicle.cargoWidthCm, vehicle.cargoHeightCm)}
               </Text>
               <Text style={styles.meta}>
-                {en.carrier.payloadLabel}: {formatWeight(vehicle.maxPayloadKg)}
+                {t('carrier.payloadLabel')}: {formatWeight(vehicle.maxPayloadKg)}
               </Text>
             </View>
           ))
@@ -60,11 +60,11 @@ export function CarrierVehicles() {
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={en.carrier.addVehicle}
+        accessibilityLabel={t('carrier.addVehicle')}
         onPress={() => router.push('/(carrier)/add-vehicle')}
         style={({ pressed }) => [styles.addButton, pressed ? styles.pressed : null]}
       >
-        <Text style={styles.addLabel}>{en.carrier.addVehicle}</Text>
+        <Text style={styles.addLabel}>{t('carrier.addVehicle')}</Text>
       </Pressable>
     </View>
   )

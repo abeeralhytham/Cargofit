@@ -5,6 +5,27 @@ export const en = {
     openSampleShipment: 'Open sample shipment',
     sampleId: 'Sample id',
     done: 'Done',
+    back: 'Back',
+    save: 'Save',
+    emptyValue: '—',
+    unitCm: 'cm',
+    unitKg: 'kg',
+    unitM3: 'm³',
+    unitKm: 'km',
+    currencySar: 'SAR',
+    dayOne: 'day',
+    dayMany: 'days',
+    sameDayDeparture: 'Same day as departure',
+    afterDeparture: 'after departure',
+    beforeDeparture: 'before departure',
+  },
+  countries: {
+    SA: 'Saudi Arabia',
+    AE: 'United Arab Emirates',
+    KW: 'Kuwait',
+    QA: 'Qatar',
+    BH: 'Bahrain',
+    OM: 'Oman',
   },
   preview: {
     notice: 'Supabase is not configured — preview mode',
@@ -89,6 +110,10 @@ export const en = {
     title: 'Profile',
     email: 'Email',
     phone: 'Phone',
+    language: 'Language',
+    languageHint: 'Choose the app language.',
+    languageEnglish: 'English',
+    languageArabic: 'العربية',
   },
   customer: {
     homeHello: 'Hello',
@@ -117,7 +142,11 @@ export const en = {
     requestsHint: 'Shipment requests you post will be listed here.',
     filterAll: 'All',
     pickupLabel: 'Pickup',
+    pickupAddressLabel: 'Pickup address',
+    pickupCityLabel: 'Pickup city',
     destinationLabel: 'Destination',
+    destinationAddressLabel: 'Destination address',
+    destinationCityLabel: 'Destination city',
     preferredPickupLabel: 'Preferred pickup',
     offersLabel: 'Offers',
     offerOne: 'offer',
@@ -457,6 +486,28 @@ export const en = {
     openShipment: 'Open shipment',
     tripShipmentsTitle: 'Assigned shipments',
     tripShipmentsEmpty: 'No shipments are linked to this trip yet.',
+    vehicleUnavailable: 'Vehicle unavailable',
+    tripVehicleRequired: 'Add a vehicle before you create a trip.',
+    tripChooseVehicle: 'Choose a vehicle.',
+    tripChooseOrigin: 'Choose an origin city.',
+    tripChooseDestination: 'Choose a destination city.',
+    tripDifferentCities: 'Destination must be different from origin.',
+    tripDepartureFormat: 'Enter departure as YYYY-MM-DD HH:mm.',
+    tripDeparturePast: 'Departure cannot be in the past.',
+    tripArrivalFormat: 'Enter arrival as YYYY-MM-DD HH:mm.',
+    tripArrivalBeforeDeparture: 'Arrival cannot be before departure.',
+    tripWeightInvalid: 'Enter available weight greater than 0.',
+    tripWeightExceeds: 'Weight cannot exceed %{max} kg.',
+    tripVolumeInvalid: 'Enter available volume greater than 0.',
+    tripVolumeExceeds: 'Volume cannot exceed %{max} m³.',
+    tripRadiusInvalid: 'Enter a matching radius greater than 0.',
+    vehicleTypeRequired: 'Enter the vehicle type.',
+    plateRequired: 'Enter the plate number.',
+    plateDuplicate: 'This plate number is already registered.',
+    vehicleLengthInvalid: 'Enter a length greater than 0.',
+    vehicleWidthInvalid: 'Enter a width greater than 0.',
+    vehicleHeightInvalid: 'Enter a height greater than 0.',
+    vehiclePayloadInvalid: 'Enter a payload greater than 0.',
   },
   status: {
     request: {
@@ -496,48 +547,3 @@ export const en = {
   },
 } as const
 
-/** How far the preferred pickup sits from the trip departure. */
-export function departureOffsetText(days: number): string {
-  const whole = Math.round(days)
-  if (whole === 0) {
-    return 'Same day as departure'
-  }
-  const count = Math.abs(whole)
-  const unit = count === 1 ? 'day' : 'days'
-  const when = whole > 0 ? 'after departure' : 'before departure'
-  return `${count} ${unit} ${when}`
-}
-
-/** Maps stored error codes from request actions to English copy. */
-export function requestErrorText(message: string): string {
-  switch (message) {
-    case 'missing':
-      return en.customer.editMissing
-    case 'same_address':
-      return en.customer.editSameAddress
-    case 'invalid_date':
-      return en.customer.editInvalidDate
-    case 'edit_only_open':
-      return en.customer.editOnlyOpen
-    case 'reopen_only_offered':
-      return en.customer.reopenOnlyOffered
-    case 'cancel_closed':
-      return en.customer.cancelBlocked
-    case 'not_found':
-      return en.customer.requestMissing
-    case 'package_description':
-      return en.customer.descriptionRequired
-    case 'package_size':
-      return en.customer.packageSizeInvalid
-    case 'package_weight':
-      return en.customer.weightInvalid
-    case 'package_quantity':
-      return en.customer.quantityInvalid
-    case 'packages_required':
-      return en.customer.packagesRequired
-    case 'create_unconfirmed':
-      return en.customer.createUnconfirmed
-    default:
-      return message
-  }
-}
