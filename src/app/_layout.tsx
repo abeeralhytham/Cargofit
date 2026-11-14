@@ -33,7 +33,7 @@ function RootNavigator() {
     )
   }
 
-  const signedIn = isPreview || profile !== null
+  const signedIn = (isPreview || profile !== null) && profile?.account_status !== 'suspended'
   const isCustomer = signedIn && profile?.role === 'customer'
   const isCarrier = signedIn && profile?.role === 'carrier'
 

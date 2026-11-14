@@ -27,7 +27,7 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
-  const [mode, setMode] = useState<'login' | 'forgot'>('login')
+  const [mode, setMode] = useState<'login' | 'forgot' | 'suspended'>('login')
   const [resetEmail, setResetEmail] = useState('')
   const [resetSent, setResetSent] = useState(false)
   const [emailError, setEmailError] = useState<string | null>(null)
@@ -68,6 +68,11 @@ export default function LoginScreen() {
     setSubmitting(false)
 
     if (!result.ok) {
+      if (result.reason === 'suspended') {
+        setFormError(null)
+        setMode('suspended')
+        return
+      }
       setFormError(
         result.reason === 'role_mismatch' ? en.auth.demoRoleMismatch : en.auth.invalidDemoCredentials,
       )
@@ -76,7 +81,12 @@ export default function LoginScreen() {
 
     // rememberMe is UI-only for this frontend task and is not persisted yet.
     void rememberMe
-    enterLocalSession(result.account.role)
+    enterLocalSession({
+      role: result.account.role,
+      fullName: result.account.fullName,
+      account_status: result.account.account_status,
+      carrierVerified: result.account.carrierVerified,
+    })
   }
 
   function onForgotSubmit() {
@@ -107,12 +117,13 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
         >
           <BackButton
-            label={mode === 'forgot' ? en.auth.backToSignIn : en.auth.changeAccount}
+            label={mode === 'login' ? en.auth.changeAccount : en.auth.backToLogin}
             onPress={() => {
-              if (mode === 'forgot') {
+              if (mode === 'forgot' || mode === 'suspended') {
                 setMode('login')
                 setResetSent(false)
                 setResetError(null)
+                setFormError(null)
                 return
               }
               router.replace('/welcome')
@@ -210,7 +221,9 @@ export default function LoginScreen() {
                 </Pressable>
               </View>
             </>
-          ) : (
+          ) : null}
+
+          {mode === 'forgot' ? (
             <>
               <Text style={styles.title}>{en.auth.forgotPasswordTitle}</Text>
               <Text style={styles.hint}>{en.auth.forgotPasswordHint}</Text>
@@ -238,7 +251,27 @@ export default function LoginScreen() {
                 </Pressable>
               </View>
             </>
-          )}
+          ) : null}
+
+          {mode === 'suspended' ? (
+            <>
+              <Text style={styles.title}>{en.auth.accountSuspendedTitle}</Text>
+              <Text style={styles.hint}>{en.auth.accountSuspendedMessage}</Text>
+              <View style={styles.card}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setMode('login')
+                    setPassword('')
+                    setFormError(null)
+                  }}
+                  style={({ pressed }) => [styles.action, pressed ? styles.pressed : null]}
+                >
+                  <Text style={styles.actionLabel}>{en.auth.backToLogin}</Text>
+                </Pressable>
+              </View>
+            </>
+          ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

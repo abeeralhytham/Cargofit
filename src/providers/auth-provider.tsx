@@ -2,7 +2,14 @@ import { en } from '@/lib/i18n/en'
 import type { Session } from '@supabase/supabase-js'
 import { useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
-import { canUsePreview, createPreviewProfile, type PreviewProfile, type PreviewRole } from '@/lib/preview'
+import {
+  canUsePreview,
+  createLocalSessionProfile,
+  createPreviewProfile,
+  type LocalSessionOptions,
+  type PreviewProfile,
+  type PreviewRole,
+} from '@/lib/preview'
 import { supabase } from '@/lib/supabase'
 import { AuthContext, type AppProfile, type AuthContextValue } from '@/providers/auth-context'
 
@@ -164,9 +171,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   /** Local mock login from the Login screen. Does not call Supabase. */
-  const enterLocalSession = useCallback((role: PreviewRole) => {
+  const enterLocalSession = useCallback((options: LocalSessionOptions) => {
+    if (options.account_status === 'suspended') {
+      return
+    }
     setAuthMessage(null)
-    setPreviewProfile(createPreviewProfile(role))
+    setPreviewProfile(createLocalSessionProfile(options))
   }, [])
 
   const isPreview = previewProfile !== null

@@ -22,6 +22,7 @@ function packageVolume(item: ShipmentPackage): number {
 export function CarrierRequestDetails({ requestId, tripId }: { requestId: string; tripId: string }) {
   const { isPreview, profile } = useAuth()
   const carrierId = profile?.id
+  const canSubmitOffer = profile?.role !== 'carrier' || profile.carrierVerified
   const [detail, setDetail] = useState<CompatibleRequestDetail | null>(null)
   const [missing, setMissing] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -203,18 +204,25 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
       </View>
 
       {!submitted && tripId.trim() !== '' ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() =>
-            router.push({
-              pathname: '/(carrier)/submit-offer',
-              params: { requestId: detail.requestId, tripId },
-            } as Href)
-          }
-          style={styles.submitButton}
-        >
-          <Text style={styles.submitLabel}>{en.carrier.submitOfferTitle}</Text>
-        </Pressable>
+        canSubmitOffer ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              router.push({
+                pathname: '/(carrier)/submit-offer',
+                params: { requestId: detail.requestId, tripId },
+              } as Href)
+            }
+            style={styles.submitButton}
+          >
+            <Text style={styles.submitLabel}>{en.carrier.submitOfferTitle}</Text>
+          </Pressable>
+        ) : (
+          <View style={styles.lockedCard}>
+            <Text style={styles.lockedTitle}>{en.carrier.submitOfferLocked}</Text>
+            <Text style={styles.lockedBody}>{en.carrier.offersLockedMessage}</Text>
+          </View>
+        )
       ) : null}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -453,6 +461,23 @@ const styles = StyleSheet.create({
     color: colors.lime,
     fontSize: 16,
     fontWeight: '700',
+  },
+  lockedCard: {
+    backgroundColor: colors.ice,
+    borderRadius: 16,
+    padding: spacing.md,
+    gap: spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.lime,
+  },
+  lockedTitle: {
+    color: colors.petrol,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  lockedBody: {
+    color: colors.textMuted,
+    fontSize: 13,
   },
   error: {
     color: colors.danger,

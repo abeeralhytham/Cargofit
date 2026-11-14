@@ -27,6 +27,7 @@ function openBrowse() {
 export function CarrierHome() {
   const { profile } = useAuth()
   const initial = firstName(profile?.full_name).slice(0, 1).toUpperCase()
+  const pendingVerification = profile?.role === 'carrier' && !profile.carrierVerified
 
   return (
     <ScrollView
@@ -51,6 +52,14 @@ export function CarrierHome() {
           <Text style={styles.avatarLabel}>{initial}</Text>
         </Pressable>
       </View>
+
+      {pendingVerification ? (
+        <View style={styles.notice}>
+          <Text style={styles.noticeBadge}>{en.carrier.pendingVerification}</Text>
+          <Text style={styles.noticeTitle}>{en.carrier.verificationNoticeTitle}</Text>
+          <Text style={styles.noticeBody}>{en.carrier.verificationNoticeMessage}</Text>
+        </View>
+      ) : null}
 
       <View style={styles.actions}>
         <Pressable
@@ -121,6 +130,34 @@ const styles = StyleSheet.create({
   content: {
     gap: spacing.md,
     paddingBottom: spacing.xl,
+  },
+  notice: {
+    backgroundColor: colors.surface,
+    borderRadius: 22,
+    padding: spacing.md,
+    gap: spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.lime,
+  },
+  noticeBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.lime,
+    color: colors.petrol,
+    overflow: 'hidden',
+    borderRadius: 999,
+    paddingVertical: 4,
+    paddingHorizontal: spacing.sm,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  noticeTitle: {
+    color: colors.petrol,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  noticeBody: {
+    color: '#5E7A80',
+    fontSize: 14,
   },
   header: {
     flexDirection: 'row',

@@ -20,7 +20,12 @@ export type AuthContextValue = {
   signOut: () => Promise<void>
   enterPreview: (role: 'customer' | 'carrier') => void
   /** Frontend-only mock login. Easy to remove when real sign-in is wired. */
-  enterLocalSession: (role: 'customer' | 'carrier') => void
+  enterLocalSession: (options: {
+    role: 'customer' | 'carrier'
+    fullName?: string
+    account_status?: 'active' | 'suspended'
+    carrierVerified?: boolean
+  }) => void
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)
