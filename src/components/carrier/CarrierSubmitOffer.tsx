@@ -363,7 +363,7 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
           <Text style={styles.successBody}>{t('carrier.submitSuccessMessage')}</Text>
           <Pressable
             accessibilityRole="button"
-            onPress={() => navigateBack('/(carrier)/(tabs)/browse')}
+            onPress={() => navigateBack('/carrier/browse')}
             style={styles.submitButton}
           >
             <Text style={styles.submitLabel}>{t('carrier.submitDone')}</Text>

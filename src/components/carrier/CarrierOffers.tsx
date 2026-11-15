@@ -22,7 +22,7 @@ type StatusFilter = 'all' | CarrierOfferStatus
 const FILTERS: StatusFilter[] = ['all', 'pending', 'accepted', 'rejected', 'withdrawn']
 
 function openOffer(id: string) {
-  router.push({ pathname: '/(carrier)/offers/[id]', params: { id } })
+  router.push({ pathname: '/carrier/offers/[id]', params: { id } })
 }
 
 export function CarrierOffers() {

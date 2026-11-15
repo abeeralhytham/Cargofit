@@ -61,7 +61,7 @@ export function CarrierVehicles() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('carrier.addVehicle')}
-        onPress={() => router.push('/(carrier)/add-vehicle')}
+        onPress={() => router.push('/carrier/add-vehicle')}
         style={({ pressed }) => [styles.addButton, pressed ? styles.pressed : null]}
       >
         <Text style={styles.addLabel}>{t('carrier.addVehicle')}</Text>

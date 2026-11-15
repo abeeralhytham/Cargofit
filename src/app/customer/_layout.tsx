@@ -1,6 +1,8 @@
-import { Stack } from 'expo-router'
+import { Redirect, Stack } from 'expo-router'
 
+import { canAccessRole, dashboardHref, deniedRoleHref } from '@/components/auth/auth-role'
 import { stackBackOptions } from '@/components/shared/BackButton'
+import { useAuth } from '@/providers/auth-provider'
 import { useT } from '@/providers/locale-provider'
 import { colors } from '@/theme/colors'
 
@@ -18,13 +20,19 @@ const iceHeader = {
 
 export default function CustomerLayout() {
   const t = useT()
+  const { profile } = useAuth()
+
+  if (!canAccessRole(profile, 'customer')) {
+    return <Redirect href={deniedRoleHref(profile)} />
+  }
+
   return (
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.accent,
         headerTitleStyle: { color: colors.text },
-        ...stackBackOptions('/(customer)/(tabs)'),
+        ...stackBackOptions(dashboardHref('customer')),
         contentStyle: { backgroundColor: colors.background },
       }}
     >
@@ -32,7 +40,7 @@ export default function CustomerLayout() {
       <Stack.Screen
         name="my-requests"
         options={{
-          ...stackBackOptions('/(customer)/(tabs)'),
+          ...stackBackOptions(dashboardHref('customer')),
           title: t('customer.requestsTitle'),
           ...iceHeader,
         }}
@@ -40,7 +48,7 @@ export default function CustomerLayout() {
       <Stack.Screen
         name="requests/[id]"
         options={{
-          ...stackBackOptions('/(customer)/my-requests'),
+          ...stackBackOptions('/customer/my-requests'),
           title: t('customer.requestDetailsTitle'),
           ...iceHeader,
         }}

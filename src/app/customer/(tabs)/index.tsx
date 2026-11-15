@@ -1,6 +1,6 @@
 /**
  * Customer home.
- * The shipment list is src/app/(customer)/my-requests.tsx.
+ * The shipment list is src/app/customer/my-requests.tsx.
  * Edit and cancel rules stay in src/lib/queries/requests.ts and the request details screen.
  */
 

@@ -2,12 +2,14 @@ import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
+import { dashboardHref } from '@/components/auth/auth-role'
 import { WebPhoneFrame } from '@/components/shared/WebPhoneFrame'
 import { AuthProvider, useAuth } from '@/providers/auth-provider'
 import { AppLocaleProvider, useAppLocale } from '@/providers/locale-provider'
 import { colors } from '@/theme/colors'
 
-// Both role homes are `/`, so there is no src/app/index.tsx. Signed-out users start here.
+// `/` only redirects. Customer screens live under /customer and carrier screens under /carrier.
+// Signed-out users who open the app without a deep link start on the auth anchor.
 export const unstable_settings = {
   anchor: '(auth)',
 }
@@ -50,20 +52,18 @@ function RootNavigator() {
   const signedIn = (isPreview || profile !== null) && profile?.account_status !== 'suspended'
   const isCustomer = signedIn && profile?.role === 'customer'
   const isCarrier = signedIn && profile?.role === 'carrier'
+  const home = isCustomer ? dashboardHref('customer') : isCarrier ? dashboardHref('carrier') : '/welcome'
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected
-        guard={!isCustomer && !isCarrier}
-        redirectTo={isCustomer ? '/(customer)/(tabs)' : '/(carrier)/(tabs)'}
-      >
+      <Stack.Protected guard={!isCustomer && !isCarrier} redirectTo={home}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
-      <Stack.Protected guard={isCustomer} redirectTo={isCarrier ? '/(carrier)/(tabs)' : '/welcome'}>
-        <Stack.Screen name="(customer)" />
+      <Stack.Protected guard={isCustomer} redirectTo={isCarrier ? dashboardHref('carrier') : '/welcome'}>
+        <Stack.Screen name="customer" />
       </Stack.Protected>
-      <Stack.Protected guard={isCarrier} redirectTo={isCustomer ? '/(customer)/(tabs)' : '/welcome'}>
-        <Stack.Screen name="(carrier)" />
+      <Stack.Protected guard={isCarrier} redirectTo={isCustomer ? dashboardHref('customer') : '/welcome'}>
+        <Stack.Screen name="carrier" />
       </Stack.Protected>
     </Stack>
   )

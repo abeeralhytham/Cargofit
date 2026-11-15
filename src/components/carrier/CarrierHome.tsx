@@ -20,23 +20,23 @@ function firstName(fullName: string | undefined) {
 }
 
 function openVehicles() {
-  router.push('/(carrier)/my-vehicles')
+  router.push('/carrier/my-vehicles')
 }
 
 function openTrips() {
-  router.push('/(carrier)/my-trips')
+  router.push('/carrier/my-trips')
 }
 
 function openBrowse() {
-  router.push('/(carrier)/(tabs)/browse')
+  router.push('/carrier/browse')
 }
 
 function openOffers() {
-  router.push('/(carrier)/my-offers')
+  router.push('/carrier/my-offers')
 }
 
 function openShipment(id: string) {
-  router.push(`/(carrier)/shipments/${id}`)
+  router.push({ pathname: '/carrier/shipments/[id]', params: { id } })
 }
 
 export function CarrierHome() {
@@ -72,7 +72,7 @@ export function CarrierHome() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('tabs.profile')}
-          onPress={() => router.push('/(carrier)/(tabs)/profile')}
+          onPress={() => router.push('/carrier/profile')}
           style={styles.avatar}
         >
           <Text style={styles.avatarLabel}>{initial}</Text>
@@ -83,7 +83,7 @@ export function CarrierHome() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('carrier.openVerification')}
-          onPress={() => router.push('/(carrier)/verification')}
+          onPress={() => router.push('/carrier/verification')}
           style={[styles.notice, verification === 'rejected' ? styles.noticeRejected : null]}
         >
           <Text

@@ -55,7 +55,7 @@ export function CarrierAddVehicle() {
       if (router.canGoBack()) {
         router.back()
       } else {
-        router.replace('/(carrier)/my-vehicles')
+        router.replace('/carrier/my-vehicles')
       }
     } finally {
       setSaving(false)

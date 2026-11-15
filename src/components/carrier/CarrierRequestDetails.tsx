@@ -209,7 +209,7 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
             accessibilityRole="button"
             onPress={() =>
               router.push({
-                pathname: '/(carrier)/submit-offer',
+                pathname: '/carrier/submit-offer',
                 params: { requestId: detail.requestId, tripId },
               } as Href)
             }

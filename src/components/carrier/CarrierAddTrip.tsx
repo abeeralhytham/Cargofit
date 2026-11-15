@@ -147,7 +147,7 @@ export function CarrierAddTrip() {
       if (router.canGoBack()) {
         router.back()
       } else {
-        router.replace('/(carrier)/my-trips')
+        router.replace('/carrier/my-trips')
       }
     } finally {
       setSaving(false)
@@ -162,7 +162,7 @@ export function CarrierAddTrip() {
           <Text style={styles.hint}>{t('carrier.noVehicleForTripMessage')}</Text>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push('/(carrier)/my-vehicles')}
+            onPress={() => router.push('/carrier/my-vehicles')}
             style={({ pressed }) => [styles.save, pressed ? styles.pressed : null]}
           >
             <Text style={styles.saveLabel}>{t('carrier.goToVehicles')}</Text>

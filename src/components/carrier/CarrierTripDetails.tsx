@@ -105,7 +105,9 @@ export function CarrierTripDetails({ tripId }: { tripId: string }) {
               key={row.shipment_id}
               accessibilityRole="button"
               accessibilityLabel={`${t('carrier.openShipment')} ${row.shipment_id}`}
-              onPress={() => router.push(`/(carrier)/shipments/${row.shipment_id}`)}
+              onPress={() =>
+                router.push({ pathname: '/carrier/shipments/[id]', params: { id: row.shipment_id } })
+              }
               style={({ pressed }) => [styles.shipmentRow, pressed ? styles.pressed : null]}
             >
               <View style={styles.shipmentCopy}>

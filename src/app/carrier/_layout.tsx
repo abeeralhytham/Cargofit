@@ -1,6 +1,8 @@
-import { Stack } from 'expo-router'
+import { Redirect, Stack } from 'expo-router'
 
+import { canAccessRole, dashboardHref, deniedRoleHref } from '@/components/auth/auth-role'
 import { stackBackOptions } from '@/components/shared/BackButton'
+import { useAuth } from '@/providers/auth-provider'
 import { useT } from '@/providers/locale-provider'
 import { colors } from '@/theme/colors'
 
@@ -18,13 +20,19 @@ const iceHeader = {
 
 export default function CarrierLayout() {
   const t = useT()
+  const { profile } = useAuth()
+
+  if (!canAccessRole(profile, 'carrier')) {
+    return <Redirect href={deniedRoleHref(profile)} />
+  }
+
   return (
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.accent,
         headerTitleStyle: { color: colors.text },
-        ...stackBackOptions('/(carrier)/(tabs)'),
+        ...stackBackOptions(dashboardHref('carrier')),
         contentStyle: { backgroundColor: colors.background },
       }}
     >
@@ -32,7 +40,7 @@ export default function CarrierLayout() {
       <Stack.Screen
         name="my-vehicles"
         options={{
-          ...stackBackOptions('/(carrier)/(tabs)/vehicles'),
+          ...stackBackOptions('/carrier/vehicles'),
           title: t('carrier.vehiclesTitle'),
           ...iceHeader,
         }}
@@ -40,7 +48,7 @@ export default function CarrierLayout() {
       <Stack.Screen
         name="add-vehicle"
         options={{
-          ...stackBackOptions('/(carrier)/my-vehicles'),
+          ...stackBackOptions('/carrier/my-vehicles'),
           title: t('carrier.addVehicleTitle'),
           ...iceHeader,
         }}
@@ -48,7 +56,7 @@ export default function CarrierLayout() {
       <Stack.Screen
         name="my-trips"
         options={{
-          ...stackBackOptions('/(carrier)/(tabs)/trips'),
+          ...stackBackOptions('/carrier/trips'),
           title: t('carrier.tripsTitle'),
           ...iceHeader,
         }}
@@ -56,7 +64,7 @@ export default function CarrierLayout() {
       <Stack.Screen
         name="add-trip"
         options={{
-          ...stackBackOptions('/(carrier)/my-trips'),
+          ...stackBackOptions('/carrier/my-trips'),
           title: t('carrier.addTripTitle'),
           ...iceHeader,
         }}
@@ -64,7 +72,7 @@ export default function CarrierLayout() {
       <Stack.Screen
         name="trips/[id]"
         options={{
-          ...stackBackOptions('/(carrier)/(tabs)/trips'),
+          ...stackBackOptions('/carrier/trips'),
           title: t('carrier.tripDetailsTitle'),
           ...iceHeader,
         }}
@@ -72,7 +80,7 @@ export default function CarrierLayout() {
       <Stack.Screen
         name="requests/[id]"
         options={{
-          ...stackBackOptions('/(carrier)/(tabs)/browse'),
+          ...stackBackOptions('/carrier/browse'),
           title: t('carrier.requestTitle'),
           ...iceHeader,
         }}
@@ -80,7 +88,7 @@ export default function CarrierLayout() {
       <Stack.Screen
         name="submit-offer"
         options={{
-          ...stackBackOptions('/(carrier)/(tabs)/browse'),
+          ...stackBackOptions('/carrier/browse'),
           title: t('carrier.submitOfferTitle'),
           ...iceHeader,
         }}
@@ -88,7 +96,7 @@ export default function CarrierLayout() {
       <Stack.Screen
         name="my-offers"
         options={{
-          ...stackBackOptions('/(carrier)/(tabs)'),
+          ...stackBackOptions(dashboardHref('carrier')),
           title: t('carrier.offersTitle'),
           ...iceHeader,
         }}
@@ -96,7 +104,7 @@ export default function CarrierLayout() {
       <Stack.Screen
         name="offers/[id]"
         options={{
-          ...stackBackOptions('/(carrier)/my-offers'),
+          ...stackBackOptions('/carrier/my-offers'),
           title: t('carrier.offerDetailsTitle'),
           ...iceHeader,
         }}
@@ -104,7 +112,7 @@ export default function CarrierLayout() {
       <Stack.Screen
         name="shipments/[id]"
         options={{
-          ...stackBackOptions('/(carrier)/(tabs)'),
+          ...stackBackOptions(dashboardHref('carrier')),
           title: t('carrier.shipmentTitle'),
           ...iceHeader,
         }}
@@ -112,7 +120,7 @@ export default function CarrierLayout() {
       <Stack.Screen
         name="verification"
         options={{
-          ...stackBackOptions('/(carrier)/(tabs)/profile'),
+          ...stackBackOptions('/carrier/profile'),
           title: t('carrier.verificationScreenTitle'),
           ...iceHeader,
         }}

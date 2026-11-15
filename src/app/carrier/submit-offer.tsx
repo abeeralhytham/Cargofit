@@ -21,7 +21,7 @@ export default function SubmitOfferScreen() {
     if (!blocked) {
       return
     }
-    router.replace('/(carrier)/my-offers')
+    router.replace('/carrier/my-offers')
   }, [blocked])
 
   if (blocked) {
@@ -31,7 +31,7 @@ export default function SubmitOfferScreen() {
           <EmptyState title={t('carrier.submitOfferLocked')} message={t('carrier.offersLockedMessage')} />
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.replace('/(carrier)/(tabs)/browse')}
+            onPress={() => router.replace('/carrier/browse')}
             style={styles.action}
           >
             <Text style={styles.actionLabel}>{t('carrier.browseTitle')}</Text>

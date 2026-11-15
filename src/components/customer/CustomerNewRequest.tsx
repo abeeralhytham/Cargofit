@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SymbolView } from 'expo-symbols'
 
+import { dashboardHref } from '@/components/auth/auth-role'
 import { BackButton, navigateBack } from '@/components/shared/BackButton'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -323,7 +324,7 @@ export function CustomerNewRequest() {
 
   function openRequest(id: string) {
     router.push({
-      pathname: '/(customer)/requests/[id]',
+      pathname: '/customer/requests/[id]',
       params: { id },
     })
   }
@@ -387,7 +388,7 @@ export function CustomerNewRequest() {
     >
       <View style={styles.intro}>
         <View style={styles.titleRow}>
-          <BackButton onPress={() => navigateBack('/(customer)/(tabs)')} />
+          <BackButton onPress={() => navigateBack(dashboardHref('customer'))} />
           <Text style={styles.title}>{t('customer.newRequestTitle')}</Text>
         </View>
         <Text style={styles.hint}>{t('customer.newRequestHint')}</Text>

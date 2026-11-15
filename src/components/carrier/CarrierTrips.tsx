@@ -17,7 +17,7 @@ import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 
 function openTrip(id: string) {
-  router.push({ pathname: '/(carrier)/trips/[id]', params: { id } })
+  router.push({ pathname: '/carrier/trips/[id]', params: { id } })
 }
 
 export function CarrierTrips() {
@@ -86,7 +86,7 @@ export function CarrierTrips() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('carrier.createTrip')}
-        onPress={() => router.push('/(carrier)/add-trip')}
+        onPress={() => router.push('/carrier/add-trip')}
         style={({ pressed }) => [styles.addButton, pressed ? styles.pressed : null]}
       >
         <Text style={styles.addLabel}>{t('carrier.createTrip')}</Text>

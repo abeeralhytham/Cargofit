@@ -123,7 +123,7 @@ export function CarrierProfile() {
         <Button
           label={t('carrier.openVerification')}
           variant="secondary"
-          onPress={() => router.push('/(carrier)/verification')}
+          onPress={() => router.push('/carrier/verification')}
         />
       </View>
 

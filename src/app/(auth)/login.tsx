@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { AuthBackdrop } from '../../components/auth/AuthBackdrop'
 import { AuthField } from '@/components/auth/AuthField'
 import { readAuthRole } from '@/components/auth/auth-role'
+import { useDashboardRedirect } from '@/components/auth/use-dashboard-redirect'
 import { BackButton } from '@/components/shared/BackButton'
 import { mockSignInDelay, signInWithMock } from '@/lib/mock-auth'
 import { useAuth } from '@/providers/auth-provider'
@@ -24,6 +25,7 @@ export default function LoginScreen() {
   const { authMessage, enterLocalSession } = useAuth()
   const params = useLocalSearchParams<{ role?: string | string[] }>()
   const role = readAuthRole(params.role)
+  useDashboardRedirect()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(false)

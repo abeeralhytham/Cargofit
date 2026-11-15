@@ -58,13 +58,13 @@ function displayValue(value: string) {
 
 function openRequest(id: string) {
   router.push({
-    pathname: '/(customer)/requests/[id]',
+    pathname: '/customer/requests/[id]',
     params: { id },
   })
 }
 
 function openNewRequest() {
-  router.push('/(customer)/(tabs)/new-request')
+  router.push('/customer/new-request')
 }
 
 export function CustomerRequests() {

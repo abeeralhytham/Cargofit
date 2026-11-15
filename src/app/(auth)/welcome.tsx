@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { AuthBackdrop } from '../../components/auth/AuthBackdrop'
 import type { AuthRole } from '@/components/auth/auth-role'
+import { useDashboardRedirect } from '@/components/auth/use-dashboard-redirect'
 import { canUsePreview } from '@/lib/preview'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
@@ -30,6 +31,7 @@ const roles = [
 export default function ChooseRoleScreen() {
   const { enterPreview } = useAuth()
   const showPreview = canUsePreview()
+  useDashboardRedirect()
 
   function openRole(role: AuthRole) {
     router.push(`/(auth)/login?role=${role}`)

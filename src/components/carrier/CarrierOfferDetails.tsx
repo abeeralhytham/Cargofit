@@ -35,7 +35,7 @@ export function CarrierOfferDetails({ offerId }: { offerId: string }) {
         <EmptyState title={t('carrier.offerNotFoundTitle')} message={t('carrier.offerNotFoundMessage')} />
         <Pressable
           accessibilityRole="button"
-          onPress={() => navigateBack('/(carrier)/my-offers')}
+          onPress={() => navigateBack('/carrier/my-offers')}
           style={styles.primaryButton}
         >
           <Text style={styles.primaryLabel}>{t('carrier.offersTitle')}</Text>
@@ -121,7 +121,7 @@ export function CarrierOfferDetails({ offerId }: { offerId: string }) {
 
       <Pressable
         accessibilityRole="button"
-        onPress={() => router.replace('/(carrier)/my-offers')}
+        onPress={() => router.replace('/carrier/my-offers')}
         style={({ pressed }) => [styles.secondaryButton, pressed ? styles.pressed : null]}
       >
         <Text style={styles.secondaryLabel}>{t('carrier.backToOffers')}</Text>

@@ -50,13 +50,13 @@ function routeLabel(request: HomeShipment) {
 
 function openRequest(id: string) {
   router.push({
-    pathname: '/(customer)/requests/[id]',
+    pathname: '/customer/requests/[id]',
     params: { id },
   })
 }
 
 function openMyRequests() {
-  router.push('/(customer)/my-requests')
+  router.push('/customer/my-requests')
 }
 
 function toHomeShipment(detail: CustomerRequestDetail): HomeShipment {
@@ -120,7 +120,7 @@ export function CustomerHome() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('tabs.profile')}
-          onPress={() => router.push('/(customer)/(tabs)/profile')}
+          onPress={() => router.push('/customer/profile')}
           style={styles.avatar}
         >
           <Text style={styles.avatarLabel}>{initial}</Text>
@@ -130,7 +130,7 @@ export function CustomerHome() {
       <View style={styles.actions}>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push('/(customer)/(tabs)/new-request')}
+          onPress={() => router.push('/customer/new-request')}
           style={[styles.action, styles.actionPrimary]}
         >
           <View style={styles.actionIconPrimary}>

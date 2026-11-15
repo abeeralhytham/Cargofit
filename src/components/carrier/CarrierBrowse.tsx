@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native'
 
+import { dashboardHref } from '@/components/auth/auth-role'
 import { BackButton, navigateBack } from '@/components/shared/BackButton'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { formatDate, formatDistanceKm, formatVolume, formatWeight } from '@/lib/format'
@@ -37,7 +38,7 @@ function packageLabel(count: number) {
 
 function openRequest(tripId: string, requestId: string) {
   router.push({
-    pathname: '/(carrier)/requests/[id]',
+    pathname: '/carrier/requests/[id]',
     params: { id: requestId, tripId },
   } as Href)
 }
@@ -129,7 +130,7 @@ export function CarrierBrowse() {
   return (
     <View style={styles.root}>
       <View style={styles.titleRow}>
-        <BackButton onPress={() => navigateBack('/(carrier)/(tabs)')} />
+        <BackButton onPress={() => navigateBack(dashboardHref('carrier'))} />
         <Text style={styles.pageTitle}>{t('carrier.browseTitle')}</Text>
       </View>
 
@@ -148,7 +149,7 @@ export function CarrierBrowse() {
           <View style={styles.emptyCard}>
             <EmptyState title={t('carrier.browseNoTripsTitle')} message={t('carrier.browseNoTripsMessage')} />
           </View>
-          <ActionButton label={t('carrier.createTrip')} onPress={() => router.push('/(carrier)/add-trip')} />
+          <ActionButton label={t('carrier.createTrip')} onPress={() => router.push('/carrier/add-trip')} />
         </View>
       ) : (
         <ScrollView
