@@ -2,22 +2,20 @@ import { t } from '@/lib/i18n'
 import { router, useFocusEffect } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { useCallback, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { statusMeta } from '@/lib/constants'
 import { formatDate, formatSAR } from '@/lib/format'
-import {
-  listPreviewCarrierOffers,
-  type CarrierOfferStatus,
-  type PreviewCarrierOffer,
-} from '@/lib/preview-carrier-offers'
+import { listPreviewCarrierOffers } from '@/lib/preview-carrier-offers'
+import { listCarrierOffers, type CarrierOffer, type OfferStatus } from '@/lib/queries/offers'
+import { isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 
-type StatusFilter = 'all' | CarrierOfferStatus
+type StatusFilter = 'all' | OfferStatus
 
 const FILTERS: StatusFilter[] = ['all', 'pending', 'accepted', 'rejected', 'withdrawn']
 
@@ -26,15 +24,43 @@ function openOffer(id: string) {
 }
 
 export function CarrierOffers() {
-  const { profile } = useAuth()
+  const { isPreview, profile } = useAuth()
+  const carrierId = profile?.id ?? ''
+  const previewMode = isPreview || carrierId === 'preview' || !isSupabaseConfigured
   const locked = profile?.role === 'carrier' && !profile.carrierVerified
   const [filter, setFilter] = useState<StatusFilter>('all')
-  const [rows, setRows] = useState<PreviewCarrierOffer[]>([])
+  const [rows, setRows] = useState<CarrierOffer[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    if (locked) {
+      return
+    }
+    if (previewMode) {
+      setRows(listPreviewCarrierOffers(filter))
+      setError(null)
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    try {
+      const next = await listCarrierOffers(carrierId, filter === 'all' ? undefined : filter)
+      setRows(next)
+      setError(null)
+    } catch (err) {
+      setRows([])
+      const message = err instanceof Error && err.message.trim() !== '' ? err.message : t('carrier.offersErrorMessage')
+      setError(message)
+    } finally {
+      setLoading(false)
+    }
+  }, [carrierId, filter, locked, previewMode])
 
   useFocusEffect(
     useCallback(() => {
-      setRows(listPreviewCarrierOffers(filter))
-    }, [filter]),
+      void load()
+    }, [load]),
   )
 
   if (locked) {
@@ -54,7 +80,16 @@ export function CarrierOffers() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {rows.length === 0 ? (
+        {loading && rows.length === 0 ? (
+          <ActivityIndicator color={colors.petrol} />
+        ) : error ? (
+          <View style={styles.emptyCard}>
+            <EmptyState title={t('carrier.offersErrorTitle')} message={error} />
+            <Pressable accessibilityRole="button" onPress={() => void load()} style={styles.retry}>
+              <Text style={styles.retryLabel}>{t('customer.retry')}</Text>
+            </Pressable>
+          </View>
+        ) : rows.length === 0 ? (
           <View style={styles.emptyCard}>
             <EmptyState
               title={filter === 'all' ? t('carrier.offersEmptyTitle') : t('carrier.offersFilteredEmptyTitle')}
@@ -107,7 +142,7 @@ function FilterBar({
   )
 }
 
-function OfferCard({ offer }: { offer: PreviewCarrierOffer }) {
+function OfferCard({ offer }: { offer: CarrierOffer }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -198,6 +233,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: 22,
     padding: spacing.md,
+  },
+  retry: {
+    minHeight: 48,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.petrol,
+  },
+  retryLabel: {
+    color: colors.lime,
+    fontSize: 15,
+    fontWeight: '700',
   },
   card: {
     backgroundColor: colors.surface,

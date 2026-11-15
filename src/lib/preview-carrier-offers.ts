@@ -116,6 +116,23 @@ export function createPreviewCarrierOffer(input: CreateCarrierOfferInput): Previ
   return copy(row)
 }
 
+/** Update price and pickup on a pending offer. Other statuses stay unchanged. */
+export function updatePreviewCarrierOffer(
+  id: string,
+  edits: { priceSar: number; proposedPickupAt: string },
+): PreviewCarrierOffer | null {
+  const row = offers.find((item) => item.id === id)
+  if (!row || row.status !== 'pending') {
+    return null
+  }
+  if (!(edits.priceSar > 0) || Number.isNaN(new Date(edits.proposedPickupAt).getTime())) {
+    return null
+  }
+  row.priceSar = edits.priceSar
+  row.proposedPickupAt = edits.proposedPickupAt
+  return copy(row)
+}
+
 /** Withdraw a pending offer and reopen the request for Browse. */
 export function withdrawPreviewCarrierOffer(id: string): PreviewCarrierOffer | null {
   const row = offers.find((item) => item.id === id)
