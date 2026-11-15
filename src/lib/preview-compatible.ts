@@ -276,7 +276,8 @@ export function toCarrierTrip(trip: PreviewTrip): CarrierTrip {
     availableWeightKg: trip.availableWeightKg,
     availableVolumeM3: trip.availableVolumeM3,
     vehicleLabel: tripVehicleLabel(trip),
-    displayStatus: activeTripTiming(trip.departureAt),
+    status: trip.status,
+    displayStatus: trip.status === 'active' ? activeTripTiming(trip.departureAt) : trip.status,
   }
 }
 

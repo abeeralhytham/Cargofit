@@ -3,8 +3,9 @@ import { DateTimePicker } from '@expo/ui/community/datetime-picker'
 import { router, useFocusEffect } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { createElement, useCallback, useId, useState } from 'react'
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
+import { queueTripSavedNotice } from '@/components/carrier/CarrierTrips'
 import { TextField } from '@/components/ui/TextField'
 import { formatDate } from '@/lib/format'
 import {
@@ -15,7 +16,11 @@ import {
   type TripInput,
 } from '@/lib/preview-trips'
 import { listPreviewVehicles, type PreviewVehicle } from '@/lib/preview-vehicles'
+import { insertCarrierTrip } from '@/lib/queries/trips'
+import { listCarrierVehicles } from '@/lib/queries/vehicles'
 import { saudiCities } from '@/lib/saudi-cities'
+import { isSupabaseConfigured } from '@/lib/supabase'
+import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 import { text } from '@/theme/typography'
@@ -94,18 +99,35 @@ function formatPickedTime(date: Date): string {
 }
 
 export function CarrierAddTrip() {
-  const [vehicles, setVehicles] = useState<PreviewVehicle[]>([])
+  const { isPreview, profile } = useAuth()
+  const carrierId = profile?.id ?? ''
+  const previewMode = isPreview || carrierId === 'preview' || !isSupabaseConfigured
+  const [vehicles, setVehicles] = useState<PreviewVehicle[] | null>(null)
+  const [vehicleError, setVehicleError] = useState<string | null>(null)
   const [draft, setDraft] = useState<TripInput>(EMPTY)
   const [schedule, setSchedule] = useState<ScheduleParts>(EMPTY_SCHEDULE)
   const [errors, setErrors] = useState<TripFieldErrors>({})
+  const [formError, setFormError] = useState<string | null>(null)
   const [openMenu, setOpenMenu] = useState<'vehicle' | 'origin' | 'destination' | null>(null)
   const [openPicker, setOpenPicker] = useState<PickerKind | null>(null)
   const [saving, setSaving] = useState(false)
 
+  const loadVehicles = useCallback(async () => {
+    setVehicleError(null)
+    setVehicles(null)
+    try {
+      const next = previewMode ? listPreviewVehicles() : await listCarrierVehicles(carrierId)
+      setVehicles(next)
+    } catch {
+      setVehicles([])
+      setVehicleError(t('carrier.vehiclesErrorMessage'))
+    }
+  }, [carrierId, previewMode])
+
   useFocusEffect(
     useCallback(() => {
-      setVehicles(listPreviewVehicles())
-    }, []),
+      void loadVehicles()
+    }, [loadVehicles]),
   )
 
   function change<K extends keyof TripInput>(key: K, value: TripInput[K]) {
@@ -132,29 +154,76 @@ export function CarrierAddTrip() {
     })
   }
 
-  function save() {
+  async function save() {
     if (saving) {
       return
     }
     const nextErrors = validateTripInput(draft)
     setErrors(nextErrors)
+    setFormError(null)
     if (Object.keys(nextErrors).length > 0) {
       return
     }
     setSaving(true)
     try {
-      createPreviewTrip(draft)
+      if (previewMode) {
+        createPreviewTrip(draft)
+      } else {
+        const created = await insertCarrierTrip(carrierId, {
+          vehicleId: draft.vehicleId.trim(),
+          originCity: draft.originCity.trim(),
+          destinationCity: draft.destinationCity.trim(),
+          departureAt: draft.departureAt.trim(),
+          arrivalAt: draft.arrivalAt.trim(),
+          availableWeightKg: Number(draft.availableWeightKg),
+          availableVolumeM3: Number(draft.availableVolumeM3),
+        })
+        if (!created.id) {
+          setFormError(t('carrier.tripSaveFailed'))
+          return
+        }
+      }
+      queueTripSavedNotice()
       if (router.canGoBack()) {
         router.back()
       } else {
         router.replace('/carrier/my-trips')
       }
+    } catch {
+      setFormError(t('carrier.tripSaveFailed'))
     } finally {
       setSaving(false)
     }
   }
 
-  if (vehicles.length === 0) {
+  if (vehicles === null && vehicleError === null) {
+    return (
+      <View style={styles.emptyWrap}>
+        <ActivityIndicator color={colors.petrol} />
+        <Text style={styles.hint}>{t('carrier.vehiclesLoading')}</Text>
+      </View>
+    )
+  }
+
+  if (vehicleError) {
+    return (
+      <View style={styles.emptyWrap}>
+        <View style={styles.card}>
+          <Text style={styles.title}>{t('carrier.vehiclesErrorTitle')}</Text>
+          <Text style={styles.hint}>{vehicleError}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void loadVehicles()}
+            style={({ pressed }) => [styles.save, pressed ? styles.pressed : null]}
+          >
+            <Text style={styles.saveLabel}>{t('customer.retry')}</Text>
+          </Pressable>
+        </View>
+      </View>
+    )
+  }
+
+  if (!vehicles || vehicles.length === 0) {
     return (
       <View style={styles.emptyWrap}>
         <View style={styles.card}>
@@ -339,18 +408,20 @@ export function CarrierAddTrip() {
         <FieldError message={errors.matchingRadiusKm} />
       </View>
 
+      {formError ? <Text style={text.error}>{formError}</Text> : null}
+
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ disabled: saving }}
         disabled={saving}
-        onPress={save}
+        onPress={() => void save()}
         style={({ pressed }) => [
           styles.save,
           pressed && !saving ? styles.pressed : null,
           saving ? styles.disabled : null,
         ]}
       >
-        <Text style={styles.saveLabel}>{t('carrier.saveTrip')}</Text>
+        {saving ? <ActivityIndicator color={colors.lime} /> : <Text style={styles.saveLabel}>{t('carrier.saveTrip')}</Text>}
       </Pressable>
     </ScrollView>
   )

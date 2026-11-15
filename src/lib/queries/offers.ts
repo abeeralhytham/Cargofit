@@ -267,6 +267,105 @@ export async function updateCarrierOffer(
   return next
 }
 
+export type NewCarrierOffer = {
+  requestId: string
+  tripId: string
+  priceSar: number
+  proposedPickupAt: string
+}
+
+/** Inserts a pending offer. Status is set by the database, not the client. */
+export async function insertCarrierOffer(carrierId: string, input: NewCarrierOffer): Promise<CarrierOffer> {
+  assertRealCarrier(carrierId)
+  if (input.requestId.trim() === '' || input.tripId.trim() === '') {
+    throw new Error('not_found')
+  }
+  if (!(input.priceSar > 0) || input.proposedPickupAt.trim() === '') {
+    throw new Error('invalid')
+  }
+  const client = await requireClient()
+  const { data, error } = await client
+    .from('offers')
+    .insert({
+      request_id: input.requestId,
+      carrier_id: carrierId,
+      trip_id: input.tripId,
+      price_sar: input.priceSar,
+      proposed_pickup_at: input.proposedPickupAt,
+    })
+    .select('id')
+    .maybeSingle()
+  if (error) {
+    throw new Error(error.message)
+  }
+  const id = data && typeof data === 'object' && 'id' in data && typeof data.id === 'string' ? data.id : ''
+  const created = id === '' ? null : await getCarrierOffer(carrierId, id)
+  if (!created) {
+    throw new Error('not_found')
+  }
+  return created
+}
+
+export type CustomerOffer = {
+  id: string
+  carrierName: string
+  vehicleType: string
+  priceSar: number
+  proposedPickupAt: string
+  status: 'pending' | 'accepted'
+}
+
+function parseCustomerOffer(value: unknown): CustomerOffer | null {
+  if (!value || typeof value !== 'object') {
+    return null
+  }
+  const row = value as Record<string, unknown>
+  const priceSar = readNumber(row.price_sar)
+  const id = readText(row.offer_id) || readText(row.id)
+  if (id === '' || priceSar === null || (row.status !== 'pending' && row.status !== 'accepted')) {
+    return null
+  }
+  return {
+    id,
+    carrierName: readText(row.carrier_name),
+    vehicleType: readText(row.vehicle_type),
+    priceSar,
+    proposedPickupAt: readText(row.proposed_pickup_at),
+    status: row.status,
+  }
+}
+
+/** Offers a customer can compare. Ordered by price in the database. */
+export async function listCustomerOffers(requestId: string): Promise<CustomerOffer[]> {
+  if (requestId.trim() === '') {
+    return []
+  }
+  const client = await requireClient()
+  const { data, error } = await client.rpc('get_offers', { p_request: requestId })
+  if (error) {
+    throw new Error(error.message)
+  }
+  if (!Array.isArray(data)) {
+    return []
+  }
+  return data.flatMap((row) => {
+    const parsed = parseCustomerOffer(row)
+    return parsed ? [parsed] : []
+  })
+}
+
+/** Accepts one offer. The caller shows a success notice only after this resolves. */
+export async function acceptCustomerOffer(offerId: string): Promise<void> {
+  if (offerId.trim() === '') {
+    throw new Error('not_found')
+  }
+  const client = await requireClient()
+  const { error } = await client.rpc('accept_offer', { p_offer: offerId })
+  if (error) {
+    throw new Error(error.message)
+  }
+}
+
 /** Pending offers only. Status is changed by withdraw_offer, not by a client update. */
 export async function withdrawCarrierOffer(carrierId: string, offerId: string): Promise<CarrierOffer> {
   const current = await getCarrierOffer(carrierId, offerId)

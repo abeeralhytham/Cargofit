@@ -3,7 +3,7 @@ import { DateTimePicker } from '@expo/ui/community/datetime-picker'
 import { useFocusEffect } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { navigateBack } from '@/components/shared/BackButton'
-import { createElement, useCallback, useState, type ComponentProps } from 'react'
+import { createElement, useCallback, useEffect, useRef, useState, type ComponentProps, type ComponentRef } from 'react'
 import {
   ActivityIndicator,
   Platform,
@@ -21,7 +21,9 @@ import { formatDate, formatDateTime, formatVolume, formatWeight } from '@/lib/fo
 import { createPreviewCarrierOffer } from '@/lib/preview-carrier-offers'
 import { markPreviewOfferSent, previewOfferCase, type PreviewOfferCase } from '@/lib/preview-compatible'
 import type { ShipmentPackage } from '@/lib/queries/packages'
+import { insertCarrierOffer } from '@/lib/queries/offers'
 import { getCompatibleRequestDetail, type CompatibleRequestDetail } from '@/lib/queries/trips'
+import { isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
@@ -119,6 +121,7 @@ function fromPickerDate(date: Date): string {
 export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; tripId: string }) {
   const { isPreview, profile } = useAuth()
   const carrierId = profile?.id
+  const previewMode = isPreview || carrierId === 'preview' || !isSupabaseConfigured
   const verified = profile?.role !== 'carrier' || profile.carrierVerified
   const [offerCase, setOfferCase] = useState<OfferCase | null>(null)
   const [loading, setLoading] = useState(true)
@@ -129,7 +132,9 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
   const [pickupError, setPickupError] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [sent, setSent] = useState<{ price: number; pickupAt: string } | null>(null)
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
 
   const load = useCallback(async () => {
     if (requestId.trim() === '' || tripId.trim() === '') {
@@ -139,7 +144,7 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
     }
     setLoading(true)
     try {
-      if (isPreview || carrierId === 'preview') {
+      if (previewMode) {
         const next = previewOfferCase(tripId, requestId)
         setOfferCase(next)
         setPickup((current) => (current !== '' || next.status === 'incompatible' ? current : defaultPickup(next.detail.preferredPickupDate)))
@@ -156,7 +161,7 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
     } finally {
       setLoading(false)
     }
-  }, [carrierId, isPreview, requestId, tripId])
+  }, [carrierId, previewMode, requestId, tripId])
 
   useFocusEffect(
     useCallback(() => {
@@ -167,8 +172,8 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
     }, [load, sent]),
   )
 
-  function submit() {
-    if (!verified || !offerCase || offerCase.status === 'incompatible' || submitting) {
+  async function submit() {
+    if (!verified || !offerCase || offerCase.status === 'incompatible' || offerCase.status === 'sent' || submitting) {
       return
     }
     const amount = parsePrice(price)
@@ -177,38 +182,59 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
     const nextPickupError = !when ? t('carrier.submitPickupError') : when.getTime() < Date.now() ? t('carrier.submitPickupPast') : null
     setPriceError(nextPriceError)
     setPickupError(nextPickupError)
+    setSubmitError(null)
     if (amount === null || !when || nextPickupError) {
       return
     }
     if (offerCase.status === 'capacity') {
       return
     }
-    if (offerCase.status === 'sent') {
-      setSent({ price: amount, pickupAt: when.toISOString() })
-      return
-    }
+    const pickupAt = when.toISOString()
     setSubmitting(true)
     try {
-      if (isPreview || carrierId === 'preview') {
+      if (previewMode) {
         const result = markPreviewOfferSent(tripId, requestId)
         setOfferCase(result)
         if (result.status !== 'sent') {
+          setSubmitError(t('carrier.submitFailed'))
           return
         }
-        createPreviewCarrierOffer({
+        const created = createPreviewCarrierOffer({
           requestId: result.detail.requestId,
           tripId,
           pickupCity: result.detail.pickupCity,
           destinationCity: result.detail.destinationCity,
           priceSar: amount,
-          proposedPickupAt: when.toISOString(),
+          proposedPickupAt: pickupAt,
         })
+        if (!created?.id) {
+          setSubmitError(t('carrier.submitFailed'))
+          return
+        }
+        setSent({ price: created.priceSar, pickupAt: created.proposedPickupAt })
+        return
       }
-      setSent({ price: amount, pickupAt: when.toISOString() })
+      const created = await insertCarrierOffer(carrierId ?? '', {
+        requestId,
+        tripId,
+        priceSar: amount,
+        proposedPickupAt: pickupAt,
+      })
+      setSent({ price: created.priceSar, pickupAt: created.proposedPickupAt })
+    } catch {
+      setSent(null)
+      setSubmitError(t('carrier.submitFailed'))
     } finally {
       setSubmitting(false)
     }
   }
+
+  useEffect(() => {
+    if (!sent) {
+      return
+    }
+    scrollRef.current?.scrollTo({ y: 0, animated: true })
+  }, [sent])
 
   if (loading && offerCase === null) {
     return (
@@ -255,9 +281,36 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
   const blocked = !verified || offerCase.status === 'capacity'
   const showForm = sent === null && offerCase.status === 'open' && verified
 
+  const submitted = sent !== null || offerCase.status === 'sent'
+
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      ref={scrollRef}
+      style={styles.scroll}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
       <Text style={styles.hint}>{t('carrier.submitOfferHint')}</Text>
+
+      {submitted ? (
+        <View style={styles.success}>
+          <SymbolView name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} tintColor={routeGreen} size={28} />
+          <Text style={styles.successTitle}>{t('carrier.submitSuccessTitle')}</Text>
+          <Text style={styles.successBody}>
+            {sent
+              ? `${formatOfferPrice(sent.price)} · ${formatDateTime(sent.pickupAt)}`
+              : t('carrier.browseOfferSubmittedDetail')}
+          </Text>
+          <Text style={styles.successBody}>{t('carrier.submitSuccessMessage')}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => navigateBack('/carrier/browse')}
+            style={styles.submitButton}
+          >
+            <Text style={styles.submitLabel}>{t('carrier.submitDone')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <View style={styles.card}>
         <View style={styles.cardTop}>
@@ -351,26 +404,6 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
         </View>
       ) : null}
 
-      {sent || offerCase.status === 'sent' ? (
-        <View style={styles.success}>
-          <SymbolView name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} tintColor={routeGreen} size={28} />
-          <Text style={styles.successTitle}>{t('carrier.submitSuccessTitle')}</Text>
-          <Text style={styles.successBody}>
-            {sent
-              ? `${formatOfferPrice(sent.price)} · ${formatDateTime(sent.pickupAt)}`
-              : t('carrier.browseOfferSubmittedDetail')}
-          </Text>
-          <Text style={styles.successBody}>{t('carrier.submitSuccessMessage')}</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => navigateBack('/carrier/browse')}
-            style={styles.submitButton}
-          >
-            <Text style={styles.submitLabel}>{t('carrier.submitDone')}</Text>
-          </Pressable>
-        </View>
-      ) : null}
-
       {showForm ? (
         <View style={styles.form}>
           <Text style={styles.formTitle}>{t('carrier.submitYourOffer')}</Text>
@@ -458,12 +491,17 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
             accessibilityRole="button"
             accessibilityState={{ disabled: blocked || submitting }}
             disabled={blocked || submitting}
-            onPress={submit}
+            onPress={() => void submit()}
             style={({ pressed }) => [styles.submitButton, blocked ? styles.submitDisabled : null, pressed ? styles.pressed : null]}
           >
-            <SymbolView name={{ ios: 'paperplane.fill', android: 'send', web: 'send' }} tintColor={colors.lime} size={16} />
+            {submitting ? (
+              <ActivityIndicator color={colors.lime} />
+            ) : (
+              <SymbolView name={{ ios: 'paperplane.fill', android: 'send', web: 'send' }} tintColor={colors.lime} size={16} />
+            )}
             <Text style={styles.submitLabel}>{t('carrier.submitOfferTitle')}</Text>
           </Pressable>
+          {submitError ? <Text style={styles.fieldError}>{submitError}</Text> : null}
         </View>
       ) : null}
     </ScrollView>

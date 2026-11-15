@@ -25,6 +25,8 @@
 import { listRequestPackages, type ShipmentPackage } from '@/lib/queries/packages'
 import { supabase } from '@/lib/supabase'
 
+export type TripStoreStatus = 'active' | 'completed' | 'cancelled'
+
 export type CarrierTrip = {
   id: string
   originCity: string
@@ -34,7 +36,18 @@ export type CarrierTrip = {
   availableWeightKg: number
   availableVolumeM3: number
   vehicleLabel: string
-  displayStatus: 'upcoming' | 'active'
+  status: TripStoreStatus
+  displayStatus: 'upcoming' | 'active' | 'completed' | 'cancelled'
+}
+
+export type NewCarrierTrip = {
+  vehicleId: string
+  originCity: string
+  destinationCity: string
+  departureAt: string
+  arrivalAt: string
+  availableWeightKg: number
+  availableVolumeM3: number
 }
 
 export type CompatibleRequest = {
@@ -142,6 +155,8 @@ function parseTrip(value: unknown): CarrierTrip | null {
   if (typeof row.id !== 'string' || departureAt.trim() === '' || weight === null || volume === null) {
     return null
   }
+  const status: TripStoreStatus =
+    row.status === 'completed' || row.status === 'cancelled' ? row.status : 'active'
   return {
     id: row.id,
     originCity: readText(row.origin_city),
@@ -151,7 +166,8 @@ function parseTrip(value: unknown): CarrierTrip | null {
     availableWeightKg: weight,
     availableVolumeM3: volume,
     vehicleLabel: vehicleLabel(row.vehicles),
-    displayStatus: activeTripTiming(departureAt),
+    status,
+    displayStatus: status === 'active' ? activeTripTiming(departureAt) : status,
   }
 }
 
@@ -254,6 +270,133 @@ export async function listActiveTrips(carrierId: string): Promise<CarrierTrip[]>
     throw new Error(plain.error.message)
   }
   return parseTrips(plain.data)
+}
+
+/** Every trip for this carrier, newest departure first. */
+export async function listCarrierTrips(carrierId: string): Promise<CarrierTrip[]> {
+  assertRealCarrier(carrierId)
+  if (!supabase) {
+    throw new Error('Supabase is not configured')
+  }
+
+  const embedded = await supabase
+    .from('trips')
+    .select(`${TRIP_COLUMNS}, vehicles(vehicle_type, plate_number)`)
+    .eq('carrier_id', carrierId)
+    .order('departure_date', { ascending: false })
+
+  if (!embedded.error) {
+    return parseTrips(embedded.data)
+  }
+
+  const plain = await supabase
+    .from('trips')
+    .select(TRIP_COLUMNS)
+    .eq('carrier_id', carrierId)
+    .order('departure_date', { ascending: false })
+
+  if (plain.error) {
+    throw new Error(plain.error.message)
+  }
+  return parseTrips(plain.data)
+}
+
+export async function getCarrierTrip(carrierId: string, tripId: string): Promise<CarrierTrip | null> {
+  assertRealCarrier(carrierId)
+  assertTripId(tripId)
+  if (!supabase) {
+    throw new Error('Supabase is not configured')
+  }
+
+  const embedded = await supabase
+    .from('trips')
+    .select(`${TRIP_COLUMNS}, vehicles(vehicle_type, plate_number)`)
+    .eq('id', tripId)
+    .eq('carrier_id', carrierId)
+    .maybeSingle()
+
+  if (!embedded.error) {
+    return parseTrip(embedded.data)
+  }
+
+  const plain = await supabase
+    .from('trips')
+    .select(TRIP_COLUMNS)
+    .eq('id', tripId)
+    .eq('carrier_id', carrierId)
+    .maybeSingle()
+
+  if (plain.error) {
+    throw new Error(plain.error.message)
+  }
+  return parseTrip(plain.data)
+}
+
+/** Inserts the carrier's own trip. Status stays the database default. */
+export async function insertCarrierTrip(carrierId: string, input: NewCarrierTrip): Promise<CarrierTrip> {
+  assertRealCarrier(carrierId)
+  if (!supabase) {
+    throw new Error('Supabase is not configured')
+  }
+  const { data, error } = await supabase
+    .from('trips')
+    .insert({
+      carrier_id: carrierId,
+      vehicle_id: input.vehicleId,
+      origin_city: input.originCity,
+      destination_city: input.destinationCity,
+      departure_date: input.departureAt,
+      arrival_date: input.arrivalAt,
+      available_weight_kg: input.availableWeightKg,
+      available_volume_m3: input.availableVolumeM3,
+    })
+    .select('id')
+    .maybeSingle()
+  if (error) {
+    throw new Error(error.message)
+  }
+  const id = data && typeof data === 'object' && 'id' in data && typeof data.id === 'string' ? data.id : ''
+  const created = id === '' ? null : await getCarrierTrip(carrierId, id)
+  if (!created) {
+    throw new Error('not_found')
+  }
+  return created
+}
+
+/** Active trips only. Status is written by the carrier; there is no complete RPC. */
+export async function updateCarrierTripStatus(
+  carrierId: string,
+  tripId: string,
+  status: 'completed' | 'cancelled',
+): Promise<CarrierTrip> {
+  const current = await getCarrierTrip(carrierId, tripId)
+  if (!current) {
+    throw new Error('not_found')
+  }
+  if (current.status !== 'active') {
+    throw new Error('closed')
+  }
+  if (!supabase) {
+    throw new Error('Supabase is not configured')
+  }
+  const { data, error } = await supabase
+    .from('trips')
+    .update({ status })
+    .eq('id', tripId)
+    .eq('carrier_id', carrierId)
+    .eq('status', 'active')
+    .select('id')
+  if (error) {
+    throw new Error(error.message)
+  }
+  if (!Array.isArray(data) || data.length === 0) {
+    throw new Error('closed')
+  }
+  const next = await getCarrierTrip(carrierId, tripId)
+  if (!next) {
+    throw new Error('not_found')
+  }
+  return next
 }
 
 /** Requests the database already matched to this active trip. */

@@ -2,7 +2,7 @@ import { t } from '@/lib/i18n'
 import { router, useFocusEffect } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { useCallback, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -11,23 +11,106 @@ import {
   listPreviewTrips,
   tripDisplayStatus,
   tripVehicleLabel,
-  type PreviewTrip,
 } from '@/lib/preview-trips'
+import { listCarrierTrips, type CarrierTrip } from '@/lib/queries/trips'
+import { isSupabaseConfigured } from '@/lib/supabase'
+import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
+
+type TripRow = {
+  id: string
+  originCity: string
+  destinationCity: string
+  vehicleLabel: string
+  display: CarrierTrip['displayStatus']
+  departureAt: string
+  arrivalAt: string
+  availableWeightKg: number
+  availableVolumeM3: number
+}
+
+let pendingTripNotice = false
+
+export function queueTripSavedNotice() {
+  pendingTripNotice = true
+}
+
+function takeTripSavedNotice() {
+  const pending = pendingTripNotice
+  pendingTripNotice = false
+  return pending
+}
 
 function openTrip(id: string) {
   router.push({ pathname: '/carrier/trips/[id]', params: { id } })
 }
 
 export function CarrierTrips() {
-  const [rows, setRows] = useState<PreviewTrip[]>([])
+  const { isPreview, profile } = useAuth()
+  const carrierId = profile?.id
+  const previewMode = isPreview || carrierId === 'preview' || !isSupabaseConfigured
+  const [rows, setRows] = useState<TripRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
-  useFocusEffect(
-    useCallback(() => {
-      setRows(listPreviewTrips())
-    }, []),
-  )
+  const load = useCallback(() => {
+      let active = true
+      setLoading(true)
+      setError(null)
+
+      async function run() {
+        try {
+          const next: TripRow[] = previewMode
+            ? listPreviewTrips().map((trip) => ({
+                id: trip.id,
+                originCity: trip.originCity,
+                destinationCity: trip.destinationCity,
+                vehicleLabel: tripVehicleLabel(trip),
+                display: tripDisplayStatus(trip),
+                departureAt: trip.departureAt,
+                arrivalAt: trip.arrivalAt,
+                availableWeightKg: trip.availableWeightKg,
+                availableVolumeM3: trip.availableVolumeM3,
+              }))
+            : (await listCarrierTrips(carrierId ?? '')).map((trip) => ({
+                id: trip.id,
+                originCity: trip.originCity,
+                destinationCity: trip.destinationCity,
+                vehicleLabel: trip.vehicleLabel,
+                display: trip.displayStatus,
+                departureAt: trip.departureAt,
+                arrivalAt: trip.arrivalAt,
+                availableWeightKg: trip.availableWeightKg,
+                availableVolumeM3: trip.availableVolumeM3,
+              }))
+          if (!active) {
+            return
+          }
+          setRows(next)
+          setNotice(takeTripSavedNotice() ? t('carrier.tripSaved') : null)
+        } catch {
+          if (!active) {
+            return
+          }
+          setRows([])
+          setNotice(null)
+          setError(t('carrier.tripsErrorMessage'))
+        } finally {
+          if (active) {
+            setLoading(false)
+          }
+        }
+      }
+
+      void run()
+      return () => {
+        active = false
+      }
+  }, [carrierId, previewMode])
+
+  useFocusEffect(load)
 
   return (
     <View style={styles.root}>
@@ -36,13 +119,29 @@ export function CarrierTrips() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {rows.length === 0 ? (
+        {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+        {loading ? (
+          <View style={styles.emptyCard}>
+            <ActivityIndicator color={colors.petrol} />
+            <Text style={styles.meta}>{t('carrier.tripsLoading')}</Text>
+          </View>
+        ) : error ? (
+          <View style={styles.emptyCard}>
+            <EmptyState title={t('carrier.tripsErrorTitle')} message={error} />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void load()}
+              style={styles.retry}
+            >
+              <Text style={styles.retryLabel}>{t('customer.retry')}</Text>
+            </Pressable>
+          </View>
+        ) : rows.length === 0 ? (
           <View style={styles.emptyCard}>
             <EmptyState title={t('carrier.tripsEmptyTitle')} message={t('carrier.tripsEmptyMessage')} />
           </View>
         ) : (
           rows.map((trip) => {
-            const display = tripDisplayStatus(trip)
             return (
               <Pressable
                 key={trip.id}
@@ -63,9 +162,9 @@ export function CarrierTrips() {
                     <Text style={styles.title}>
                       {trip.originCity} {t('customer.routeArrow')} {trip.destinationCity}
                     </Text>
-                    <Text style={styles.meta}>{tripVehicleLabel(trip)}</Text>
+                    <Text style={styles.meta}>{trip.vehicleLabel}</Text>
                   </View>
-                  <StatusBadge kind="trip" value={display} />
+                  <StatusBadge kind="trip" value={trip.display} />
                 </View>
                 <Text style={styles.meta}>
                   {t('carrier.departureAt')}: {formatDateTime(trip.departureAt)}
@@ -143,6 +242,23 @@ const styles = StyleSheet.create({
   meta: {
     color: '#5E7A80',
     fontSize: 13,
+  },
+  notice: {
+    color: colors.success,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  retry: {
+    minHeight: 48,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.petrol,
+  },
+  retryLabel: {
+    color: colors.lime,
+    fontSize: 15,
+    fontWeight: '700',
   },
   addButton: {
     minHeight: 56,

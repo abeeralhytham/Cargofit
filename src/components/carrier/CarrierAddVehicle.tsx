@@ -1,8 +1,9 @@
 import { t } from '@/lib/i18n'
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
+import { queueVehicleSavedNotice } from '@/components/carrier/CarrierVehicles'
 import { TextField } from '@/components/ui/TextField'
 import {
   createPreviewVehicle,
@@ -10,6 +11,9 @@ import {
   type VehicleFieldErrors,
   type VehicleInput,
 } from '@/lib/preview-vehicles'
+import { insertCarrierVehicle } from '@/lib/queries/vehicles'
+import { isSupabaseConfigured } from '@/lib/supabase'
+import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 import { text } from '@/theme/typography'
@@ -24,8 +28,12 @@ const EMPTY: VehicleInput = {
 }
 
 export function CarrierAddVehicle() {
+  const { isPreview, profile } = useAuth()
+  const carrierId = profile?.id ?? ''
+  const previewMode = isPreview || carrierId === 'preview' || !isSupabaseConfigured
   const [draft, setDraft] = useState<VehicleInput>(EMPTY)
   const [errors, setErrors] = useState<VehicleFieldErrors>({})
+  const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   function change<K extends keyof VehicleInput>(key: K, value: VehicleInput[K]) {
@@ -40,23 +48,46 @@ export function CarrierAddVehicle() {
     })
   }
 
-  function save() {
+  async function save() {
     if (saving) {
       return
     }
     const nextErrors = validateVehicleInput(draft)
     setErrors(nextErrors)
+    setFormError(null)
     if (Object.keys(nextErrors).length > 0) {
       return
     }
     setSaving(true)
     try {
-      createPreviewVehicle(draft)
+      if (previewMode) {
+        createPreviewVehicle(draft)
+      } else {
+        const lengthCm = Number(draft.cargoLengthCm)
+        const widthCm = Number(draft.cargoWidthCm)
+        const heightCm = Number(draft.cargoHeightCm)
+        const payloadKg = Number(draft.maxPayloadKg)
+        const created = await insertCarrierVehicle(carrierId, {
+          vehicleType: draft.vehicleType.trim(),
+          plateNumber: draft.plateNumber.trim(),
+          cargoLengthCm: lengthCm,
+          cargoWidthCm: widthCm,
+          cargoHeightCm: heightCm,
+          maxPayloadKg: payloadKg,
+        })
+        if (!created.id) {
+          setFormError(t('carrier.vehicleSaveFailed'))
+          return
+        }
+      }
+      queueVehicleSavedNotice()
       if (router.canGoBack()) {
         router.back()
       } else {
         router.replace('/carrier/my-vehicles')
       }
+    } catch {
+      setFormError(t('carrier.vehicleSaveFailed'))
     } finally {
       setSaving(false)
     }
@@ -128,18 +159,20 @@ export function CarrierAddVehicle() {
         <FieldError message={errors.maxPayloadKg} />
       </View>
 
+      {formError ? <Text style={text.error}>{formError}</Text> : null}
+
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ disabled: saving }}
         disabled={saving}
-        onPress={save}
+        onPress={() => void save()}
         style={({ pressed }) => [
           styles.save,
           pressed && !saving ? styles.pressed : null,
           saving ? styles.disabled : null,
         ]}
       >
-        <Text style={styles.saveLabel}>{t('carrier.saveVehicle')}</Text>
+        {saving ? <ActivityIndicator color={colors.lime} /> : <Text style={styles.saveLabel}>{t('carrier.saveVehicle')}</Text>}
       </Pressable>
     </ScrollView>
   )

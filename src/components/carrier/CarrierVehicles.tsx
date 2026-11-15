@@ -2,22 +2,72 @@ import { t } from '@/lib/i18n'
 import { router, useFocusEffect } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { useCallback, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { EmptyState } from '@/components/ui/EmptyState'
 import { formatDimensions, formatWeight } from '@/lib/format'
 import { listPreviewVehicles, type PreviewVehicle } from '@/lib/preview-vehicles'
+import { listCarrierVehicles } from '@/lib/queries/vehicles'
+import { isSupabaseConfigured } from '@/lib/supabase'
+import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 
-export function CarrierVehicles() {
-  const [rows, setRows] = useState<PreviewVehicle[]>([])
+let pendingVehicleNotice = false
 
-  useFocusEffect(
-    useCallback(() => {
-      setRows(listPreviewVehicles())
-    }, []),
-  )
+export function queueVehicleSavedNotice() {
+  pendingVehicleNotice = true
+}
+
+function takeVehicleSavedNotice() {
+  const pending = pendingVehicleNotice
+  pendingVehicleNotice = false
+  return pending
+}
+
+export function CarrierVehicles() {
+  const { isPreview, profile } = useAuth()
+  const carrierId = profile?.id
+  const previewMode = isPreview || carrierId === 'preview' || !isSupabaseConfigured
+  const [rows, setRows] = useState<PreviewVehicle[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  const load = useCallback(() => {
+      let active = true
+      setLoading(true)
+      setError(null)
+
+      async function run() {
+        try {
+          const next = previewMode ? listPreviewVehicles() : await listCarrierVehicles(carrierId ?? '')
+          if (!active) {
+            return
+          }
+          setRows(next)
+          setNotice(takeVehicleSavedNotice() ? t('carrier.vehicleSaved') : null)
+        } catch {
+          if (!active) {
+            return
+          }
+          setRows([])
+          setNotice(null)
+          setError(t('carrier.vehiclesErrorMessage'))
+        } finally {
+          if (active) {
+            setLoading(false)
+          }
+        }
+      }
+
+      void run()
+      return () => {
+        active = false
+      }
+  }, [carrierId, previewMode])
+
+  useFocusEffect(load)
 
   return (
     <View style={styles.root}>
@@ -26,7 +76,24 @@ export function CarrierVehicles() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {rows.length === 0 ? (
+        {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+        {loading ? (
+          <View style={styles.emptyCard}>
+            <ActivityIndicator color={colors.petrol} />
+            <Text style={styles.meta}>{t('carrier.vehiclesLoading')}</Text>
+          </View>
+        ) : error ? (
+          <View style={styles.emptyCard}>
+            <EmptyState title={t('carrier.vehiclesErrorTitle')} message={error} />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void load()}
+              style={styles.retry}
+            >
+              <Text style={styles.retryLabel}>{t('customer.retry')}</Text>
+            </Pressable>
+          </View>
+        ) : rows.length === 0 ? (
           <View style={styles.emptyCard}>
             <EmptyState title={t('carrier.vehiclesEmptyTitle')} message={t('carrier.vehiclesEmptyMessage')} />
           </View>
@@ -118,6 +185,23 @@ const styles = StyleSheet.create({
   meta: {
     color: '#5E7A80',
     fontSize: 13,
+  },
+  notice: {
+    color: colors.success,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  retry: {
+    minHeight: 48,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.petrol,
+  },
+  retryLabel: {
+    color: colors.lime,
+    fontSize: 15,
+    fontWeight: '700',
   },
   addButton: {
     minHeight: 56,

@@ -2,14 +2,15 @@ import { t } from '@/lib/i18n'
 import { router, useFocusEffect } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { useCallback, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { StatusBadge } from '@/components/shared/StatusBadge'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { resolveCarrierVerificationStatus } from '@/lib/carrier-verification'
-import {
-  listActiveCarrierShipments,
-  type CarrierShipment,
-} from '@/lib/preview-carrier-shipments'
+import { listActiveCarrierShipments } from '@/lib/preview-carrier-shipments'
+import { listCarrierActiveShipments, type ActiveShipmentRow } from '@/lib/queries/shipments'
+import type { RequestStatus } from '@/lib/queries/requests'
+import { isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
@@ -40,20 +41,59 @@ function openShipment(id: string) {
 }
 
 export function CarrierHome() {
-  const { profile } = useAuth()
+  const { isPreview, profile } = useAuth()
+  const carrierId = profile?.id
+  const previewMode = isPreview || carrierId === 'preview' || !isSupabaseConfigured
   const initial = firstName(profile?.full_name).slice(0, 1).toUpperCase()
   const verification =
     profile?.role === 'carrier'
       ? resolveCarrierVerificationStatus(profile.carrierVerificationStatus, profile.carrierVerified)
       : 'verified'
   const showVerificationNotice = verification === 'pending' || verification === 'rejected'
-  const [shipments, setShipments] = useState<CarrierShipment[]>([])
+  const [shipments, setShipments] = useState<ActiveShipmentRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  useFocusEffect(
-    useCallback(() => {
-      setShipments(listActiveCarrierShipments())
-    }, []),
-  )
+  const load = useCallback(() => {
+      let active = true
+      setLoading(true)
+      setError(null)
+
+      async function run() {
+        try {
+          const rows = previewMode
+            ? listActiveCarrierShipments().map((row) => ({
+                shipment_id: row.shipment_id,
+                pickup_city: row.pickup_city,
+                delivery_city: row.delivery_city,
+                status: row.status as RequestStatus,
+                trip_id: row.trip_id ?? '',
+              }))
+            : await listCarrierActiveShipments(carrierId ?? '')
+          if (!active) {
+            return
+          }
+          setShipments(rows)
+        } catch {
+          if (!active) {
+            return
+          }
+          setShipments([])
+          setError(t('carrier.shipmentsErrorMessage'))
+        } finally {
+          if (active) {
+            setLoading(false)
+          }
+        }
+      }
+
+      void run()
+      return () => {
+        active = false
+      }
+  }, [carrierId, previewMode])
+
+  useFocusEffect(load)
 
   return (
     <ScrollView
@@ -110,7 +150,23 @@ export function CarrierHome() {
       <View style={styles.shipmentsCard}>
         <Text style={styles.shipmentsTitle}>{t('carrier.activeShipmentsTitle')}</Text>
         <Text style={styles.shipmentsHint}>{t('carrier.activeShipmentsHint')}</Text>
-        {shipments.length === 0 ? (
+        {loading ? (
+          <View style={styles.shipmentsStatus}>
+            <ActivityIndicator color={colors.petrol} />
+            <Text style={styles.shipmentsHint}>{t('carrier.shipmentsLoading')}</Text>
+          </View>
+        ) : error ? (
+          <View style={styles.shipmentsStatus}>
+            <EmptyState title={t('carrier.shipmentsErrorTitle')} message={error} />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void load()}
+              style={styles.retry}
+            >
+              <Text style={styles.retryLabel}>{t('customer.retry')}</Text>
+            </Pressable>
+          </View>
+        ) : shipments.length === 0 ? (
           <Text style={styles.shipmentsHint}>{t('carrier.noActiveShipments')}</Text>
         ) : (
           shipments.map((row) => (
@@ -228,6 +284,23 @@ const styles = StyleSheet.create({
   shipmentsTitle: {
     color: colors.petrol,
     fontSize: 17,
+    fontWeight: '700',
+  },
+  shipmentsStatus: {
+    gap: spacing.sm,
+    alignItems: 'center',
+  },
+  retry: {
+    minHeight: 48,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'stretch',
+    backgroundColor: colors.petrol,
+  },
+  retryLabel: {
+    color: colors.lime,
+    fontSize: 15,
     fontWeight: '700',
   },
   shipmentsHint: {

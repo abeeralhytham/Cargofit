@@ -369,7 +369,7 @@ export function CarrierOfferDetails({ offerId }: { offerId: string }) {
             onPress={() => void save()}
             style={({ pressed }) => [styles.primaryButton, pressed && !saving ? styles.pressed : null, saving ? styles.disabled : null]}
           >
-            <Text style={styles.primaryLabel}>{t('carrier.saveOffer')}</Text>
+            {saving ? <ActivityIndicator color={colors.lime} /> : <Text style={styles.primaryLabel}>{t('carrier.saveOffer')}</Text>}
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -415,10 +415,12 @@ export function CarrierOfferDetails({ offerId }: { offerId: string }) {
           <Text style={styles.confirmBody}>{t('carrier.withdrawOfferMessage')}</Text>
           <Pressable
             accessibilityRole="button"
+            accessibilityState={{ disabled: saving }}
+            disabled={saving}
             onPress={() => void withdraw()}
-            style={({ pressed }) => [styles.dangerButton, pressed ? styles.pressed : null]}
+            style={({ pressed }) => [styles.dangerButton, pressed && !saving ? styles.pressed : null, saving ? styles.disabled : null]}
           >
-            <Text style={styles.dangerLabel}>{t('carrier.confirmWithdraw')}</Text>
+            {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.dangerLabel}>{t('carrier.confirmWithdraw')}</Text>}
           </Pressable>
           <Pressable
             accessibilityRole="button"

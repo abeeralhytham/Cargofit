@@ -9,6 +9,9 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { formatDate, formatSAR } from '@/lib/format'
 import { loadMockOffers, type MockOffer } from '@/lib/preview-offers'
 import { acceptPreviewShipmentOffer } from '@/lib/preview-requests'
+import { acceptCustomerOffer, listCustomerOffers, type CustomerOffer } from '@/lib/queries/offers'
+import { isSupabaseConfigured } from '@/lib/supabase'
+import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 
@@ -28,6 +31,18 @@ function canAccept(offer: MockOffer): boolean {
   return offer.status === 'pending' && offer.availability === 'available'
 }
 
+function toMockOffer(row: CustomerOffer): MockOffer {
+  return {
+    id: row.id,
+    carrierName: row.carrierName,
+    vehicleType: row.vehicleType,
+    priceSar: row.priceSar,
+    proposedPickupAt: row.proposedPickupAt,
+    status: row.status,
+    availability: 'available',
+  }
+}
+
 export function CustomerOffers({
   requestId,
   onAccepted,
@@ -38,7 +53,10 @@ export function CustomerOffers({
   const [phase, setPhase] = useState<Phase>('loading')
   const [offers, setOffers] = useState<MockOffer[]>([])
   const [reload, setReload] = useState(0)
+  const { isPreview, profile } = useAuth()
+  const previewMode = isPreview || profile?.id === 'preview' || !isSupabaseConfigured
   const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [accepting, setAccepting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const requestKey = `${requestId}:${reload}`
@@ -50,13 +68,17 @@ export function CustomerOffers({
     setPhase('loading')
     setOffers([])
     setConfirmId(null)
+    setAccepting(false)
     setNotice(null)
     setActionError(null)
   }
 
   useEffect(() => {
     let active = true
-    void loadMockOffers(requestId)
+    const loadOffers = previewMode
+      ? loadMockOffers(requestId)
+      : listCustomerOffers(requestId).then((rows) => rows.map(toMockOffer))
+    void loadOffers
       .then((rows) => {
         if (!active) {
           return
@@ -74,22 +96,39 @@ export function CustomerOffers({
     return () => {
       active = false
     }
-  }, [requestId, reload])
+  }, [previewMode, requestId, reload])
 
-  function acceptSelected() {
-    if (!selected) {
+  async function acceptSelected() {
+    if (!selected || accepting) {
       return
     }
+    setAccepting(true)
+    setNotice(null)
+    setActionError(null)
     try {
-      setOffers(acceptPreviewShipmentOffer(requestId, selected.id))
+      if (previewMode) {
+        setOffers(acceptPreviewShipmentOffer(requestId, selected.id))
+      } else {
+        await acceptCustomerOffer(selected.id)
+        setOffers((current) =>
+          current.map((offer) => (offer.id === selected.id ? { ...offer, status: 'accepted' } : offer)),
+        )
+        try {
+          const rows = await listCustomerOffers(requestId)
+          setOffers(rows.map(toMockOffer))
+        } catch {
+          // The accept already succeeded. Keep the local accepted row.
+        }
+      }
       setConfirmId(null)
-      setActionError(null)
       setNotice(t('customer.offerAccepted'))
       onAccepted?.()
     } catch {
       setConfirmId(null)
       setNotice(null)
       setActionError(t('customer.offerUnavailable'))
+    } finally {
+      setAccepting(false)
     }
   }
 
@@ -181,7 +220,13 @@ export function CustomerOffers({
             {selected.carrierName} · {formatSAR(selected.priceSar)}
           </Text>
           <Text style={styles.muted}>{t('customer.acceptOfferMessage')}</Text>
-          <Button label={t('customer.confirmAccept')} variant="brand" onPress={acceptSelected} />
+          {accepting ? <ActivityIndicator color={colors.petrol} /> : null}
+          <Button
+            label={t('customer.confirmAccept')}
+            variant="brand"
+            onPress={() => void acceptSelected()}
+            disabled={accepting}
+          />
           <Button label={t('customer.keepComparing')} variant="secondary" onPress={() => setConfirmId(null)} />
         </View>
       ) : null}

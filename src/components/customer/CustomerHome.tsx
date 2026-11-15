@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { StatusBadge } from '@/components/shared/StatusBadge'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { statusMeta } from '@/lib/constants'
 import { formatDate, formatWeight } from '@/lib/format'
 import {
@@ -13,7 +14,13 @@ import {
   getPreviewShipmentTracking,
   pickCurrentRequestId,
 } from '@/lib/preview-requests'
-import type { CustomerRequestDetail, CustomerRequestSummary } from '@/lib/queries/requests'
+import {
+  getCustomerRequest,
+  listCustomerRequests,
+  type CustomerRequestDetail,
+  type CustomerRequestSummary,
+} from '@/lib/queries/requests'
+import { isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
@@ -59,6 +66,21 @@ function openMyRequests() {
   router.push('/customer/my-requests')
 }
 
+function fromSummary(row: CustomerRequestSummary): HomeShipment {
+  return {
+    id: row.id,
+    cargo: t('customer.packagesTitle'),
+    fromCity: row.pickupCity,
+    toCity: row.destinationCity,
+    createdAt: row.preferredPickupDate,
+    estimatedAt: row.preferredPickupDate,
+    status: row.status,
+    offerCount: row.offersCount,
+    packageCount: 0,
+    weightKg: 0,
+  }
+}
+
 function toHomeShipment(detail: CustomerRequestDetail): HomeShipment {
   const packageCount = detail.packages.reduce((sum, item) => sum + item.quantity, 0)
   const weightKg = detail.packages.reduce((sum, item) => sum + item.weightKg * item.quantity, 0)
@@ -79,29 +101,85 @@ function toHomeShipment(detail: CustomerRequestDetail): HomeShipment {
 }
 
 export function CustomerHome() {
-  const { profile } = useAuth()
+  const { isPreview, profile } = useAuth()
+  const customerId = profile?.id
+  const previewMode = isPreview || customerId === 'preview' || !isSupabaseConfigured
   const [current, setCurrent] = useState<HomeShipment | null>(null)
   const [recent, setRecent] = useState<HomeShipment[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const initial = firstName(profile?.full_name).slice(0, 1).toUpperCase()
 
-  useFocusEffect(
-    useCallback(() => {
+  const load = useCallback(() => {
+      let active = true
       setLoading(true)
-      const rows = getPreviewCustomerRequests()
-      const currentId = pickCurrentRequestId(rows)
-      const currentDetail = currentId ? getPreviewRequestDetail(currentId) : null
-      setCurrent(currentDetail ? toHomeShipment(currentDetail) : null)
-      setRecent(
-        rows
-          .slice(0, 3)
-          .map((row) => getPreviewRequestDetail(row.id))
-          .filter((row): row is CustomerRequestDetail => row !== null)
-          .map(toHomeShipment),
-      )
-      setLoading(false)
-    }, []),
-  )
+      setError(null)
+
+      async function run() {
+        try {
+          if (previewMode) {
+            const rows = getPreviewCustomerRequests()
+            const currentId = pickCurrentRequestId(rows)
+            const currentDetail = currentId ? getPreviewRequestDetail(currentId) : null
+            if (!active) {
+              return
+            }
+            setCurrent(currentDetail ? toHomeShipment(currentDetail) : null)
+            setRecent(
+              rows
+                .slice(0, 3)
+                .map((row) => getPreviewRequestDetail(row.id))
+                .filter((row): row is CustomerRequestDetail => row !== null)
+                .map(toHomeShipment),
+            )
+            return
+          }
+
+          const rows = await listCustomerRequests(customerId ?? '')
+          const currentId = pickCurrentRequestId(rows)
+          const shown = rows.slice(0, 3)
+          const ids = [...new Set([currentId, ...shown.map((row) => row.id)].filter((id): id is string => id !== null))]
+          const details = new Map<string, CustomerRequestDetail | null>()
+          await Promise.all(
+            ids.map(async (id) => {
+              try {
+                details.set(id, await getCustomerRequest(customerId ?? '', id))
+              } catch {
+                details.set(id, null)
+              }
+            }),
+          )
+          const shipmentFor = (row: CustomerRequestSummary) => {
+            const detail = details.get(row.id)
+            return detail ? toHomeShipment(detail) : fromSummary(row)
+          }
+          if (!active) {
+            return
+          }
+          const currentRow = rows.find((row) => row.id === currentId) ?? null
+          setCurrent(currentRow ? shipmentFor(currentRow) : null)
+          setRecent(shown.map(shipmentFor))
+        } catch {
+          if (!active) {
+            return
+          }
+          setCurrent(null)
+          setRecent([])
+          setError(t('customer.requestsErrorMessage'))
+        } finally {
+          if (active) {
+            setLoading(false)
+          }
+        }
+      }
+
+      void run()
+      return () => {
+        active = false
+      }
+  }, [customerId, previewMode])
+
+  useFocusEffect(load)
 
   return (
     <ScrollView
@@ -182,6 +260,18 @@ export function CustomerHome() {
       {loading ? (
         <View style={styles.heroLoading}>
           <ActivityIndicator color={colors.petrol} />
+          <Text style={styles.meta}>{t('customer.loadingRequests')}</Text>
+        </View>
+      ) : error ? (
+        <View style={styles.hero}>
+          <EmptyState title={t('customer.requestsErrorTitle')} message={error} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void load()}
+            style={styles.retry}
+          >
+            <Text style={styles.retryLabel}>{t('customer.retry')}</Text>
+          </Pressable>
         </View>
       ) : current ? (
         <Pressable
@@ -214,8 +304,14 @@ export function CustomerHome() {
         </View>
       )}
 
-      <Text style={styles.section}>{t('customer.requestsTitle')}</Text>
-      {recent.map((request) => (
+      {!loading && !error ? <Text style={styles.section}>{t('customer.requestsTitle')}</Text> : null}
+      {!loading && !error && recent.length === 0 ? (
+        <View style={styles.hero}>
+          <EmptyState title={t('customer.emptyTitle')} message={t('customer.emptyMessage')} />
+        </View>
+      ) : null}
+      {!loading && !error
+        ? recent.map((request) => (
         <Pressable
           key={request.id}
           accessibilityRole="button"
@@ -236,7 +332,8 @@ export function CustomerHome() {
           </View>
           <StatusBadge kind="request" value={request.status} />
         </Pressable>
-      ))}
+      ))
+        : null}
     </ScrollView>
   )
 }
@@ -417,6 +514,19 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     padding: spacing.lg,
     alignItems: 'center',
+    gap: spacing.sm,
+  },
+  retry: {
+    minHeight: 48,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.petrol,
+  },
+  retryLabel: {
+    color: colors.lime,
+    fontSize: 15,
+    fontWeight: '700',
   },
   heroTop: {
     flexDirection: 'row',
