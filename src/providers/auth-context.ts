@@ -11,7 +11,10 @@ export type AppProfile = {
   account_status: 'active' | 'suspended'
   /** Customers are always allowed. Carriers are allowed only when license_verified_at is set. */
   carrierVerified: boolean
-  /** Carriers: verified when license_verified_at is set, otherwise pending. */
+  /**
+   * Carriers: verified when license_verified_at is set.
+   * Pending when license_number is set and license_verified_at is null.
+   */
   carrierVerificationStatus?: CarrierVerificationStatus
   /** profiles.license_number. Null when the account has no licence on file. */
   license_number?: string | null
@@ -42,11 +45,6 @@ export type AuthContextValue = {
     carrierVerified?: boolean
     carrierVerificationStatus?: CarrierVerificationStatus
   }) => void
-  /**
-   * Frontend-only: update a rejected license and move status back to pending.
-   * No-op outside local mock sessions.
-   */
-  resubmitCarrierLicense: (transportLicense: string) => { ok: true } | { ok: false; reason: string }
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

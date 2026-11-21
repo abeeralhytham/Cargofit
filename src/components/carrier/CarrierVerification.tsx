@@ -1,15 +1,9 @@
 import { t } from '@/lib/i18n'
-import { useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { Badge } from '@/components/ui/Badge'
-import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { TextField } from '@/components/ui/TextField'
-import {
-  resolveCarrierVerificationStatus,
-  type CarrierVerificationStatus,
-} from '@/lib/carrier-verification'
+import { carrierLicenceStatus, type CarrierVerificationStatus } from '@/lib/carrier-verification'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
@@ -18,18 +12,12 @@ function statusLabel(status: CarrierVerificationStatus): string {
   if (status === 'verified') {
     return t('carrier.verifiedStatus')
   }
-  if (status === 'rejected') {
-    return t('carrier.rejectedStatus')
-  }
   return t('carrier.pendingVerification')
 }
 
 function statusColor(status: CarrierVerificationStatus): string {
   if (status === 'verified') {
     return colors.success
-  }
-  if (status === 'rejected') {
-    return colors.danger
   }
   return colors.warning
 }
@@ -38,17 +26,11 @@ function statusBody(status: CarrierVerificationStatus): string {
   if (status === 'verified') {
     return t('carrier.verificationVerifiedBody')
   }
-  if (status === 'rejected') {
-    return t('carrier.verificationRejectedBody')
-  }
   return t('carrier.verificationPendingBody')
 }
 
 export function CarrierVerification() {
-  const { profile, resubmitCarrierLicense } = useAuth()
-  const [draftLicense, setDraftLicense] = useState(profile?.transportLicense ?? '')
-  const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const { profile } = useAuth()
 
   if (!profile || profile.role !== 'carrier') {
     return (
@@ -58,60 +40,20 @@ export function CarrierVerification() {
     )
   }
 
-  const status = resolveCarrierVerificationStatus(
-    profile.carrierVerificationStatus,
-    profile.carrierVerified,
-  )
-  const license = profile.transportLicense?.trim() || t('common.emptyValue')
-
-  function onResubmit() {
-    setError(null)
-    setNotice(null)
-    const result = resubmitCarrierLicense(draftLicense)
-    if (!result.ok) {
-      setError(t('carrier.licenseResubmitError'))
-      return
-    }
-    setNotice(t('carrier.licenseResubmitted'))
-  }
+  const status = carrierLicenceStatus(profile)
+  const license = profile.license_number?.trim() || t('common.emptyValue')
 
   return (
-    <ScrollView
-      style={styles.scroll}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-    >
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <Text style={styles.title}>{t('carrier.verificationScreenTitle')}</Text>
       <Text style={styles.hint}>{t('carrier.verificationScreenHint')}</Text>
 
-      <View style={[styles.card, status === 'rejected' ? styles.cardRejected : null]}>
-        <Badge label={statusLabel(status)} color={statusColor(status)} />
+      <View style={styles.card}>
+        {status ? <Badge label={statusLabel(status)} color={statusColor(status)} /> : null}
         <Text style={styles.caption}>{t('auth.license')}</Text>
         <Text style={styles.license}>{license}</Text>
-        <Text style={styles.body}>{statusBody(status)}</Text>
+        <Text style={styles.body}>{status ? statusBody(status) : t('carrier.offersLockedMessage')}</Text>
       </View>
-
-      {status === 'rejected' ? (
-        <View style={styles.card}>
-          <Text style={styles.section}>{t('carrier.updateLicenseTitle')}</Text>
-          <Text style={styles.muted}>{t('carrier.updateLicenseHint')}</Text>
-          <TextField
-            label={t('auth.license')}
-            value={draftLicense}
-            onChangeText={(value) => {
-              setDraftLicense(value)
-              setError(null)
-            }}
-            autoCapitalize="characters"
-          />
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-          {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-          <Button label={t('carrier.resubmitLicense')} variant="brand" onPress={onResubmit} />
-        </View>
-      ) : null}
-
-      {status === 'pending' && notice ? <Text style={styles.notice}>{notice}</Text> : null}
     </ScrollView>
   )
 }
@@ -142,9 +84,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  cardRejected: {
-    borderColor: colors.danger,
-  },
   caption: {
     color: colors.textMuted,
     fontSize: 12,
@@ -158,24 +97,5 @@ const styles = StyleSheet.create({
   body: {
     color: colors.textMuted,
     fontSize: 14,
-  },
-  section: {
-    color: colors.petrol,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  muted: {
-    color: colors.textMuted,
-    fontSize: 13,
-  },
-  error: {
-    color: colors.danger,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  notice: {
-    color: colors.success,
-    fontSize: 14,
-    fontWeight: '600',
   },
 })

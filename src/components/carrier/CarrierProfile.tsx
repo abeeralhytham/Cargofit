@@ -8,10 +8,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
-import {
-  resolveCarrierVerificationStatus,
-  type CarrierVerificationStatus,
-} from '@/lib/carrier-verification'
+import { carrierLicenceStatus, type CarrierVerificationStatus } from '@/lib/carrier-verification'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
@@ -25,18 +22,12 @@ function verificationLabel(status: CarrierVerificationStatus): string {
   if (status === 'verified') {
     return t('carrier.verifiedStatus')
   }
-  if (status === 'rejected') {
-    return t('carrier.rejectedStatus')
-  }
   return t('carrier.pendingVerification')
 }
 
 function verificationColor(status: CarrierVerificationStatus): string {
   if (status === 'verified') {
     return colors.success
-  }
-  if (status === 'rejected') {
-    return colors.danger
   }
   return colors.warning
 }
@@ -53,13 +44,10 @@ export function CarrierProfile() {
     )
   }
 
-  const verification = resolveCarrierVerificationStatus(
-    profile.carrierVerificationStatus,
-    profile.carrierVerified,
-  )
+  const verification = carrierLicenceStatus(profile)
   const email = session?.user.email || profile.email || t('common.emptyValue')
   const phone = profile.phone.trim() || t('common.emptyValue')
-  const license = profile.transportLicense?.trim() || t('common.emptyValue')
+  const license = profile.license_number?.trim() || t('common.emptyValue')
 
   async function onSignOut() {
     await signOut()
@@ -80,7 +68,9 @@ export function CarrierProfile() {
             <View style={styles.badges}>
               <StatusBadge kind="role" value={profile.role} />
               <StatusBadge kind="account" value={profile.account_status} />
-              <Badge label={verificationLabel(verification)} color={verificationColor(verification)} />
+              {verification ? (
+                <Badge label={verificationLabel(verification)} color={verificationColor(verification)} />
+              ) : null}
             </View>
           </View>
         </View>
@@ -95,30 +85,23 @@ export function CarrierProfile() {
             profile.account_status === 'suspended' ? t('status.account.suspended') : t('status.account.active')
           }
         />
-        <ProfileLine label={t('carrier.verificationLabel')} value={verificationLabel(verification)} />
+        <ProfileLine
+          label={t('carrier.verificationLabel')}
+          value={verification ? verificationLabel(verification) : t('common.emptyValue')}
+        />
 
-        <View
-          style={[
-            styles.notice,
-            verification === 'verified' ? styles.noticeVerified : null,
-            verification === 'rejected' ? styles.noticeRejected : null,
-          ]}
-        >
-          <Text style={styles.noticeTitle}>
-            {verification === 'verified'
-              ? t('carrier.verifiedStatus')
-              : verification === 'rejected'
-                ? t('carrier.rejectedNoticeTitle')
-                : t('carrier.verificationNoticeTitle')}
-          </Text>
-          <Text style={styles.noticeBody}>
-            {verification === 'verified'
-              ? t('carrier.verifiedNoticeMessage')
-              : verification === 'rejected'
-                ? t('carrier.rejectedNoticeMessage')
+        {verification ? (
+          <View style={[styles.notice, verification === 'verified' ? styles.noticeVerified : null]}>
+            <Text style={styles.noticeTitle}>
+              {verification === 'verified' ? t('carrier.verifiedStatus') : t('carrier.verificationNoticeTitle')}
+            </Text>
+            <Text style={styles.noticeBody}>
+              {verification === 'verified'
+                ? t('carrier.verifiedNoticeMessage')
                 : t('carrier.verificationNoticeMessage')}
-          </Text>
-        </View>
+            </Text>
+          </View>
+        ) : null}
 
         <Button
           label={t('carrier.openVerification')}
@@ -237,9 +220,6 @@ const styles = StyleSheet.create({
   },
   noticeVerified: {
     borderColor: colors.border,
-  },
-  noticeRejected: {
-    borderColor: colors.danger,
   },
   noticeTitle: {
     color: colors.petrol,

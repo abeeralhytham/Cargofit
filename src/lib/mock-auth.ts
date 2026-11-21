@@ -9,7 +9,7 @@
  * - suspended.customer@cargofit.app / suspend123 — suspended customer
  * - suspended.carrier@cargofit.app / suspend123 — suspended carrier
  * - unverified.carrier@cargofit.app / unverified123 — pending verification carrier
- * - rejected.carrier@cargofit.app / rejected123 — rejected license carrier
+ * - rejected.carrier@cargofit.app / rejected123 — carrier with a licence number that is not verified
  */
 
 import type { CarrierVerificationStatus } from '@/lib/carrier-verification'
@@ -99,7 +99,7 @@ export const MOCK_ACCOUNTS: readonly MockAccount[] = [
     transportLicense: 'TL-70001',
     account_status: 'active',
     carrierVerified: false,
-    carrierVerificationStatus: 'rejected',
+    carrierVerificationStatus: 'pending',
   },
 ] as const
 

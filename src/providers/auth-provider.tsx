@@ -2,6 +2,7 @@ import { t } from '@/lib/i18n'
 import type { Session } from '@supabase/supabase-js'
 import { useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
+import { carrierLicenceStatus } from '@/lib/carrier-verification'
 import {
   canUsePreview,
   createLocalSessionProfile,
@@ -44,7 +45,13 @@ function readProfile(value: unknown): AppProfile | null {
     role,
     account_status,
     carrierVerified,
-    carrierVerificationStatus: role === 'carrier' ? (carrierVerified ? 'verified' : 'pending') : 'verified',
+    carrierVerificationStatus:
+      role === 'carrier'
+        ? (carrierLicenceStatus({
+            license_number: licenseNumber,
+            license_verified_at: licenseVerifiedAt,
+          }) ?? undefined)
+        : 'verified',
     license_number: licenseNumber,
     license_verified_at: licenseVerifiedAt,
   }
@@ -185,27 +192,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setPreviewProfile(createLocalSessionProfile(options))
   }, [])
 
-  /** Rejected carriers can update the license and resubmit for local review. */
-  const resubmitCarrierLicense = useCallback((transportLicense: string) => {
-    const license = transportLicense.trim()
-    if (license.length < 3) {
-      return { ok: false as const, reason: 'missing_license' }
-    }
-    if (!previewProfile || previewProfile.role !== 'carrier') {
-      return { ok: false as const, reason: 'not_local_carrier' }
-    }
-    if (previewProfile.carrierVerificationStatus !== 'rejected') {
-      return { ok: false as const, reason: 'not_rejected' }
-    }
-    setPreviewProfile({
-      ...previewProfile,
-      transportLicense: license,
-      carrierVerified: false,
-      carrierVerificationStatus: 'pending',
-    })
-    return { ok: true as const }
-  }, [previewProfile])
-
   const isPreview = previewProfile !== null
   const profile = isPreview ? previewProfile : realProfile
   const loading = isPreview
@@ -222,7 +208,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       enterPreview,
       enterLocalSession,
-      resubmitCarrierLicense,
     }),
     [
       authMessage,
@@ -231,7 +216,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isPreview,
       loading,
       profile,
-      resubmitCarrierLicense,
       session,
       signOut,
     ],

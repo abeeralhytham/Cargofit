@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { resolveCarrierVerificationStatus } from '@/lib/carrier-verification'
+import { carrierLicenceStatus } from '@/lib/carrier-verification'
 import { listActiveCarrierShipments } from '@/lib/preview-carrier-shipments'
 import { listCarrierActiveShipments, type ActiveShipmentRow } from '@/lib/queries/shipments'
 import type { RequestStatus } from '@/lib/queries/requests'
@@ -45,11 +45,8 @@ export function CarrierHome() {
   const carrierId = profile?.id
   const previewMode = isPreview || carrierId === 'preview' || !isSupabaseConfigured
   const initial = firstName(profile?.full_name).slice(0, 1).toUpperCase()
-  const verification =
-    profile?.role === 'carrier'
-      ? resolveCarrierVerificationStatus(profile.carrierVerificationStatus, profile.carrierVerified)
-      : 'verified'
-  const showVerificationNotice = verification === 'pending' || verification === 'rejected'
+  const verification = profile?.role === 'carrier' ? carrierLicenceStatus(profile) : null
+  const showVerificationNotice = verification === 'pending'
   const [shipments, setShipments] = useState<ActiveShipmentRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -124,26 +121,11 @@ export function CarrierHome() {
           accessibilityRole="button"
           accessibilityLabel={t('carrier.openVerification')}
           onPress={() => router.push('/carrier/verification')}
-          style={[styles.notice, verification === 'rejected' ? styles.noticeRejected : null]}
+          style={styles.notice}
         >
-          <Text
-            style={[
-              styles.noticeBadge,
-              verification === 'rejected' ? styles.noticeBadgeRejected : null,
-            ]}
-          >
-            {verification === 'rejected' ? t('carrier.rejectedStatus') : t('carrier.pendingVerification')}
-          </Text>
-          <Text style={styles.noticeTitle}>
-            {verification === 'rejected'
-              ? t('carrier.rejectedNoticeTitle')
-              : t('carrier.verificationNoticeTitle')}
-          </Text>
-          <Text style={styles.noticeBody}>
-            {verification === 'rejected'
-              ? t('carrier.rejectedNoticeMessage')
-              : t('carrier.verificationNoticeMessage')}
-          </Text>
+          <Text style={styles.noticeBadge}>{t('carrier.pendingVerification')}</Text>
+          <Text style={styles.noticeTitle}>{t('carrier.verificationNoticeTitle')}</Text>
+          <Text style={styles.noticeBody}>{t('carrier.verificationNoticeMessage')}</Text>
         </Pressable>
       ) : null}
 
@@ -339,9 +321,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.lime,
   },
-  noticeRejected: {
-    borderColor: colors.danger,
-  },
   noticeBadge: {
     alignSelf: 'flex-start',
     backgroundColor: colors.lime,
@@ -352,10 +331,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     fontSize: 12,
     fontWeight: '700',
-  },
-  noticeBadgeRejected: {
-    backgroundColor: colors.danger,
-    color: '#FFFFFF',
   },
   noticeTitle: {
     color: colors.petrol,
