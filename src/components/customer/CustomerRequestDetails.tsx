@@ -77,8 +77,9 @@ function display(value: string) {
 }
 
 export function CustomerRequestDetails({ requestId }: { requestId: string }) {
-  const { isPreview, profile } = useAuth()
+  const { session, isPreview, profile } = useAuth()
   const customerId = profile?.id
+  const previewActions = session === null && (isPreview || customerId === 'preview')
   const [request, setRequest] = useState<CustomerRequestDetail | null>(null)
   const [missing, setMissing] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -222,14 +223,14 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
     }
     if (confirm === 'reopen') {
       void run(() => {
-        if (isPreview || customerId === 'preview') {
+        if (previewActions) {
           return reopenPreviewRequest(request.id)
         }
         return reopenCustomerRequest(customerId ?? '', request.id)
       }, t('customer.requestReopened'))
     } else {
       void run(() => {
-        if (isPreview || customerId === 'preview') {
+        if (previewActions) {
           return cancelPreviewRequest(request.id)
         }
         return cancelCustomerRequest(customerId ?? '', request.id)

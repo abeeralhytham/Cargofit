@@ -15,9 +15,10 @@
  * supabase.rpc('reopen_request', { p_request })
  *   Only when status is 'offered'. Rejects pending offers and returns the
  *   request to 'open' so it can be edited.
- * supabase.rpc('cancel_request', { p_request, p_reason })
+ * supabase.rpc('cancel_request', { p_request })
  *   Customer may cancel when status is 'open', 'offered', or 'confirmed'.
- *   After pickup the database rejects the call.
+ *   p_reason stays null. The database requires a reason only for an admin.
+ *   late_cancellation is set by the database. After pickup the call is rejected.
  *
  * Do not call Supabase in preview mode.
  * Preview rows live in src/lib/preview-requests.ts.
@@ -58,9 +59,6 @@ export type RequestEdits = {
 }
 
 export type CancellationWindow = 'free' | 'late' | 'closed'
-
-const LATE_CANCEL_REASON = 'Late cancellation: within 24 hours of the preferred pickup.'
-const FREE_CANCEL_REASON = 'Cancelled more than 24 hours before the preferred pickup.'
 
 export function canEditRequest(status: RequestStatus): boolean {
   return status === 'open'
@@ -264,16 +262,18 @@ export async function listCustomerRequests(customerId: string): Promise<Customer
 }
 
 const DETAIL_COLUMNS =
-  'id, ref_no, pickup_address, pickup_city, destination_address, destination_city, preferred_pickup_date, status, cancel_reason, created_at'
+  'id, ref_no, pickup_address, pickup_city, destination_address, destination_city, preferred_pickup_date, status, late_cancellation, created_at'
 
-function readCancellation(status: RequestStatus, reason: string): 'free' | 'late' | null {
+function readLateCancellation(value: unknown): boolean {
+  return value === true
+}
+
+/** Cancelled rows use late_cancellation. The reason text is not classified. */
+function readCancellation(status: RequestStatus, late: boolean): 'free' | 'late' | null {
   if (status !== 'cancelled') {
     return null
   }
-  if (reason.startsWith('Late cancellation')) {
-    return 'late'
-  }
-  return reason.trim() === '' ? null : 'free'
+  return late ? 'late' : 'free'
 }
 
 function parseDetail(value: unknown, packages: ShipmentPackage[]): CustomerRequestDetail | null {
@@ -287,7 +287,7 @@ function parseDetail(value: unknown, packages: ShipmentPackage[]): CustomerReque
     pickupAddress: readText(row.pickup_address),
     destinationAddress: readText(row.destination_address),
     packages,
-    cancellation: readCancellation(summary.status, readText(row.cancel_reason)),
+    cancellation: readCancellation(summary.status, readLateCancellation(row.late_cancellation)),
     createdAt: readText(row.created_at),
   }
 }
@@ -449,14 +449,10 @@ export async function cancelCustomerRequest(customerId: string, requestId: strin
   if (!current) {
     throw new Error('not_found')
   }
-  const window = cancellationWindow(current.status, current.preferredPickupDate)
-  if (window === 'closed') {
+  if (cancellationWindow(current.status, current.preferredPickupDate) === 'closed') {
     throw new Error('cancel_closed')
   }
-  const { error } = await supabase.rpc('cancel_request', {
-    p_request: requestId,
-    p_reason: window === 'late' ? LATE_CANCEL_REASON : FREE_CANCEL_REASON,
-  })
+  const { error } = await supabase.rpc('cancel_request', { p_request: requestId })
   if (error) {
     throw new Error(error.message)
   }
@@ -464,5 +460,5 @@ export async function cancelCustomerRequest(customerId: string, requestId: strin
   if (!next) {
     throw new Error('not_found')
   }
-  return { ...next, cancellation: next.cancellation ?? window }
+  return next
 }
