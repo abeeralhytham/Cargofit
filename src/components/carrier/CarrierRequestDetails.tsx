@@ -9,6 +9,7 @@ import { formatDate, formatDistanceKm, formatVolume, formatWeight } from '@/lib/
 import { getPreviewCompatibleDetail } from '@/lib/preview-compatible'
 import type { ShipmentPackage } from '@/lib/queries/packages'
 import { extraDistanceKm, getCompatibleRequestDetail, type CompatibleRequestDetail } from '@/lib/queries/trips'
+import { isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
@@ -20,8 +21,9 @@ function packageVolume(item: ShipmentPackage): number {
 }
 
 export function CarrierRequestDetails({ requestId, tripId }: { requestId: string; tripId: string }) {
-  const { isPreview, profile } = useAuth()
+  const { session, isPreview, profile } = useAuth()
   const carrierId = profile?.id
+  const previewMode = session === null && (isPreview || carrierId === 'preview' || !isSupabaseConfigured)
   const canSubmitOffer = profile?.role !== 'carrier' || profile.carrierVerified
   const [detail, setDetail] = useState<CompatibleRequestDetail | null>(null)
   const [missing, setMissing] = useState(false)
@@ -44,10 +46,9 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
         setLoading(true)
       }
       try {
-        const next =
-          isPreview || carrierId === 'preview'
-            ? getPreviewCompatibleDetail(tripId, requestId)
-            : await getCompatibleRequestDetail(carrierId ?? '', tripId, requestId)
+        const next = previewMode
+          ? getPreviewCompatibleDetail(tripId, requestId)
+          : await getCompatibleRequestDetail(carrierId ?? '', tripId, requestId)
         setDetail(next)
         setMissing(next === null)
         setError(null)
@@ -59,7 +60,7 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
         setRefreshing(false)
       }
     },
-    [carrierId, isPreview, requestId, tripId],
+    [carrierId, previewMode, requestId, tripId],
   )
 
   useFocusEffect(
