@@ -17,7 +17,7 @@ import { ShipmentTimeline } from '@/components/customer/ShipmentTimeline'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TextField } from '@/components/ui/TextField'
-import { formatDate, formatDimensions, formatVolume, formatWeight } from '@/lib/format'
+import { formatDate, formatDimensions, formatShipmentRef, formatVolume, formatWeight } from '@/lib/format'
 import {
   cancelPreviewRequest,
   getPreviewRequestDetail,
@@ -116,7 +116,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
         }
         const tracking =
           isPreview || customerId === 'preview' ? getPreviewShipmentTracking(requestId) : null
-        setTimelineCreatedAt(tracking?.createdAt ?? null)
+        setTimelineCreatedAt(next?.createdAt.trim() ? next.createdAt : (tracking?.createdAt ?? null))
         setTimelineEvents(tracking?.events ?? [])
         setTimelineCarrier(tracking?.carrier ?? null)
         setTimelineDocument(tracking?.transportDocument ?? null)
@@ -142,10 +142,10 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
     }, [load]),
   )
 
-  function applyTracking(requestId: string) {
+  function applyTracking(next: CustomerRequestDetail) {
     const tracking =
-      isPreview || customerId === 'preview' ? getPreviewShipmentTracking(requestId) : null
-    setTimelineCreatedAt(tracking?.createdAt ?? null)
+      isPreview || customerId === 'preview' ? getPreviewShipmentTracking(next.id) : null
+    setTimelineCreatedAt(next.createdAt.trim() ? next.createdAt : (tracking?.createdAt ?? null))
     setTimelineEvents(tracking?.events ?? [])
     setTimelineCarrier(tracking?.carrier ?? null)
     setTimelineDocument(tracking?.transportDocument ?? null)
@@ -162,7 +162,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
       setError(null)
       setEditing(false)
       setNotice(message)
-      applyTracking(next.id)
+      applyTracking(next)
     } catch (err) {
       const text = err instanceof Error && err.message.trim() !== '' ? requestErrorText(err.message) : t('customer.requestsErrorMessage')
       setFormError(text)
@@ -295,7 +295,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
           </View>
           <View style={styles.titleCopy}>
             <Text style={styles.caption}>{t('customer.requestNumber')}</Text>
-            <Text style={styles.title}>{request.id}</Text>
+            <Text style={styles.title}>{formatShipmentRef(request.refNo) || t('common.emptyValue')}</Text>
           </View>
         </View>
         <StatusBadge kind="request" value={request.status} />
@@ -410,7 +410,11 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
         transportDocument={timelineDocument}
       />
 
-      <CustomerOffers requestId={request.id} onAccepted={() => void load('focus')} />
+      <CustomerOffers
+        requestId={request.id}
+        shipmentRef={formatShipmentRef(request.refNo)}
+        onAccepted={() => void load('focus')}
+      />
 
       {notice ? <Text style={styles.note}>{notice}</Text> : null}
       {formError ? <Text style={styles.late}>{formError}</Text> : null}

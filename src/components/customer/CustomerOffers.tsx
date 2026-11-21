@@ -45,9 +45,12 @@ function toMockOffer(row: CustomerOffer): MockOffer {
 
 export function CustomerOffers({
   requestId,
+  shipmentRef = '',
   onAccepted,
 }: {
   requestId: string
+  /** Display number such as CF-000123. The request UUID stays in requestId. */
+  shipmentRef?: string
   onAccepted?: () => void
 }) {
   const [phase, setPhase] = useState<Phase>('loading')
@@ -135,7 +138,10 @@ export function CustomerOffers({
   return (
     <View style={styles.wrap}>
       <View style={styles.heading}>
-        <Text style={styles.section}>{t('customer.offersCompareTitle')}</Text>
+        <Text style={styles.section}>
+          {t('customer.offersCompareTitle')}
+          {shipmentRef.trim() !== '' ? ` · ${shipmentRef}` : ''}
+        </Text>
         {phase === 'ready' && offers.length > 0 ? <Text style={styles.muted}>{t('customer.offersSortedByPrice')}</Text> : null}
       </View>
 

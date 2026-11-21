@@ -31,6 +31,8 @@ export type RequestStatus = keyof typeof requestStatus
 
 export type CustomerRequestSummary = {
   id: string
+  /** shipment_requests.ref_no. Null when the column could not be read. */
+  refNo: number | null
   pickupCity: string
   destinationCity: string
   preferredPickupDate: string
@@ -43,6 +45,8 @@ export type CustomerRequestDetail = CustomerRequestSummary & {
   destinationAddress: string
   packages: ShipmentPackage[]
   cancellation: 'free' | 'late' | null
+  /** shipment_requests.created_at. Empty when the column could not be read. */
+  createdAt: string
 }
 
 export type RequestEdits = {
@@ -124,7 +128,7 @@ export function validateRequestEdits(edits: RequestEdits): string | null {
   return null
 }
 
-const REQUEST_COLUMNS = 'id, pickup_city, destination_city, preferred_pickup_date, status'
+const REQUEST_COLUMNS = 'id, ref_no, pickup_city, destination_city, preferred_pickup_date, status'
 
 function assertRealCustomer(customerId: string) {
   if (customerId === 'preview') {
@@ -141,6 +145,14 @@ function isRequestStatus(value: unknown): value is RequestStatus {
 
 function readText(value: unknown): string {
   return typeof value === 'string' ? value : ''
+}
+
+function readRefNo(value: unknown): number | null {
+  const parsed = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : Number.NaN
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return null
+  }
+  return Math.trunc(parsed)
 }
 
 function readOffersCount(value: unknown): number {
@@ -163,6 +175,7 @@ function parseRequestRow(value: unknown): CustomerRequestSummary | null {
   }
   return {
     id: row.id,
+    refNo: readRefNo(row.ref_no),
     pickupCity: readText(row.pickup_city),
     destinationCity: readText(row.destination_city),
     preferredPickupDate: readText(row.preferred_pickup_date),
@@ -251,7 +264,7 @@ export async function listCustomerRequests(customerId: string): Promise<Customer
 }
 
 const DETAIL_COLUMNS =
-  'id, pickup_address, pickup_city, destination_address, destination_city, preferred_pickup_date, status, cancel_reason'
+  'id, ref_no, pickup_address, pickup_city, destination_address, destination_city, preferred_pickup_date, status, cancel_reason, created_at'
 
 function readCancellation(status: RequestStatus, reason: string): 'free' | 'late' | null {
   if (status !== 'cancelled') {
@@ -275,6 +288,7 @@ function parseDetail(value: unknown, packages: ShipmentPackage[]): CustomerReque
     destinationAddress: readText(row.destination_address),
     packages,
     cancellation: readCancellation(summary.status, readText(row.cancel_reason)),
+    createdAt: readText(row.created_at),
   }
 }
 
@@ -316,13 +330,17 @@ export async function getCustomerRequest(customerId: string, requestId: string):
   return parseDetail(row, packages)
 }
 
-function readInsertedId(data: unknown): string | null {
+function readInsertedRow(data: unknown): { id: string; refNo: number | null } | null {
   const row = Array.isArray(data) ? data[0] : data
   if (!row || typeof row !== 'object' || !('id' in row)) {
     return null
   }
   const id = (row as { id: unknown }).id
-  return typeof id === 'string' && id.trim() !== '' ? id : null
+  if (typeof id !== 'string' || id.trim() === '') {
+    return null
+  }
+  const refNo = 'ref_no' in row ? readRefNo((row as { ref_no: unknown }).ref_no) : null
+  return { id, refNo }
 }
 
 /**
@@ -330,7 +348,10 @@ function readInsertedId(data: unknown): string | null {
  * Status and cancellation columns are left to the database defaults.
  * Coordinates stay null until maps exist.
  */
-export async function createCustomerRequest(customerId: string, edits: RequestEdits): Promise<string> {
+export async function createCustomerRequest(
+  customerId: string,
+  edits: RequestEdits,
+): Promise<{ id: string; refNo: number | null }> {
   assertRealCustomer(customerId)
   if (!supabase) {
     throw new Error('Supabase is not configured')
@@ -353,15 +374,15 @@ export async function createCustomerRequest(customerId: string, edits: RequestEd
       destination_lng: null,
       preferred_pickup_date: edits.preferredPickupDate.trim(),
     })
-    .select('id')
+    .select('id, ref_no')
   if (error) {
     throw new Error(error.message)
   }
-  const id = readInsertedId(data)
-  if (!id) {
+  const created = readInsertedRow(data)
+  if (!created) {
     throw new Error('create_unconfirmed')
   }
-  return id
+  return created
 }
 
 export async function updateCustomerRequest(

@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TextField } from '@/components/ui/TextField'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatShipmentRef } from '@/lib/format'
 import { createPreviewRequest } from '@/lib/preview-requests'
 import {
   insertRequestPackages,
@@ -263,13 +263,16 @@ export function CustomerNewRequest() {
   const keySeq = useRef(1)
   const savingRef = useRef(false)
   const pendingIdRef = useRef<string | null>(null)
+  const pendingRefRef = useRef<number | null>(null)
   const [edits, setEdits] = useState<RequestEdits>(emptyEdits)
   const [packages, setPackages] = useState<PackageDraft[]>(() => [emptyPackage('pkg-0')])
   const [errors, setErrors] = useState<FieldErrors>(blankErrors)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [pendingRequestId, setPendingRequestId] = useState<string | null>(null)
+  const [pendingRef, setPendingRef] = useState<number | null>(null)
   const [postedId, setPostedId] = useState<string | null>(null)
+  const [postedRef, setPostedRef] = useState<number | null>(null)
   const routeLocked = pendingRequestId !== null
 
   function changeRoute(key: keyof RequestEdits, value: string) {
@@ -310,12 +313,15 @@ export function CustomerNewRequest() {
     })
   }
 
-  function finish(id: string) {
+  function finish(id: string, refNo: number | null) {
     const key = `pkg-${keySeq.current}`
     keySeq.current += 1
     pendingIdRef.current = null
+    pendingRefRef.current = null
     setPendingRequestId(null)
+    setPendingRef(null)
     setPostedId(id)
+    setPostedRef(refNo)
     setFormError(null)
     setErrors(blankErrors())
     setEdits(emptyEdits())
@@ -334,7 +340,8 @@ export function CustomerNewRequest() {
     setFormError(null)
     try {
       if (isPreview || customerId === 'preview') {
-        finish(createPreviewRequest(nextEdits, nextPackages).id)
+        const created = createPreviewRequest(nextEdits, nextPackages)
+        finish(created.id, created.refNo)
         return
       }
       if (!customerId || customerId.trim() === '') {
@@ -342,10 +349,15 @@ export function CustomerNewRequest() {
         return
       }
       let requestId = pendingIdRef.current
+      let refNo = pendingRefRef.current
       if (!requestId) {
-        requestId = await createCustomerRequest(customerId, nextEdits)
+        const created = await createCustomerRequest(customerId, nextEdits)
+        requestId = created.id
+        refNo = created.refNo
         pendingIdRef.current = requestId
+        pendingRefRef.current = refNo
         setPendingRequestId(requestId)
+        setPendingRef(refNo)
       }
       try {
         await insertRequestPackages(requestId, nextPackages)
@@ -356,7 +368,7 @@ export function CustomerNewRequest() {
           return
         }
       }
-      finish(requestId)
+      finish(requestId, refNo)
     } catch (err) {
       setFormError(submissionText(err))
     } finally {
@@ -478,7 +490,7 @@ export function CustomerNewRequest() {
         <Card>
           <Text style={styles.note}>{t('customer.requestPosted')}</Text>
           <Text style={styles.requestId}>
-            {t('customer.requestNumber')}: {postedId}
+            {t('customer.requestNumber')}: {formatShipmentRef(postedRef) || t('common.emptyValue')}
           </Text>
           <Button label={t('customer.viewPostedRequest')} variant="brand" onPress={() => openRequest(postedId)} disabled={saving} />
         </Card>
@@ -486,7 +498,7 @@ export function CustomerNewRequest() {
 
       {pendingRequestId ? (
         <Text style={styles.note}>
-          {t('customer.packagesRetryHint')} {t('customer.requestNumber')}: {pendingRequestId}
+          {t('customer.packagesRetryHint')} {t('customer.requestNumber')}: {formatShipmentRef(pendingRef) || t('common.emptyValue')}
         </Text>
       ) : null}
       {formError ? <Text style={text.error}>{formError}</Text> : null}
