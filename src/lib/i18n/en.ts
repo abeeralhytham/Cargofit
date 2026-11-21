@@ -513,6 +513,7 @@ export const en = {
     statusUpdatedPickedUp: 'Shipment marked as picked up.',
     statusUpdatedInTransit: 'Shipment marked as in transit.',
     statusUpdatedDelivered: 'Shipment marked as delivered.',
+    statusAlreadyUpdated: 'This shipment was already updated. The latest status is shown.',
     shipmentClosedActions: 'This shipment has no further status updates.',
     activeShipmentsTitle: 'Active shipments',
     activeShipmentsHint: 'Shipments assigned to your trips',

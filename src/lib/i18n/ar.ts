@@ -513,6 +513,7 @@ export const ar = {
     statusUpdatedPickedUp: 'تم تأكيد استلام الشحنة.',
     statusUpdatedInTransit: 'تم تحديث الشحنة إلى قيد النقل.',
     statusUpdatedDelivered: 'تم تأكيد تسليم الشحنة.',
+    statusAlreadyUpdated: 'تم تحديث حالة هذه الشحنة مسبقًا. تظهر الحالة الحالية الآن.',
     shipmentClosedActions: 'لا توجد تحديثات حالة أخرى لهذه الشحنة.',
     activeShipmentsTitle: 'الشحنات النشطة',
     activeShipmentsHint: 'الشحنات المرتبطة برحلاتك',

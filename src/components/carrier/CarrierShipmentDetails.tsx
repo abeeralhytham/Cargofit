@@ -23,7 +23,12 @@ import {
   type CarrierShipmentPackage,
 } from '@/lib/preview-carrier-shipments'
 import type { RequestStatus } from '@/lib/queries/requests'
-import { getCarrierShipment, type CarrierShipmentDetail } from '@/lib/queries/shipments'
+import {
+  advanceCarrierShipmentStatus,
+  getCarrierShipment,
+  setCarrierTransportDocument,
+  type CarrierShipmentDetail,
+} from '@/lib/queries/shipments'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
@@ -114,24 +119,53 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
     setBusy(false)
   }
 
-  function applyUpdate() {
+  async function applyUpdate() {
     if (!shipment || !confirmNext || busy) {
       return
     }
-    if (confirmNext === 'picked_up' && documentNumber.trim() === '') {
+    const document = documentNumber.trim()
+    if (confirmNext === 'picked_up' && document === '') {
       setDocumentError(t('carrier.transportDocumentRequired'))
       return
     }
     setBusy(true)
     try {
-      const next = advanceCarrierShipment(shipment.shipment_id, {
-        transportDocument: documentNumber,
-      })
-      setShipment(next)
-      setNotice(successMessage(next.status))
+      if (previewMode) {
+        const next = advanceCarrierShipment(shipment.shipment_id, {
+          transportDocument: documentNumber,
+        })
+        setShipment(next)
+        setNotice(successMessage(next.status))
+        setConfirmNext(null)
+        setDocumentError(null)
+        setPhase('ready')
+        return
+      }
+      const expected = shipment.status
+      if ((expected === 'confirmed' || expected === 'picked_up') && document !== '') {
+        await setCarrierTransportDocument(shipment.shipment_id, document)
+      }
+      try {
+        await advanceCarrierShipmentStatus(shipment.shipment_id, expected)
+      } catch (err) {
+        const message = err instanceof Error ? err.message : ''
+        if (!message.includes('Status already updated')) {
+          throw err
+        }
+        const fresh = await getCarrierShipment(carrierId, shipment.shipment_id)
+        setShipment(fresh)
+        setPhase(fresh ? 'ready' : 'empty')
+        setConfirmNext(null)
+        setDocumentError(null)
+        setNotice(t('carrier.statusAlreadyUpdated'))
+        return
+      }
+      const fresh = await getCarrierShipment(carrierId, shipment.shipment_id)
+      setShipment(fresh)
+      setPhase(fresh ? 'ready' : 'empty')
+      setNotice(fresh ? successMessage(fresh.status) : null)
       setConfirmNext(null)
       setDocumentError(null)
-      setPhase('ready')
     } catch (err) {
       const code = err instanceof Error ? err.message : ''
       setDocumentError(
@@ -224,13 +258,13 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
 
       {notice ? <Text style={styles.notice}>{notice}</Text> : null}
 
-      {!previewMode ? null : confirm && confirmNext ? (
+      {confirm && confirmNext ? (
         <View style={styles.card}>
           <Text style={styles.section}>{confirm.title}</Text>
           <Text style={styles.muted}>{confirm.message}</Text>
-          {confirmNext === 'picked_up' ? (
+          {(previewMode ? confirmNext === 'picked_up' : shipment.status === 'confirmed' || shipment.status === 'picked_up') ? (
             <>
-              <Text style={styles.muted}>{t('carrier.transportDocumentHint')}</Text>
+              {confirmNext === 'picked_up' ? <Text style={styles.muted}>{t('carrier.transportDocumentHint')}</Text> : null}
               <TextField
                 label={t('carrier.transportDocumentLabel')}
                 value={documentNumber}
@@ -248,7 +282,7 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
           <Button
             label={t('carrier.confirmStatusUpdate')}
             variant="brand"
-            onPress={applyUpdate}
+            onPress={() => void applyUpdate()}
             disabled={busy}
           />
           <Button

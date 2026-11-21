@@ -4,6 +4,8 @@
  * or in transit.
  * Details read shipment_requests, packages, the customer when
  * can_view_profile allows it, and status_history.
+ * set_transport_document while status is confirmed or picked_up.
+ * advance_shipment_status(p_request, p_expected) uses the status on screen.
  * Do not call Supabase in preview mode.
  */
 
@@ -220,4 +222,46 @@ export async function listCarrierActiveShipments(carrierId: string): Promise<Act
     rows.push(parsed)
   }
   return rows
+}
+
+/** Saves the document number. Allowed only while the shipment is confirmed or picked up. */
+export async function setCarrierTransportDocument(shipmentId: string, documentNumber: string): Promise<void> {
+  const number = documentNumber.trim()
+  if (shipmentId.trim() === '' || number === '') {
+    throw new Error('Transport document number is required')
+  }
+  if (!supabase) {
+    throw new Error('Supabase is not configured')
+  }
+  const { error } = await supabase.rpc('set_transport_document', {
+    p_request: shipmentId,
+    p_number: number,
+  })
+  if (error) {
+    throw new Error(error.message)
+  }
+}
+
+/** Moves one step forward only when the stored status is still the status on screen. */
+export async function advanceCarrierShipmentStatus(
+  shipmentId: string,
+  expected: RequestStatus,
+): Promise<RequestStatus> {
+  if (shipmentId.trim() === '') {
+    throw new Error('Shipment not found')
+  }
+  if (!supabase) {
+    throw new Error('Supabase is not configured')
+  }
+  const { data, error } = await supabase.rpc('advance_shipment_status', {
+    p_request: shipmentId,
+    p_expected: expected,
+  })
+  if (error) {
+    throw new Error(error.message)
+  }
+  if (!isRequestStatus(data)) {
+    throw new Error('Shipment not found')
+  }
+  return data
 }
