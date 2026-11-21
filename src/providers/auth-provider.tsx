@@ -122,6 +122,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     async function loadProfile() {
+      if (!userId) {
+        return
+      }
       const { data, error } = await client
         .from('profiles')
         .select('id, full_name, phone, role, account_status')
