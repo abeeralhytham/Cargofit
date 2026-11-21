@@ -34,14 +34,17 @@ const cityPoint: Record<SaudiCity, { lat: number; lng: number }> = {
   'Khamis Mushait': { lat: 18.3, lng: 42.7333 },
   Tabuk: { lat: 28.3838, lng: 36.555 },
   Hail: { lat: 27.5114, lng: 41.7208 },
-  Buraydah: { lat: 26.326, lng: 43.975 },
+  Buraidah: { lat: 26.326, lng: 43.975 },
   Unaizah: { lat: 26.0879, lng: 43.9875 },
   Jazan: { lat: 16.8892, lng: 42.5511 },
   Najran: { lat: 17.4933, lng: 44.1277 },
   Yanbu: { lat: 24.0895, lng: 38.0618 },
   Jubail: { lat: 27.0174, lng: 49.6225 },
-  'Al Ahsa': { lat: 25.3832, lng: 49.5868 },
-  Qassim: { lat: 26.2076, lng: 43.4837 },
+  Hofuf: { lat: 25.38, lng: 49.588 },
+  'Al Kharj': { lat: 24.1556, lng: 47.312 },
+  'Al Baha': { lat: 20.0129, lng: 41.4677 },
+  Arar: { lat: 30.9753, lng: 41.0381 },
+  Sakaka: { lat: 29.9697, lng: 40.2064 },
 }
 
 type PreviewLoad = {

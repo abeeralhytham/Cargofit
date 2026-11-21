@@ -4,6 +4,8 @@
  * There is no create or complete RPC. The carrier manages their own rows
  * (RLS). Insert carrier_id, vehicle_id, origin_city, destination_city,
  * departure_date, arrival_date, available_weight_kg, available_volume_m3.
+ * Dates are calendar days (YYYY-MM-DD), never a time.
+ * origin_radius_km and destination_radius_km stay at the database default, 100.
  * status defaults to 'active'. validate_trip checks the vehicle owner,
  * payload, cargo volume, and (on insert) that departure is not in the past.
  * origin_city must differ from destination_city. arrival_date >= departure_date.
@@ -332,7 +334,16 @@ export async function getCarrierTrip(carrierId: string, tripId: string): Promise
   return parseTrip(plain.data)
 }
 
-/** Inserts the carrier's own trip. Status stays the database default. */
+/** First YYYY-MM-DD in a date or date-time string. The trips columns are dates. */
+function calendarDay(value: string): string {
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(value.trim())
+  if (!match) {
+    throw new Error('invalid_date')
+  }
+  return match[1]
+}
+
+/** Inserts the carrier's own trip. Status and both radii stay at the database defaults. */
 export async function insertCarrierTrip(carrierId: string, input: NewCarrierTrip): Promise<CarrierTrip> {
   assertRealCarrier(carrierId)
   if (!supabase) {
@@ -345,8 +356,8 @@ export async function insertCarrierTrip(carrierId: string, input: NewCarrierTrip
       vehicle_id: input.vehicleId,
       origin_city: input.originCity,
       destination_city: input.destinationCity,
-      departure_date: input.departureAt,
-      arrival_date: input.arrivalAt,
+      departure_date: calendarDay(input.departureAt),
+      arrival_date: calendarDay(input.arrivalAt),
       available_weight_kg: input.availableWeightKg,
       available_volume_m3: input.availableVolumeM3,
     })

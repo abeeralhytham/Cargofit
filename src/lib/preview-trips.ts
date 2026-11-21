@@ -123,12 +123,13 @@ export function tripVehicleLabel(trip: PreviewTrip): string {
   return `${vehicle.vehicleType} · ${vehicle.plateNumber}`
 }
 
-export function validateTripInput(input: TripInput): TripFieldErrors {
+export function validateTripInput(input: TripInput, vehicleIds?: readonly string[]): TripFieldErrors {
   const errors: TripFieldErrors = {}
-  const vehicles = listPreviewVehicles()
-  if (vehicles.length === 0) {
+  const allowed = vehicleIds ?? listPreviewVehicles().map((vehicle) => vehicle.id)
+  const vehicleId = input.vehicleId.trim()
+  if (allowed.length === 0) {
     errors.vehicleId = t('carrier.tripVehicleRequired')
-  } else if (input.vehicleId.trim() === '' || !getPreviewVehicle(input.vehicleId)) {
+  } else if (vehicleId === '' || !allowed.includes(vehicleId)) {
     errors.vehicleId = t('carrier.tripChooseVehicle')
   }
 
