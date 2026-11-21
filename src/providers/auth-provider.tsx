@@ -15,14 +15,11 @@ import { AuthContext, type AppProfile, type AuthContextValue } from '@/providers
 
 export type { AppProfile } from '@/providers/auth-context'
 
-function isUnverifiedCarrier(metadata: unknown): boolean {
-  if (!metadata || typeof metadata !== 'object') {
-    return false
-  }
-  return (metadata as Record<string, unknown>).carrier_verified === false
+function readOptionalText(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() !== '' ? value : null
 }
 
-function readProfile(value: unknown, metadata: unknown): AppProfile | null {
+function readProfile(value: unknown): AppProfile | null {
   if (!value || typeof value !== 'object') {
     return null
   }
@@ -37,7 +34,9 @@ function readProfile(value: unknown, metadata: unknown): AppProfile | null {
   if (account_status !== 'active' && account_status !== 'suspended') {
     return null
   }
-  const carrierVerified = role !== 'carrier' || !isUnverifiedCarrier(metadata)
+  const licenseNumber = readOptionalText(row.license_number)
+  const licenseVerifiedAt = readOptionalText(row.license_verified_at)
+  const carrierVerified = role === 'carrier' ? licenseVerifiedAt !== null : true
   return {
     id,
     full_name,
@@ -46,6 +45,8 @@ function readProfile(value: unknown, metadata: unknown): AppProfile | null {
     account_status,
     carrierVerified,
     carrierVerificationStatus: role === 'carrier' ? (carrierVerified ? 'verified' : 'pending') : 'verified',
+    license_number: licenseNumber,
+    license_verified_at: licenseVerifiedAt,
   }
 }
 
@@ -127,14 +128,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       const { data, error } = await client
         .from('profiles')
-        .select('id, full_name, phone, role, account_status')
+        .select('id, full_name, phone, role, account_status, license_number, license_verified_at')
         .eq('id', userId)
         .single()
       if (!active) {
         return
       }
 
-      const next = readProfile(data, session?.user.user_metadata)
+      const next = readProfile(data)
       if (error || !next) {
         await rejectSession(t('auth.profileError'))
         return
@@ -156,7 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false
     }
-  }, [session, userId])
+  }, [userId])
 
   const signOut = useCallback(async () => {
     setAuthMessage(null)

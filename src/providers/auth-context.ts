@@ -9,10 +9,14 @@ export type AppProfile = {
   phone: string
   role: 'customer' | 'carrier' | 'admin'
   account_status: 'active' | 'suspended'
-  /** False only when sign-up stored carrier_verified: false. Legacy accounts stay allowed. */
+  /** Customers are always allowed. Carriers are allowed only when license_verified_at is set. */
   carrierVerified: boolean
-  /** Pending / verified / rejected for carriers. Defaults to verified when omitted (legacy). */
+  /** Carriers: verified when license_verified_at is set, otherwise pending. */
   carrierVerificationStatus?: CarrierVerificationStatus
+  /** profiles.license_number. Null when the account has no licence on file. */
+  license_number?: string | null
+  /** profiles.license_verified_at. Set when an admin has verified the licence. */
+  license_verified_at?: string | null
   /** Present for local mock sessions when there is no Supabase session email. */
   email?: string
   /** Present for local mock carrier sessions. Not a database column in this app yet. */
