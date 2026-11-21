@@ -17,10 +17,9 @@ import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 
 /**
- * UC-01. full_name, phone, and role go in signUp options.data.
- * handle_new_user reads those three and accepts only customer or carrier.
- * The license stays in auth user metadata. profiles has no license column.
- * carrier_verified stays false until an admin sets it true.
+ * UC-01. full_name, phone, role, and for a carrier license_number go in
+ * signUp options.data. handle_new_user copies those onto profiles and
+ * accepts only customer or carrier. An admin sets license_verified_at later.
  *
  * When Supabase is not configured, registration uses a local mock session only.
  */
@@ -122,9 +121,7 @@ export default function RegisterScreen() {
           full_name: fullName.trim(),
           phone: formattedPhone,
           role,
-          ...(role === 'carrier'
-            ? { transport_license: license.trim(), carrier_verified: false }
-            : {}),
+          ...(role === 'carrier' ? { license_number: license.trim() } : {}),
         },
       },
     })
