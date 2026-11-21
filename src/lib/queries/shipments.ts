@@ -1,11 +1,16 @@
 /**
- * Active shipments for the signed-in carrier.
- * An active shipment is an accepted offer whose request is confirmed,
- * picked up, or in transit. Do not call Supabase in preview mode.
+ * Shipments the signed-in carrier is carrying.
+ * The home list is accepted offers whose request is confirmed, picked up,
+ * or in transit.
+ * Details read shipment_requests, packages, the customer when
+ * can_view_profile allows it, and status_history.
+ * Do not call Supabase in preview mode.
  */
 
-import { supabase } from '@/lib/supabase'
+import { listRequestPackages } from '@/lib/queries/packages'
 import type { RequestStatus } from '@/lib/queries/requests'
+import type { StatusEvent } from '@/lib/queries/status'
+import { supabase } from '@/lib/supabase'
 
 export type ActiveShipmentRow = {
   shipment_id: string
@@ -51,6 +56,140 @@ function parseShipment(value: unknown): ActiveShipmentRow | null {
     delivery_city: readText(request.destination_city),
     status: request.status,
     trip_id: readText(row.trip_id),
+  }
+}
+
+export type CarrierShipmentPackage = {
+  description: string
+  length_cm: number
+  width_cm: number
+  height_cm: number
+  quantity: number
+  weight_kg: number
+}
+
+export type CarrierShipmentDetail = {
+  shipment_id: string
+  customer_name: string
+  customer_phone: string
+  pickup_address: string
+  pickup_city: string
+  delivery_address: string
+  delivery_city: string
+  preferred_pickup_date: string
+  packages: CarrierShipmentPackage[]
+  total_weight: number
+  total_volume: number
+  status: RequestStatus
+  status_history: StatusEvent[]
+  transport_document_number: string | null
+  created_at: string | null
+  trip_id: string | null
+}
+
+function packageVolumeM3(item: CarrierShipmentPackage): number {
+  return (item.length_cm * item.width_cm * item.height_cm * item.quantity) / 1_000_000
+}
+
+/** One shipment this carrier can see, including the customer when the database allows it. */
+export async function getCarrierShipment(carrierId: string, shipmentId: string): Promise<CarrierShipmentDetail | null> {
+  assertRealCarrier(carrierId)
+  if (shipmentId.trim() === '') {
+    return null
+  }
+  if (!supabase) {
+    throw new Error('Supabase is not configured')
+  }
+
+  const request = await supabase
+    .from('shipment_requests')
+    .select(
+      'id, customer_id, pickup_address, pickup_city, destination_address, destination_city, preferred_pickup_date, status, transport_document_no, created_at',
+    )
+    .eq('id', shipmentId)
+    .maybeSingle()
+  if (request.error) {
+    throw new Error(request.error.message)
+  }
+  const row = request.data
+  if (!row || !isRequestStatus(row.status)) {
+    return null
+  }
+
+  const [history, packages, customer] = await Promise.all([
+    supabase
+      .from('status_history')
+      .select('status, changed_at')
+      .eq('request_id', shipmentId)
+      .order('changed_at', { ascending: true }),
+    listRequestPackages(shipmentId),
+    customerContact(row.customer_id),
+  ])
+  if (history.error) {
+    throw new Error(history.error.message)
+  }
+
+  const lines: CarrierShipmentPackage[] = packages.map((item) => ({
+    description: item.description,
+    length_cm: item.lengthCm,
+    width_cm: item.widthCm,
+    height_cm: item.heightCm,
+    quantity: item.quantity,
+    weight_kg: item.weightKg,
+  }))
+  const documentNo = row.transport_document_no?.trim() ?? ''
+
+  return {
+    shipment_id: row.id,
+    customer_name: customer.name,
+    customer_phone: customer.phone,
+    pickup_address: row.pickup_address,
+    pickup_city: row.pickup_city,
+    delivery_address: row.destination_address,
+    delivery_city: row.destination_city,
+    preferred_pickup_date: row.preferred_pickup_date,
+    packages: lines,
+    total_weight: lines.reduce((sum, item) => sum + item.weight_kg * item.quantity, 0),
+    total_volume: lines.reduce((sum, item) => sum + packageVolumeM3(item), 0),
+    status: row.status,
+    status_history: (history.data ?? []).map((event) => ({ status: event.status, at: event.changed_at })),
+    transport_document_number: documentNo === '' ? null : documentNo,
+    created_at: row.created_at,
+    trip_id: null,
+  }
+}
+
+function isRequestStatus(value: string): value is RequestStatus {
+  return (
+    value === 'open' ||
+    value === 'offered' ||
+    value === 'confirmed' ||
+    value === 'picked_up' ||
+    value === 'in_transit' ||
+    value === 'delivered' ||
+    value === 'cancelled'
+  )
+}
+
+async function customerContact(customerId: string): Promise<{ name: string; phone: string }> {
+  const empty = { name: '', phone: '' }
+  if (!supabase || customerId.trim() === '') {
+    return empty
+  }
+  const allowed = await supabase.rpc('can_view_profile', { p_profile: customerId })
+  if (allowed.error) {
+    throw new Error(allowed.error.message)
+  }
+  if (!allowed.data) {
+    return empty
+  }
+  const profile = await supabase.from('profiles').select('full_name, phone').eq('id', customerId).maybeSingle()
+  if (profile.error) {
+    throw new Error(profile.error.message)
+  }
+  return {
+    name: profile.data?.full_name ?? '',
+    phone: profile.data?.phone ?? '',
   }
 }
 

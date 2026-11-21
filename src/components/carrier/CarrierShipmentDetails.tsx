@@ -20,10 +20,12 @@ import {
   advanceCarrierShipment,
   loadCarrierShipment,
   nextShipmentStatus,
-  type CarrierShipment,
   type CarrierShipmentPackage,
 } from '@/lib/preview-carrier-shipments'
 import type { RequestStatus } from '@/lib/queries/requests'
+import { getCarrierShipment, type CarrierShipmentDetail } from '@/lib/queries/shipments'
+import { isSupabaseConfigured } from '@/lib/supabase'
+import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 
@@ -60,8 +62,11 @@ function successMessage(status: RequestStatus): string {
 }
 
 export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
+  const { session, isPreview, profile } = useAuth()
+  const carrierId = profile?.id ?? ''
+  const previewMode = session === null && (isPreview || carrierId === 'preview' || !isSupabaseConfigured)
   const [phase, setPhase] = useState<Phase>('loading')
-  const [shipment, setShipment] = useState<CarrierShipment | null>(null)
+  const [shipment, setShipment] = useState<CarrierShipmentDetail | null>(null)
   const [confirmNext, setConfirmNext] = useState<RequestStatus | null>(null)
   const [documentNumber, setDocumentNumber] = useState('')
   const [documentError, setDocumentError] = useState<string | null>(null)
@@ -74,14 +79,14 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
     setDocumentNumber('')
     setDocumentError(null)
     try {
-      const next = await loadCarrierShipment(shipmentId)
+      const next = previewMode ? await loadCarrierShipment(shipmentId) : await getCarrierShipment(carrierId, shipmentId)
       setShipment(next)
       setPhase(next ? 'ready' : 'empty')
     } catch {
       setShipment(null)
       setPhase('error')
     }
-  }, [shipmentId])
+  }, [carrierId, previewMode, shipmentId])
 
   useFocusEffect(
     useCallback(() => {
@@ -219,7 +224,7 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
 
       {notice ? <Text style={styles.notice}>{notice}</Text> : null}
 
-      {confirm && confirmNext ? (
+      {!previewMode ? null : confirm && confirmNext ? (
         <View style={styles.card}>
           <Text style={styles.section}>{confirm.title}</Text>
           <Text style={styles.muted}>{confirm.message}</Text>

@@ -41,9 +41,9 @@ function openShipment(id: string) {
 }
 
 export function CarrierHome() {
-  const { isPreview, profile } = useAuth()
+  const { session, isPreview, profile } = useAuth()
   const carrierId = profile?.id
-  const previewMode = isPreview || carrierId === 'preview' || !isSupabaseConfigured
+  const previewMode = session === null && (isPreview || carrierId === 'preview' || !isSupabaseConfigured)
   const initial = firstName(profile?.full_name).slice(0, 1).toUpperCase()
   const verification = profile?.role === 'carrier' ? carrierLicenceStatus(profile) : null
   const showVerificationNotice = verification === 'pending'
