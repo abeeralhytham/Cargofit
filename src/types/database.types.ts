@@ -205,6 +205,7 @@ export type Database = {
           pickup_lat: number | null
           pickup_lng: number | null
           preferred_pickup_date: string
+          ref_no: number
           status: Database["public"]["Enums"]["request_status"]
           transport_document_no: string | null
           updated_at: string
@@ -226,6 +227,7 @@ export type Database = {
           pickup_lat?: number | null
           pickup_lng?: number | null
           preferred_pickup_date: string
+          ref_no?: never
           status?: Database["public"]["Enums"]["request_status"]
           transport_document_no?: string | null
           updated_at?: string
@@ -247,6 +249,7 @@ export type Database = {
           pickup_lat?: number | null
           pickup_lng?: number | null
           preferred_pickup_date?: string
+          ref_no?: never
           status?: Database["public"]["Enums"]["request_status"]
           transport_document_no?: string | null
           updated_at?: string
