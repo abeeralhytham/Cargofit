@@ -25,7 +25,7 @@ import {
   reopenPreviewRequest,
   updatePreviewRequest,
 } from '@/lib/preview-requests'
-import type { ShipmentCarrier, StatusEvent } from '@/lib/queries/status'
+import { getCustomerShipmentTracking, type ShipmentCarrier, type StatusEvent } from '@/lib/queries/status'
 import type { ShipmentPackage } from '@/lib/queries/packages'
 import {
   cancelCustomerRequest,
@@ -97,6 +97,29 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
   const [timelineDocument, setTimelineDocument] = useState<string | null>(null)
   const nextMode = useRef<LoadMode>('initial')
 
+  const syncTimeline = useCallback(async (next: CustomerRequestDetail | null) => {
+    if (!next) {
+      setTimelineCreatedAt(null)
+      setTimelineEvents([])
+      setTimelineCarrier(null)
+      setTimelineDocument(null)
+      return
+    }
+    if (previewActions) {
+      const tracking = getPreviewShipmentTracking(next.id)
+      setTimelineCreatedAt(next.createdAt.trim() ? next.createdAt : (tracking?.createdAt ?? null))
+      setTimelineEvents(tracking?.events ?? [])
+      setTimelineCarrier(tracking?.carrier ?? null)
+      setTimelineDocument(tracking?.transportDocument ?? null)
+      return
+    }
+    const tracking = await getCustomerShipmentTracking(next.id)
+    setTimelineCreatedAt(next.createdAt.trim() ? next.createdAt : null)
+    setTimelineEvents(tracking.events)
+    setTimelineCarrier(tracking.carrier)
+    setTimelineDocument(tracking.transportDocument)
+  }, [previewActions])
+
   const load = useCallback(
     async (mode: LoadMode) => {
       if (mode === 'pull') {
@@ -115,12 +138,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
         if (next && !canEditRequest(next.status)) {
           setEditing(false)
         }
-        const tracking =
-          isPreview || customerId === 'preview' ? getPreviewShipmentTracking(requestId) : null
-        setTimelineCreatedAt(next?.createdAt.trim() ? next.createdAt : (tracking?.createdAt ?? null))
-        setTimelineEvents(tracking?.events ?? [])
-        setTimelineCarrier(tracking?.carrier ?? null)
-        setTimelineDocument(tracking?.transportDocument ?? null)
+        await syncTimeline(next)
       } catch (err) {
         const message =
           err instanceof Error && err.message.trim() !== ''
@@ -132,7 +150,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
         setRefreshing(false)
       }
     },
-    [customerId, isPreview, requestId],
+    [customerId, isPreview, requestId, syncTimeline],
   )
 
   useFocusEffect(
@@ -142,15 +160,6 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
       void load(mode)
     }, [load]),
   )
-
-  function applyTracking(next: CustomerRequestDetail) {
-    const tracking =
-      isPreview || customerId === 'preview' ? getPreviewShipmentTracking(next.id) : null
-    setTimelineCreatedAt(next.createdAt.trim() ? next.createdAt : (tracking?.createdAt ?? null))
-    setTimelineEvents(tracking?.events ?? [])
-    setTimelineCarrier(tracking?.carrier ?? null)
-    setTimelineDocument(tracking?.transportDocument ?? null)
-  }
 
   async function run(action: () => Promise<CustomerRequestDetail> | CustomerRequestDetail, message: string) {
     setBusy(true)
@@ -163,7 +172,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
       setError(null)
       setEditing(false)
       setNotice(message)
-      applyTracking(next)
+      await syncTimeline(next)
     } catch (err) {
       const text = err instanceof Error && err.message.trim() !== '' ? requestErrorText(err.message) : t('customer.requestsErrorMessage')
       setFormError(text)

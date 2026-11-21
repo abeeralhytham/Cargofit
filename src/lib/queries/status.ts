@@ -1,11 +1,15 @@
 /**
- * Shipment timeline helpers for the customer Request Details screen.
- * Frontend / preview phase: build the vertical timeline from mock tracking.
- * Do not call Supabase here.
+ * Shipment timeline for the customer Request Details screen.
+ * buildShipmentTimeline stays pure. getCustomerShipmentTracking reads:
+ *   status_history (status, changed_at)
+ *   get_offers — the accepted row's carrier_name, carrier_phone, vehicle_type
+ *   shipment_requests.transport_document_no
+ * Preview tracking stays in src/lib/preview-requests.ts.
  */
 
 import { t } from '@/lib/i18n'
 import type { RequestStatus } from '@/lib/queries/requests'
+import { supabase } from '@/lib/supabase'
 
 export type StatusEvent = {
   status: RequestStatus
@@ -98,4 +102,62 @@ export function showCarrierDetails(status: RequestStatus): boolean {
 
 export function showTransportDocument(status: RequestStatus): boolean {
   return status === 'picked_up' || status === 'in_transit' || status === 'delivered'
+}
+
+export type ShipmentTracking = {
+  events: StatusEvent[]
+  carrier: ShipmentCarrier | null
+  transportDocument: string | null
+}
+
+const EMPTY_TRACKING: ShipmentTracking = { events: [], carrier: null, transportDocument: null }
+
+/** History, accepted carrier, and transport document for one customer request. */
+export async function getCustomerShipmentTracking(requestId: string): Promise<ShipmentTracking> {
+  if (requestId.trim() === '') {
+    return EMPTY_TRACKING
+  }
+  if (!supabase) {
+    throw new Error('Supabase is not configured')
+  }
+
+  const [history, document, offers] = await Promise.all([
+    supabase
+      .from('status_history')
+      .select('status, changed_at')
+      .eq('request_id', requestId)
+      .order('changed_at', { ascending: true }),
+    supabase.from('shipment_requests').select('transport_document_no').eq('id', requestId).maybeSingle(),
+    supabase.rpc('get_offers', { p_request: requestId }),
+  ])
+
+  if (history.error) {
+    throw new Error(history.error.message)
+  }
+  if (document.error) {
+    throw new Error(document.error.message)
+  }
+  if (offers.error) {
+    throw new Error(offers.error.message)
+  }
+
+  const events: StatusEvent[] = (history.data ?? []).map((row) => ({
+    status: row.status,
+    at: row.changed_at,
+  }))
+
+  const documentNo = document.data?.transport_document_no?.trim() ?? ''
+  const accepted = (offers.data ?? []).find((row) => row.status === 'accepted')
+
+  return {
+    events,
+    carrier: accepted
+      ? {
+          name: accepted.carrier_name,
+          phone: accepted.carrier_phone,
+          vehicleType: accepted.vehicle_type,
+        }
+      : null,
+    transportDocument: documentNo === '' ? null : documentNo,
+  }
 }
