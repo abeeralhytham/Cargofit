@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { formatDate, formatDistanceKm, formatVolume, formatWeight } from '@/lib/format'
 import { getPreviewCompatibleDetail } from '@/lib/preview-compatible'
 import type { ShipmentPackage } from '@/lib/queries/packages'
+import { canSendOffer } from '@/lib/carrier-verification'
 import { extraDistanceKm, getCompatibleRequestDetail, type CompatibleRequestDetail } from '@/lib/queries/trips'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/providers/auth-provider'
@@ -24,7 +25,7 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
   const { session, isPreview, profile } = useAuth()
   const carrierId = profile?.id
   const previewMode = session === null && (isPreview || carrierId === 'preview' || !isSupabaseConfigured)
-  const canSubmitOffer = profile?.role !== 'carrier' || profile.carrierVerified
+  const canSubmitOffer = canSendOffer(profile)
   const [detail, setDetail] = useState<CompatibleRequestDetail | null>(null)
   const [missing, setMissing] = useState(false)
   const [loading, setLoading] = useState(true)

@@ -96,9 +96,9 @@ function actionError(err: unknown): string {
 }
 
 export function CarrierOfferDetails({ offerId }: { offerId: string }) {
-  const { isPreview, profile } = useAuth()
+  const { session, isPreview, profile } = useAuth()
   const carrierId = profile?.id ?? ''
-  const previewMode = isPreview || carrierId === 'preview' || !isSupabaseConfigured
+  const previewMode = session === null && (isPreview || carrierId === 'preview' || !isSupabaseConfigured)
   const [offer, setOffer] = useState<CarrierOffer | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)

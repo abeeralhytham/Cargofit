@@ -6,6 +6,20 @@
 
 export type CarrierVerificationStatus = 'pending' | 'verified'
 
+/**
+ * Matches on_offer_created. A carrier may send an offer only when
+ * profiles.license_verified_at is set. Other roles are not blocked here.
+ */
+export function canSendOffer(profile: {
+  role?: string
+  license_verified_at?: string | null
+} | null | undefined): boolean {
+  if (profile?.role !== 'carrier') {
+    return true
+  }
+  return present(profile.license_verified_at)
+}
+
 /** Offer submission is allowed only when the licence is verified. */
 export function isCarrierOfferAllowed(status: CarrierVerificationStatus | undefined, carrierVerified: boolean): boolean {
   if (status) {

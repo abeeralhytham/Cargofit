@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { canSendOffer } from '@/lib/carrier-verification'
 import { statusMeta } from '@/lib/constants'
 import { formatDate, formatSAR } from '@/lib/format'
 import { listPreviewCarrierOffers } from '@/lib/preview-carrier-offers'
@@ -24,10 +25,10 @@ function openOffer(id: string) {
 }
 
 export function CarrierOffers() {
-  const { isPreview, profile } = useAuth()
+  const { session, isPreview, profile } = useAuth()
   const carrierId = profile?.id ?? ''
-  const previewMode = isPreview || carrierId === 'preview' || !isSupabaseConfigured
-  const locked = profile?.role === 'carrier' && !profile.carrierVerified
+  const previewMode = session === null && (isPreview || carrierId === 'preview' || !isSupabaseConfigured)
+  const locked = !canSendOffer(profile)
   const [filter, setFilter] = useState<StatusFilter>('all')
   const [rows, setRows] = useState<CarrierOffer[]>([])
   const [loading, setLoading] = useState(false)
