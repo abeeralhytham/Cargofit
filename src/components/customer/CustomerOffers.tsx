@@ -56,8 +56,10 @@ export function CustomerOffers({
   const [phase, setPhase] = useState<Phase>('loading')
   const [offers, setOffers] = useState<MockOffer[]>([])
   const [reload, setReload] = useState(0)
-  const { isPreview, profile } = useAuth()
-  const previewMode = isPreview || profile?.id === 'preview' || !isSupabaseConfigured
+  const { session, isPreview, profile } = useAuth()
+  // A real session always reads get_offers and calls accept_offer.
+  // Preview offers run only when there is no session and Supabase is not configured.
+  const previewMode = session === null && (isPreview || profile?.id === 'preview' || !isSupabaseConfigured)
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [accepting, setAccepting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
