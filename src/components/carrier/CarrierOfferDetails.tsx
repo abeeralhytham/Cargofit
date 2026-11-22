@@ -17,7 +17,7 @@ import {
 import { navigateBack } from '@/components/shared/BackButton'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { formatDate, formatDateTime, formatSAR } from '@/lib/format'
+import { formatDate, formatDateTime, formatSAR, formatShipmentRef } from '@/lib/format'
 import {
   getPreviewCarrierOffer,
   updatePreviewCarrierOffer,
@@ -267,7 +267,7 @@ export function CarrierOfferDetails({ offerId }: { offerId: string }) {
           </View>
           <View style={styles.copy}>
             <Text style={styles.requestId}>
-              {t('carrier.offersRequestLabel')} #{offer.requestId}
+              {t('carrier.offersRequestLabel')} {formatShipmentRef(offer.refNo) || t('common.emptyValue')}
             </Text>
             <Text style={styles.route}>
               {offer.pickupCity} {t('customer.routeArrow')} {offer.destinationCity}

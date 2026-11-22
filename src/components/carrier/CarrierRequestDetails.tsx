@@ -5,7 +5,7 @@ import { useCallback, useRef, useState, type ComponentProps } from 'react'
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { EmptyState } from '@/components/ui/EmptyState'
-import { formatDate, formatDistanceKm, formatVolume, formatWeight } from '@/lib/format'
+import { formatDate, formatDistanceKm, formatShipmentRef, formatVolume, formatWeight } from '@/lib/format'
 import { getPreviewCompatibleDetail } from '@/lib/preview-compatible'
 import type { ShipmentPackage } from '@/lib/queries/packages'
 import { canSendOffer } from '@/lib/carrier-verification'
@@ -136,7 +136,7 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
             </Text>
           </View>
           <Text style={styles.requestId}>
-            {t('carrier.browseRequestLabel')} #{detail.requestId}
+            {t('carrier.browseRequestLabel')} {formatShipmentRef(detail.refNo) || t('common.emptyValue')}
           </Text>
         </View>
 

@@ -10,6 +10,7 @@ export type CarrierOfferStatus = 'pending' | 'accepted' | 'rejected' | 'withdraw
 export type PreviewCarrierOffer = {
   id: string
   requestId: string
+  refNo: number | null
   tripId: string
   pickupCity: string
   destinationCity: string
@@ -21,6 +22,7 @@ export type PreviewCarrierOffer = {
 
 export type CreateCarrierOfferInput = {
   requestId: string
+  refNo: number | null
   tripId: string
   pickupCity: string
   destinationCity: string
@@ -32,6 +34,7 @@ const offers: PreviewCarrierOffer[] = [
   {
     id: 'off-3001',
     requestId: 'CF-2103',
+    refNo: 2103,
     tripId: 'tr-2001',
     pickupCity: 'Riyadh',
     destinationCity: 'Jeddah',
@@ -43,6 +46,7 @@ const offers: PreviewCarrierOffer[] = [
   {
     id: 'off-3002',
     requestId: 'CF-2050',
+    refNo: 2050,
     tripId: 'tr-2001',
     pickupCity: 'Riyadh',
     destinationCity: 'Dammam',
@@ -54,6 +58,7 @@ const offers: PreviewCarrierOffer[] = [
   {
     id: 'off-3003',
     requestId: 'CF-2042',
+    refNo: 2042,
     tripId: 'tr-2001',
     pickupCity: 'Jeddah',
     destinationCity: 'Makkah',
@@ -65,6 +70,7 @@ const offers: PreviewCarrierOffer[] = [
   {
     id: 'off-3004',
     requestId: 'CF-2031',
+    refNo: 2031,
     tripId: 'tr-2001',
     pickupCity: 'Riyadh',
     destinationCity: 'Madinah',
@@ -104,6 +110,7 @@ export function createPreviewCarrierOffer(input: CreateCarrierOfferInput): Previ
   const row: PreviewCarrierOffer = {
     id: `off-${nextId++}`,
     requestId: input.requestId,
+    refNo: input.refNo,
     tripId: input.tripId,
     pickupCity: input.pickupCity,
     destinationCity: input.destinationCity,

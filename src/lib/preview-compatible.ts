@@ -49,6 +49,7 @@ const cityPoint: Record<SaudiCity, { lat: number; lng: number }> = {
 
 type PreviewLoad = {
   id: string
+  refNo: number
   pickupCity: string
   pickupAddress: string
   destinationCity: string
@@ -73,6 +74,7 @@ function line(
 const loads: PreviewLoad[] = [
   {
     id: 'CF-2101',
+    refNo: 2101,
     pickupCity: 'Riyadh',
     pickupAddress: 'Al Olaya, Riyadh',
     destinationCity: 'Jeddah',
@@ -86,6 +88,7 @@ const loads: PreviewLoad[] = [
   },
   {
     id: 'CF-2102',
+    refNo: 2102,
     pickupCity: 'Riyadh',
     pickupAddress: 'Al Nakheel, Riyadh',
     destinationCity: 'Makkah',
@@ -96,6 +99,7 @@ const loads: PreviewLoad[] = [
   },
   {
     id: 'CF-2103',
+    refNo: 2103,
     pickupCity: 'Riyadh',
     pickupAddress: 'Al Malqa, Riyadh',
     destinationCity: 'Jeddah',
@@ -106,6 +110,7 @@ const loads: PreviewLoad[] = [
   },
   {
     id: 'CF-2191',
+    refNo: 2191,
     pickupCity: 'Dammam',
     pickupAddress: 'King Saud Street, Dammam',
     destinationCity: 'Jeddah',
@@ -116,6 +121,7 @@ const loads: PreviewLoad[] = [
   },
   {
     id: 'CF-2192',
+    refNo: 2192,
     pickupCity: 'Riyadh',
     pickupAddress: 'Al Yasmin, Riyadh',
     destinationCity: 'Jeddah',
@@ -126,6 +132,7 @@ const loads: PreviewLoad[] = [
   },
   {
     id: 'CF-2193',
+    refNo: 2193,
     pickupCity: 'Riyadh',
     pickupAddress: 'Exit 5, Riyadh',
     destinationCity: 'Jeddah',
@@ -243,6 +250,7 @@ function matches(trip: PreviewTrip): Match[] {
       ...load,
       summary: {
         requestId: load.id,
+        refNo: load.refNo,
         pickupCity: load.pickupCity,
         destinationCity: load.destinationCity,
         preferredPickupDate: load.preferredPickupDate,
@@ -338,6 +346,7 @@ export function previewOfferCase(tripId: string, requestId: string): PreviewOffe
   const totals = cargoTotals(load.packages)
   const detail = toDetail(trip, load, {
     requestId: load.id,
+    refNo: load.refNo,
     pickupCity: load.pickupCity,
     destinationCity: load.destinationCity,
     preferredPickupDate: load.preferredPickupDate,

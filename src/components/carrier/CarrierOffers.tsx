@@ -8,7 +8,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { canSendOffer } from '@/lib/carrier-verification'
 import { statusMeta } from '@/lib/constants'
-import { formatDate, formatSAR } from '@/lib/format'
+import { formatDate, formatSAR, formatShipmentRef } from '@/lib/format'
 import { listPreviewCarrierOffers } from '@/lib/preview-carrier-offers'
 import { listCarrierOffers, type CarrierOffer, type OfferStatus } from '@/lib/queries/offers'
 import { isSupabaseConfigured } from '@/lib/supabase'
@@ -147,7 +147,7 @@ function OfferCard({ offer }: { offer: CarrierOffer }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${offer.requestId} ${offer.pickupCity} ${offer.destinationCity}`}
+      accessibilityLabel={`${formatShipmentRef(offer.refNo) || t('common.emptyValue')} ${offer.pickupCity} ${offer.destinationCity}`}
       onPress={() => openOffer(offer.id)}
       style={({ pressed }) => [styles.card, pressed ? styles.pressed : null]}
     >
@@ -161,7 +161,7 @@ function OfferCard({ offer }: { offer: CarrierOffer }) {
         </View>
         <View style={styles.copy}>
           <Text style={styles.requestId}>
-            {t('carrier.offersRequestLabel')} #{offer.requestId}
+            {t('carrier.offersRequestLabel')} {formatShipmentRef(offer.refNo) || t('common.emptyValue')}
           </Text>
           <Text style={styles.route}>
             {offer.pickupCity} {t('customer.routeArrow')} {offer.destinationCity}

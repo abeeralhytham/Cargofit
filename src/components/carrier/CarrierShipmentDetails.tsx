@@ -15,7 +15,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TextField } from '@/components/ui/TextField'
-import { formatDate, formatDimensions, formatVolume, formatWeight } from '@/lib/format'
+import { formatDate, formatDimensions, formatShipmentRef, formatVolume, formatWeight } from '@/lib/format'
 import {
   advanceCarrierShipment,
   loadCarrierShipment,
@@ -216,7 +216,7 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
     >
       <View style={styles.card}>
         <Text style={styles.caption}>{t('carrier.shipmentIdLabel')}</Text>
-        <Text style={styles.title}>{shipment.shipment_id}</Text>
+        <Text style={styles.title}>{formatShipmentRef(shipment.ref_no) || t('common.emptyValue')}</Text>
         <StatusBadge kind="request" value={shipment.status} />
       </View>
 

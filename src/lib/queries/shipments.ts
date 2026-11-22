@@ -16,6 +16,8 @@ import { supabase } from '@/lib/supabase'
 
 export type ActiveShipmentRow = {
   shipment_id: string
+  /** shipment_requests.ref_no. Null when the column could not be read. */
+  ref_no: number | null
   pickup_city: string
   delivery_city: string
   status: RequestStatus
@@ -37,6 +39,14 @@ function readText(value: unknown): string {
   return typeof value === 'string' ? value : ''
 }
 
+function readRefNo(value: unknown): number | null {
+  const parsed = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : Number.NaN
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return null
+  }
+  return Math.trunc(parsed)
+}
+
 function isActiveStatus(value: unknown): value is RequestStatus {
   return value === 'confirmed' || value === 'picked_up' || value === 'in_transit'
 }
@@ -54,6 +64,7 @@ function parseShipment(value: unknown): ActiveShipmentRow | null {
   }
   return {
     shipment_id: shipmentId,
+    ref_no: readRefNo(request.ref_no),
     pickup_city: readText(request.pickup_city),
     delivery_city: readText(request.destination_city),
     status: request.status,
@@ -72,6 +83,8 @@ export type CarrierShipmentPackage = {
 
 export type CarrierShipmentDetail = {
   shipment_id: string
+  /** shipment_requests.ref_no. Null when the column could not be read. */
+  ref_no: number | null
   customer_name: string
   customer_phone: string
   pickup_address: string
@@ -106,7 +119,7 @@ export async function getCarrierShipment(carrierId: string, shipmentId: string):
   const request = await supabase
     .from('shipment_requests')
     .select(
-      'id, customer_id, pickup_address, pickup_city, destination_address, destination_city, preferred_pickup_date, status, transport_document_no, created_at',
+      'id, ref_no, customer_id, pickup_address, pickup_city, destination_address, destination_city, preferred_pickup_date, status, transport_document_no, created_at',
     )
     .eq('id', shipmentId)
     .maybeSingle()
@@ -143,6 +156,7 @@ export async function getCarrierShipment(carrierId: string, shipmentId: string):
 
   return {
     shipment_id: row.id,
+    ref_no: readRefNo(row.ref_no),
     customer_name: customer.name,
     customer_phone: customer.phone,
     pickup_address: row.pickup_address,
@@ -202,7 +216,7 @@ export async function listCarrierActiveShipments(carrierId: string): Promise<Act
   }
   const { data, error } = await supabase
     .from('offers')
-    .select('request_id, trip_id, shipment_requests!request_id(id, pickup_city, destination_city, status)')
+    .select('request_id, trip_id, shipment_requests!request_id(id, ref_no, pickup_city, destination_city, status)')
     .eq('carrier_id', carrierId)
     .eq('status', 'accepted')
   if (error) {

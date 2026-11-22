@@ -16,7 +16,7 @@ import {
 import { dashboardHref } from '@/components/auth/auth-role'
 import { BackButton, navigateBack } from '@/components/shared/BackButton'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { formatDate, formatDistanceKm, formatVolume, formatWeight } from '@/lib/format'
+import { formatDate, formatDistanceKm, formatShipmentRef, formatVolume, formatWeight } from '@/lib/format'
 import { listPreviewCarrierTrips, listPreviewCompatibleRequests } from '@/lib/preview-compatible'
 import {
   extraDistanceKm,
@@ -282,7 +282,7 @@ function RequestCard({ request, onPress }: { request: CompatibleRequest; onPress
             {submitted ? t('carrier.browseOfferSubmitted') : t('carrier.browseCompatible')}
           </Text>
         </View>
-        <Text style={styles.requestId}>{request.requestId}</Text>
+        <Text style={styles.requestId}>{formatShipmentRef(request.refNo) || t('common.emptyValue')}</Text>
       </View>
 
       <View style={styles.routeRow}>

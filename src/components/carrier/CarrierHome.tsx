@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { StatusBadge } from '@/components/shared/StatusBadge'
+import { formatShipmentRef } from '@/lib/format'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { carrierLicenceStatus } from '@/lib/carrier-verification'
 import { listActiveCarrierShipments } from '@/lib/preview-carrier-shipments'
@@ -61,6 +62,7 @@ export function CarrierHome() {
           const rows = previewMode
             ? listActiveCarrierShipments().map((row) => ({
                 shipment_id: row.shipment_id,
+                ref_no: row.ref_no,
                 pickup_city: row.pickup_city,
                 delivery_city: row.delivery_city,
                 status: row.status as RequestStatus,
@@ -155,12 +157,12 @@ export function CarrierHome() {
             <Pressable
               key={row.shipment_id}
               accessibilityRole="button"
-              accessibilityLabel={`${t('carrier.openShipment')} ${row.shipment_id}`}
+              accessibilityLabel={`${t('carrier.openShipment')} ${formatShipmentRef(row.ref_no) || t('common.emptyValue')}`}
               onPress={() => openShipment(row.shipment_id)}
               style={({ pressed }) => [styles.shipmentRow, pressed ? styles.pressed : null]}
             >
               <View style={styles.shipmentCopy}>
-                <Text style={styles.shipmentId}>{row.shipment_id}</Text>
+                <Text style={styles.shipmentId}>{formatShipmentRef(row.ref_no) || t('common.emptyValue')}</Text>
                 <Text style={styles.shipmentRoute}>
                   {row.pickup_city} {t('customer.routeArrow')} {row.delivery_city}
                 </Text>

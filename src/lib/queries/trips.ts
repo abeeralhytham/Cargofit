@@ -54,6 +54,8 @@ export type NewCarrierTrip = {
 
 export type CompatibleRequest = {
   requestId: string
+  /** shipment_requests.ref_no. Null when the column could not be read. */
+  refNo: number | null
   pickupCity: string
   destinationCity: string
   preferredPickupDate: string
@@ -114,6 +116,14 @@ function readNumber(value: unknown): number | null {
     return Number.isFinite(parsed) ? parsed : null
   }
   return null
+}
+
+function readRefNo(value: unknown): number | null {
+  const parsed = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : Number.NaN
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return null
+  }
+  return Math.trunc(parsed)
 }
 
 function readBool(value: unknown): boolean | null {
@@ -213,6 +223,7 @@ function parseCompatible(value: unknown): CompatibleRequest | null {
   }
   return {
     requestId: row.request_id,
+    refNo: null,
     pickupCity: readText(row.pickup_city),
     destinationCity: readText(row.destination_city),
     preferredPickupDate: readText(row.preferred_pickup_date),
@@ -420,7 +431,36 @@ export async function listCompatibleRequests(tripId: string): Promise<Compatible
   if (error) {
     throw new Error(error.message)
   }
-  return parseCompatibleRows(data)
+  const rows = parseCompatibleRows(data)
+  const refs = await shipmentRefNos(rows.map((row) => row.requestId))
+  return rows.map((row) => ({ ...row, refNo: refs.get(row.requestId) ?? null }))
+}
+
+/** shipment_requests.ref_no for the request ids the carrier can read. */
+async function shipmentRefNos(requestIds: string[]): Promise<Map<string, number | null>> {
+  const refs = new Map<string, number | null>()
+  if (!supabase) {
+    return refs
+  }
+  const unique = [...new Set(requestIds.filter((id) => id.trim() !== ''))]
+  if (unique.length === 0) {
+    return refs
+  }
+  const { data, error } = await supabase.from('shipment_requests').select('id, ref_no').in('id', unique)
+  if (error || !Array.isArray(data)) {
+    return refs
+  }
+  for (const row of data) {
+    if (!row || typeof row !== 'object' || !('id' in row)) {
+      continue
+    }
+    const id = (row as { id: unknown }).id
+    if (typeof id !== 'string') {
+      continue
+    }
+    refs.set(id, readRefNo((row as { ref_no: unknown }).ref_no))
+  }
+  return refs
 }
 
 async function readAddresses(requestId: string): Promise<{ pickup: string; destination: string }> {

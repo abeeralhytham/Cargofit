@@ -18,7 +18,7 @@ import {
 
 import { EmptyState } from '@/components/ui/EmptyState'
 import { canSendOffer } from '@/lib/carrier-verification'
-import { formatDate, formatDateTime, formatVolume, formatWeight } from '@/lib/format'
+import { formatDate, formatDateTime, formatShipmentRef, formatVolume, formatWeight } from '@/lib/format'
 import { createPreviewCarrierOffer } from '@/lib/preview-carrier-offers'
 import { markPreviewOfferSent, previewOfferCase, type PreviewOfferCase } from '@/lib/preview-compatible'
 import type { ShipmentPackage } from '@/lib/queries/packages'
@@ -202,6 +202,7 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
         }
         const created = createPreviewCarrierOffer({
           requestId: result.detail.requestId,
+          refNo: result.detail.refNo,
           tripId,
           pickupCity: result.detail.pickupCity,
           destinationCity: result.detail.destinationCity,
@@ -325,7 +326,7 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
           </View>
           <View style={styles.idPill}>
             <Text style={styles.idPillLabel}>
-              {t('carrier.submitReqPrefix')} #{detail.requestId}
+              {t('carrier.submitReqPrefix')} {formatShipmentRef(detail.refNo) || t('common.emptyValue')}
             </Text>
           </View>
         </View>
