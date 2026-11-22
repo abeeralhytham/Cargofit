@@ -176,7 +176,7 @@ export async function listCarrierOffers(carrierId: string, status?: OfferStatus)
   const client = await requireClient()
   let query = client
     .from('offers')
-    .select(`${OFFER_COLUMNS}, shipment_requests(pickup_city, destination_city)`)
+    .select(`${OFFER_COLUMNS}, shipment_requests!request_id(pickup_city, destination_city)`)
     .eq('carrier_id', carrierId)
     .order('created_at', { ascending: false })
   if (status) {
@@ -205,7 +205,7 @@ export async function getCarrierOffer(carrierId: string, offerId: string): Promi
   const client = await requireClient()
   const embedded = await client
     .from('offers')
-    .select(`${OFFER_COLUMNS}, shipment_requests(pickup_city, destination_city)`)
+    .select(`${OFFER_COLUMNS}, shipment_requests!request_id(pickup_city, destination_city)`)
     .eq('id', offerId)
     .eq('carrier_id', carrierId)
     .maybeSingle()

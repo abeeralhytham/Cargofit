@@ -202,7 +202,7 @@ export async function listCarrierActiveShipments(carrierId: string): Promise<Act
   }
   const { data, error } = await supabase
     .from('offers')
-    .select('request_id, trip_id, shipment_requests(id, pickup_city, destination_city, status)')
+    .select('request_id, trip_id, shipment_requests!request_id(id, pickup_city, destination_city, status)')
     .eq('carrier_id', carrierId)
     .eq('status', 'accepted')
   if (error) {

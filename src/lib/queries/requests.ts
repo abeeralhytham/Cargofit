@@ -232,7 +232,7 @@ export async function listCustomerRequests(customerId: string): Promise<Customer
 
   const embedded = await supabase
     .from('shipment_requests')
-    .select(`${REQUEST_COLUMNS}, offers(count)`)
+    .select(`${REQUEST_COLUMNS}, offers!request_id(count)`)
     .eq('customer_id', customerId)
     .order('created_at', { ascending: false })
 
@@ -298,7 +298,7 @@ async function selectRequest(customerId: string, requestId: string) {
   }
   const embedded = await supabase
     .from('shipment_requests')
-    .select(`${DETAIL_COLUMNS}, offers(count)`)
+    .select(`${DETAIL_COLUMNS}, offers!request_id(count)`)
     .eq('id', requestId)
     .eq('customer_id', customerId)
     .maybeSingle()
