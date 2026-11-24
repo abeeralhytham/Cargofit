@@ -17,6 +17,7 @@ import { ShipmentTimeline } from '@/components/customer/ShipmentTimeline'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TextField } from '@/components/ui/TextField'
+import { packageTotals, packageVolume } from '@/lib/customer-request-packages'
 import { formatDate, formatDimensions, formatVolume, formatWeight } from '@/lib/format'
 import {
   cancelPreviewRequest,
@@ -26,7 +27,6 @@ import {
   updatePreviewRequest,
 } from '@/lib/preview-requests'
 import type { ShipmentCarrier, StatusEvent } from '@/lib/queries/status'
-import type { ShipmentPackage } from '@/lib/queries/packages'
 import {
   cancelCustomerRequest,
   cancellationWindow,
@@ -45,21 +45,6 @@ import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 
 type LoadMode = 'initial' | 'pull' | 'focus'
-
-function packageVolume(item: ShipmentPackage): number {
-  return (item.lengthCm * item.widthCm * item.heightCm * item.quantity) / 1_000_000
-}
-
-function packageTotals(items: ShipmentPackage[]) {
-  return items.reduce(
-    (totals, item) => ({
-      count: totals.count + item.quantity,
-      weightKg: totals.weightKg + item.weightKg * item.quantity,
-      volumeM3: totals.volumeM3 + packageVolume(item),
-    }),
-    { count: 0, weightKg: 0, volumeM3: 0 },
-  )
-}
 
 function editsFrom(request: CustomerRequestDetail): RequestEdits {
   return {
