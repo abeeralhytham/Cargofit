@@ -133,7 +133,8 @@ const loads: PreviewLoad[] = [
   },
 ]
 
-function cityKey(label: string): SaudiCity | null {
+/** Exported for unit tests. Prefers the longest city name that matches the label. */
+export function cityKey(label: string): SaudiCity | null {
   const normalized = label.trim().toLowerCase()
   if (normalized === '') {
     return null
@@ -150,7 +151,8 @@ function cityKey(label: string): SaudiCity | null {
   return best
 }
 
-function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+/** Exported for unit tests. Great-circle distance in kilometres. */
+export function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180
   const dLat = toRad(b.lat - a.lat)
   const dLng = toRad(b.lng - a.lng)
@@ -160,7 +162,8 @@ function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: num
   return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h))
 }
 
-function deadheadKm(tripCity: string, requestCity: string): number | null {
+/** Exported for unit tests. Straight-line deadhead between two Saudi city labels. */
+export function deadheadKm(tripCity: string, requestCity: string): number | null {
   const from = cityKey(tripCity)
   const to = cityKey(requestCity)
   if (!from || !to) {
@@ -172,7 +175,8 @@ function deadheadKm(tripCity: string, requestCity: string): number | null {
   return haversineKm(cityPoint[from], cityPoint[to])
 }
 
-function riyadhDay(value: string): string | null {
+/** Exported for unit tests. Calendar day in Asia/Riyadh as YYYY-MM-DD. */
+export function riyadhDay(value: string): string | null {
   const dateOnly = /^(\d{4}-\d{2}-\d{2})$/.exec(value.trim())
   if (dateOnly) {
     return dateOnly[1]
@@ -189,7 +193,8 @@ function riyadhDay(value: string): string | null {
   }).format(date)
 }
 
-function dayDiff(pickupDate: string, departureAt: string): number | null {
+/** Exported for unit tests. Pickup day minus departure day in whole days. */
+export function dayDiff(pickupDate: string, departureAt: string): number | null {
   const pickup = riyadhDay(pickupDate)
   const departure = riyadhDay(departureAt)
   if (!pickup || !departure) {
@@ -200,7 +205,8 @@ function dayDiff(pickupDate: string, departureAt: string): number | null {
   return Math.round((pickupMs - departureMs) / 86_400_000)
 }
 
-function cargoTotals(packages: ShipmentPackage[]) {
+/** Exported for unit tests. Package count, weight, and volume totals. */
+export function cargoTotals(packages: ShipmentPackage[]) {
   return packages.reduce(
     (totals, item) => ({
       count: totals.count + item.quantity,
@@ -211,13 +217,15 @@ function cargoTotals(packages: ShipmentPackage[]) {
   )
 }
 
-function round3(value: number): number {
+/** Exported for unit tests. */
+export function round3(value: number): number {
   return Math.round(value * 1000) / 1000
 }
 
 type Match = PreviewLoad & { summary: CompatibleRequest }
 
-function matches(trip: PreviewTrip): Match[] {
+/** Exported for unit tests. Preview matching rules for one trip. */
+export function matches(trip: PreviewTrip): Match[] {
   const rows: Match[] = []
   for (const load of loads) {
     const pickupDeadheadKm = deadheadKm(trip.originCity, load.pickupCity)
