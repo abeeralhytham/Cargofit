@@ -60,7 +60,8 @@ function copy(row: PreviewTrip): PreviewTrip {
   return { ...row }
 }
 
-function parsePositive(value: string): number | null {
+/** Shared by trip validation and create. Exported for unit tests. */
+export function parsePositive(value: string): number | null {
   const trimmed = value.trim()
   if (trimmed === '') {
     return null
@@ -72,7 +73,8 @@ function parsePositive(value: string): number | null {
   return parsed
 }
 
-function parseDateTime(value: string): Date | null {
+/** Shared by trip validation and create. Exported for unit tests. */
+export function parseDateTime(value: string): Date | null {
   const trimmed = value.trim()
   if (trimmed === '') {
     return null

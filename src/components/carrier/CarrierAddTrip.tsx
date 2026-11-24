@@ -7,6 +7,11 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, V
 
 import { queueTripSavedNotice } from '@/components/carrier/CarrierTrips'
 import { TextField } from '@/components/ui/TextField'
+import {
+  combineDateTime,
+  formatPickedDate,
+  formatPickedTime,
+} from '@/lib/carrier-trip-schedule'
 import { formatDate } from '@/lib/format'
 import {
   createPreviewTrip,
@@ -52,13 +57,6 @@ const EMPTY_SCHEDULE: ScheduleParts = {
 
 type PickerKind = 'departureDate' | 'departureTime' | 'arrivalDate' | 'arrivalTime'
 
-function combineDateTime(date: string, time: string): string {
-  if (date.trim() === '' || time.trim() === '') {
-    return ''
-  }
-  return `${date.trim()} ${time.trim()}`
-}
-
 function displayDate(value: string): string {
   if (value.trim() === '') {
     return ''
@@ -74,28 +72,6 @@ function parsePartToDate(date: string, time: string, mode: 'date' | 'time'): Dat
     return new Date()
   }
   return parsed
-}
-
-function formatPickedDate(date: Date): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Riyadh',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(date)
-  const read = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? ''
-  return `${read('year')}-${read('month')}-${read('day')}`
-}
-
-function formatPickedTime(date: Date): string {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Riyadh',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).formatToParts(date)
-  const read = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? ''
-  return `${read('hour')}:${read('minute')}`
 }
 
 export function CarrierAddTrip() {
