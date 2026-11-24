@@ -6,6 +6,7 @@ import { SymbolView } from 'expo-symbols'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { availabilityText, canAccept } from '@/lib/customer-offers'
 import { formatDate, formatSAR } from '@/lib/format'
 import { loadMockOffers, type MockOffer } from '@/lib/preview-offers'
 import { acceptPreviewShipmentOffer } from '@/lib/preview-requests'
@@ -16,20 +17,6 @@ import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 
 type Phase = 'loading' | 'ready' | 'error'
-
-function availabilityText(offer: MockOffer): string | null {
-  if (offer.availability === 'insufficient_capacity') {
-    return t('customer.offerCapacity')
-  }
-  if (offer.availability === 'unavailable') {
-    return t('customer.offerUnavailable')
-  }
-  return null
-}
-
-function canAccept(offer: MockOffer): boolean {
-  return offer.status === 'pending' && offer.availability === 'available'
-}
 
 function toMockOffer(row: CustomerOffer): MockOffer {
   return {
