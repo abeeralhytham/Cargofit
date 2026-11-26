@@ -13,7 +13,7 @@ const riyadhDate: Intl.DateTimeFormatOptions = {
   year: 'numeric',
 }
 
-function asNumber(value: number | string): number | null {
+export function asNumber(value: number | string): number | null {
   const parsed = typeof value === 'number' ? value : Number(value)
   return Number.isFinite(parsed) ? parsed : null
 }
