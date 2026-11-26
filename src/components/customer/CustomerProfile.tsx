@@ -7,19 +7,19 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TextField } from '@/components/ui/TextField'
-import { loadLocalCustomerProfile, saveLocalCustomerProfile, type LocalCustomerProfile } from '@/lib/preview-profile'
+import {
+  loadLocalCustomerProfile,
+  saveLocalCustomerProfile,
+  validateProfile,
+  type LocalCustomerProfile,
+  type ProfileErrors,
+} from '@/lib/preview-profile'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 import { text } from '@/theme/typography'
 
 type Phase = 'loading' | 'ready' | 'empty'
-
-type ProfileErrors = {
-  fullName?: string
-  email?: string
-  phone?: string
-}
 
 type PasswordErrors = {
   form?: string
@@ -32,25 +32,6 @@ const emptyProfile: LocalCustomerProfile = { fullName: '', email: '', phone: '' 
 function initials(fullName: string): string {
   const first = fullName.trim().split(/\s+/)[0] ?? ''
   return first.slice(0, 1).toUpperCase()
-}
-
-function validateProfile(draft: LocalCustomerProfile): ProfileErrors {
-  const errors: ProfileErrors = {}
-  if (!draft.fullName.trim()) {
-    errors.fullName = t('customer.profileNameRequired')
-  }
-  if (!draft.email.trim()) {
-    errors.email = t('customer.profileEmailRequired')
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) {
-    errors.email = t('customer.profileEmailInvalid')
-  }
-  const digits = draft.phone.replace(/\D/g, '')
-  if (!draft.phone.trim()) {
-    errors.phone = t('customer.profilePhoneRequired')
-  } else if (digits.length < 8) {
-    errors.phone = t('customer.profilePhoneInvalid')
-  }
-  return errors
 }
 
 export function CustomerProfile() {

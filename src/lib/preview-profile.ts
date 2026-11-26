@@ -1,3 +1,5 @@
+import { t } from '@/lib/i18n'
+
 /**
  * Local customer profile edits for the profile screen.
  * These are not database records. Do not send them to Supabase.
@@ -7,6 +9,31 @@ export type LocalCustomerProfile = {
   fullName: string
   email: string
   phone: string
+}
+
+export type ProfileErrors = {
+  fullName?: string
+  email?: string
+  phone?: string
+}
+
+export function validateProfile(draft: LocalCustomerProfile): ProfileErrors {
+  const errors: ProfileErrors = {}
+  if (!draft.fullName.trim()) {
+    errors.fullName = t('customer.profileNameRequired')
+  }
+  if (!draft.email.trim()) {
+    errors.email = t('customer.profileEmailRequired')
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) {
+    errors.email = t('customer.profileEmailInvalid')
+  }
+  const digits = draft.phone.replace(/\D/g, '')
+  if (!draft.phone.trim()) {
+    errors.phone = t('customer.profilePhoneRequired')
+  } else if (digits.length < 8) {
+    errors.phone = t('customer.profilePhoneInvalid')
+  }
+  return errors
 }
 
 const LOAD_MS = 350
