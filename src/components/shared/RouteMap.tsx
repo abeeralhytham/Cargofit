@@ -19,6 +19,7 @@ type RouteMapProps = {
 
 const MAP_ASPECT = 2
 const MAX_MAP_PX = 1280
+const IMAGE_LOAD_TIMEOUT_MS = 10_000
 
 function cityLabel(city: CityCoordinate, locale: AppLocale): string {
   if (locale === 'ar' && city.nameAr !== '') {
@@ -33,12 +34,14 @@ export function RouteMap({ pickupCity, destinationCity }: RouteMapProps) {
   const [cities, setCities] = useState<readonly CityCoordinate[] | null>(null)
   const [frameWidth, setFrameWidth] = useState(0)
   const [imageFailed, setImageFailed] = useState(false)
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null)
   const routeKey = `${pickupCity}\0${destinationCity}`
   const [seenRoute, setSeenRoute] = useState(routeKey)
 
   if (seenRoute !== routeKey) {
     setSeenRoute(routeKey)
     setImageFailed(false)
+    setLoadedUrl(null)
   }
 
   useEffect(() => {
@@ -56,20 +59,13 @@ export function RouteMap({ pickupCity, destinationCity }: RouteMapProps) {
     }
   }, [routeKey])
 
-  if (mapboxPublicToken === null || !isSupabaseConfigured || imageFailed) {
-    return null
-  }
-
+  const tokenMissing = mapboxPublicToken === null || !isSupabaseConfigured
   const pickup = cities ? matchCityName(pickupCity, cities) : null
   const destination = cities ? matchCityName(destinationCity, cities) : null
-  if (cities && (pickup === null || destination === null)) {
-    return null
-  }
-
   const widthPx = Math.min(Math.max(frameWidth, 0), MAX_MAP_PX)
   const heightPx = widthPx > 0 ? Math.max(1, Math.round(widthPx / MAP_ASPECT)) : 0
   const url =
-    pickup && destination && mapboxPublicToken && widthPx > 0
+    !tokenMissing && !imageFailed && pickup && destination && mapboxPublicToken && widthPx > 0
       ? buildRouteMapUrl({
           pickup,
           destination,
@@ -79,6 +75,21 @@ export function RouteMap({ pickupCity, destinationCity }: RouteMapProps) {
           dark: false,
         })
       : null
+
+  useEffect(() => {
+    if (!url || loadedUrl === url) {
+      return
+    }
+    const timer = setTimeout(() => setImageFailed(true), IMAGE_LOAD_TIMEOUT_MS)
+    return () => clearTimeout(timer)
+  }, [loadedUrl, url])
+
+  if (tokenMissing || imageFailed) {
+    return null
+  }
+  if (cities && (pickup === null || destination === null)) {
+    return null
+  }
   const caption =
     pickup && destination
       ? `${cityLabel(pickup, locale)} ${t('customer.routeArrow')} ${cityLabel(destination, locale)}`
@@ -102,6 +113,7 @@ export function RouteMap({ pickupCity, destinationCity }: RouteMapProps) {
             source={{ uri: url }}
             style={styles.fill}
             contentFit="cover"
+            onLoad={() => setLoadedUrl(url)}
             onError={() => setImageFailed(true)}
           />
         ) : (

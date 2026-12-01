@@ -41,6 +41,8 @@ describe('Profile Management', () => {
         phone: '',
         email: 'preview.customer@cargofit.app',
         transportLicense: '',
+        license_number: null,
+        license_verified_at: null,
         role: 'customer',
         account_status: 'active',
         carrierVerified: true,
@@ -52,6 +54,8 @@ describe('Profile Management', () => {
         phone: '+966 50 000 0000',
         email: 'preview.carrier@cargofit.app',
         transportLicense: 'TL-PREVIEW',
+        license_number: 'TL-PREVIEW',
+        license_verified_at: '1970-01-01T00:00:00.000Z',
         role: 'carrier',
         account_status: 'active',
         carrierVerified: true,
@@ -77,6 +81,8 @@ describe('Profile Management', () => {
         phone: '',
         email: '',
         transportLicense: '',
+        license_number: null,
+        license_verified_at: null,
         role: 'customer',
         account_status: 'suspended',
         carrierVerified: true,
@@ -97,6 +103,8 @@ describe('Profile Management', () => {
         phone: '',
         email: '',
         transportLicense: '',
+        license_number: null,
+        license_verified_at: null,
         carrierVerified: false,
         carrierVerificationStatus: 'pending',
         account_status: 'active',
@@ -110,6 +118,8 @@ describe('Profile Management', () => {
       })
       expect(verified.carrierVerificationStatus).toBe('verified')
       expect(verified.carrierVerified).toBe(true)
+      expect(verified.license_number).toBeNull()
+      expect(verified.license_verified_at).toBe('1970-01-01T00:00:00.000Z')
     })
   })
 

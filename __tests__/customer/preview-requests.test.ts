@@ -34,6 +34,7 @@ function summary(
 ): CustomerRequestSummary {
   return {
     id,
+    refNo: 104900,
     pickupCity: 'Riyadh',
     destinationCity: 'Jeddah',
     preferredPickupDate: '2026-12-01',

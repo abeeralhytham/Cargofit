@@ -54,7 +54,7 @@ describe('Business Rules', () => {
 
   describe('resolveCarrierVerificationStatus', () => {
     it('UT-M90: keeps an explicit license status and derives one only when it is missing', () => {
-      const explicit: CarrierVerificationStatus[] = ['verified', 'pending', 'rejected']
+      const explicit: CarrierVerificationStatus[] = ['verified', 'pending']
 
       for (const status of explicit) {
         expect(resolveCarrierVerificationStatus(status, false)).toBe(status)
@@ -75,7 +75,7 @@ describe('Business Rules', () => {
         email: '  customer@example.com  ',
         transportLicense: 'TL-SHOULD-DROP',
         carrierVerified: false,
-        carrierVerificationStatus: 'rejected',
+        carrierVerificationStatus: 'pending',
       })
 
       expect(customer).toEqual({
@@ -84,13 +84,15 @@ describe('Business Rules', () => {
         phone: '+966 50',
         email: 'customer@example.com',
         transportLicense: '',
+        license_number: null,
+        license_verified_at: null,
         role: 'customer',
         account_status: 'active',
         carrierVerified: true,
         carrierVerificationStatus: 'verified',
       })
 
-      const rejected = createLocalSessionProfile({
+      const unverified = createLocalSessionProfile({
         role: 'carrier',
         fullName: '  Nora  ',
         phone: '  +966 55  ',
@@ -98,18 +100,21 @@ describe('Business Rules', () => {
         transportLicense: '  TL-1  ',
         account_status: 'suspended',
         carrierVerified: true,
-        carrierVerificationStatus: 'rejected',
+        carrierVerificationStatus: 'pending',
       })
 
-      expect(rejected).toMatchObject({
+      expect(unverified).toEqual({
+        id: 'preview',
         full_name: 'Nora',
         phone: '+966 55',
         email: 'nora@example.com',
         transportLicense: 'TL-1',
+        license_number: 'TL-1',
+        license_verified_at: null,
         role: 'carrier',
         account_status: 'suspended',
         carrierVerified: false,
-        carrierVerificationStatus: 'rejected',
+        carrierVerificationStatus: 'pending',
       })
 
       const derived = createLocalSessionProfile({ role: 'carrier', fullName: 'A' })
@@ -144,7 +149,7 @@ describe('Business Rules', () => {
       })
       expect(signInWithMock('rejected.carrier@cargofit.app', 'rejected123', 'carrier')).toMatchObject({
         ok: true,
-        account: { account_status: 'active', carrierVerificationStatus: 'rejected', carrierVerified: false },
+        account: { account_status: 'active', carrierVerificationStatus: 'pending', carrierVerified: false },
       })
     })
 

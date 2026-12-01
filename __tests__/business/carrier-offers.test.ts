@@ -45,6 +45,7 @@ function loadVerification(): CarrierVerificationModule {
 function offerInput(overrides: Partial<CreateCarrierOfferInput> = {}): CreateCarrierOfferInput {
   return {
     requestId: 'CF-2050',
+    refNo: 2050,
     tripId: 'tr-2001',
     pickupCity: 'Riyadh',
     destinationCity: 'Dammam',
@@ -91,6 +92,7 @@ describe('Carrier Offers', () => {
       expect(created).toMatchObject({
         id: 'off-3100',
         requestId: 'CF-2050',
+        refNo: 2050,
         tripId: 'tr-2001',
         pickupCity: 'Riyadh',
         destinationCity: 'Dammam',
@@ -207,7 +209,7 @@ describe('Carrier Offers', () => {
       expect(isCarrierOfferAllowed('verified', false)).toBe(true)
       expect(isCarrierOfferAllowed('verified', true)).toBe(true)
       expect(isCarrierOfferAllowed('pending', true)).toBe(false)
-      expect(isCarrierOfferAllowed('rejected', true)).toBe(false)
+      expect(isCarrierOfferAllowed('pending', false)).toBe(false)
       expect(isCarrierOfferAllowed(undefined, true)).toBe(true)
       expect(isCarrierOfferAllowed(undefined, false)).toBe(false)
     })
