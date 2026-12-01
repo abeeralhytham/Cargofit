@@ -18,6 +18,7 @@ type RouteMapProps = {
 }
 
 const MAP_ASPECT = 2
+const MAX_MAP_PX = 1280
 
 function cityLabel(city: CityCoordinate, locale: AppLocale): string {
   if (locale === 'ar' && city.nameAr !== '') {
@@ -65,7 +66,7 @@ export function RouteMap({ pickupCity, destinationCity }: RouteMapProps) {
     return null
   }
 
-  const widthPx = frameWidth
+  const widthPx = Math.min(Math.max(frameWidth, 0), MAX_MAP_PX)
   const heightPx = widthPx > 0 ? Math.max(1, Math.round(widthPx / MAP_ASPECT)) : 0
   const url =
     pickup && destination && mapboxPublicToken && widthPx > 0

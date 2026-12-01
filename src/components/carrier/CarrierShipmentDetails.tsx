@@ -11,6 +11,7 @@ import {
 } from 'react-native'
 
 import { ShipmentTimeline } from '@/components/customer/ShipmentTimeline'
+import { RouteMap } from '@/components/shared/RouteMap'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -199,6 +200,8 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
           <Row label={t('customer.transportDocument')} value={shipment.transport_document_number} />
         ) : null}
       </View>
+
+      <RouteMap pickupCity={shipment.pickup_city} destinationCity={shipment.delivery_city} />
 
       <View style={styles.card}>
         <Text style={styles.section}>{t('carrier.shipmentPackagesTitle')}</Text>

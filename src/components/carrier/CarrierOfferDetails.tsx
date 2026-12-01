@@ -15,6 +15,7 @@ import {
 } from 'react-native'
 
 import { navigateBack } from '@/components/shared/BackButton'
+import { RouteMap } from '@/components/shared/RouteMap'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { groupPrice, parsePrice, riyadhInputToDate, toRiyadhInput } from '@/components/carrier/offer-details-fields'
@@ -306,6 +307,8 @@ export function CarrierOfferDetails({ offerId }: { offerId: string }) {
         <DetailLine label={t('carrier.offersPickupCity')} value={offer.pickupCity} />
         <DetailLine label={t('carrier.offersDeliveryCity')} value={offer.destinationCity} />
       </View>
+
+      <RouteMap pickupCity={offer.pickupCity} destinationCity={offer.destinationCity} />
 
       {notice ? <Text style={styles.notice}>{notice}</Text> : null}
       {formError ? <Text style={styles.fieldError}>{formError}</Text> : null}

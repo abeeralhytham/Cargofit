@@ -4,6 +4,7 @@ import { SymbolView } from 'expo-symbols'
 import { useCallback, useRef, useState, type ComponentProps } from 'react'
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 
+import { RouteMap } from '@/components/shared/RouteMap'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { formatDate, formatDistanceKm, formatVolume, formatWeight } from '@/lib/format'
 import { getPreviewCompatibleDetail } from '@/lib/preview-compatible'
@@ -167,6 +168,8 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
           </View>
         </View>
       </View>
+
+      <RouteMap pickupCity={detail.pickupCity} destinationCity={detail.destinationCity} />
 
       <View style={styles.card}>
         <Text style={styles.section}>{t('carrier.browseParcelDetails')}</Text>

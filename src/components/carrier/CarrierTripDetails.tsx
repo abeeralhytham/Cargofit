@@ -3,6 +3,7 @@ import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
+import { RouteMap } from '@/components/shared/RouteMap'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { formatDateTime, formatVolume, formatWeight } from '@/lib/format'
@@ -206,6 +207,8 @@ export function CarrierTripDetails({ tripId }: { tripId: string }) {
         </Text>
         <StatusBadge kind="trip" value={display} />
       </View>
+
+      <RouteMap pickupCity={trip.originCity} destinationCity={trip.destinationCity} />
 
       <View style={styles.card}>
         <Row label={t('carrier.vehicleLabel')} value={trip.vehicleLabel} />

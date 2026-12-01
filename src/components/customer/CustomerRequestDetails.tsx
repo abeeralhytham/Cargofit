@@ -14,6 +14,7 @@ import { SymbolView } from 'expo-symbols'
 
 import { CustomerOffers } from '@/components/customer/CustomerOffers'
 import { ShipmentTimeline } from '@/components/customer/ShipmentTimeline'
+import { RouteMap } from '@/components/shared/RouteMap'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TextField } from '@/components/ui/TextField'
@@ -353,6 +354,10 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
           </>
         )}
       </View>
+
+      {!editing ? (
+        <RouteMap pickupCity={request.pickupCity} destinationCity={request.destinationCity} />
+      ) : null}
 
       <View style={styles.card}>
         <Text style={styles.section}>{t('customer.packagesTitle')}</Text>
