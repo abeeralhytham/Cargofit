@@ -18,6 +18,8 @@ export const en = {
     sameDayDeparture: 'Same day as departure',
     afterDeparture: 'after departure',
     beforeDeparture: 'before departure',
+    routeMapLabel: 'Route from %{pickup} to %{destination}',
+    routeMapLoading: 'Loading route map',
   },
   countries: {
     SA: 'Saudi Arabia',

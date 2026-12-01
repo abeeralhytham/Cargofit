@@ -18,6 +18,8 @@ export const ar = {
     sameDayDeparture: 'في يوم المغادرة نفسه',
     afterDeparture: 'بعد المغادرة',
     beforeDeparture: 'قبل المغادرة',
+    routeMapLabel: 'المسار من %{pickup} إلى %{destination}',
+    routeMapLoading: 'جارٍ تحميل خريطة المسار',
   },
   countries: {
     SA: 'المملكة العربية السعودية',
