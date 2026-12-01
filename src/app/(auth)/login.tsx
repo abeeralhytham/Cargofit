@@ -11,15 +11,16 @@ import { readAuthRole } from '@/components/auth/auth-role'
 import { useDashboardRedirect } from '@/components/auth/use-dashboard-redirect'
 import { BackButton } from '@/components/shared/BackButton'
 import { mockSignInDelay, signInWithMock } from '@/lib/mock-auth'
+import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 
 /**
- * Frontend-only Login (Task 2).
- * Demo accounts live in src/lib/mock-auth.ts.
- * Real Supabase sign-in will replace the mock path later.
- * Sign Up stays in register.tsx and is not changed here.
+ * Sign in.
+ * With Supabase keys: auth.signInWithPassword. The provider loads the profiles row.
+ * Without keys: demo accounts in src/lib/mock-auth.ts via enterLocalSession.
+ * Forgot password stays on this screen until that step. Sign up stays in register.tsx.
  */
 export default function LoginScreen() {
   const { authMessage, enterLocalSession } = useAuth()
@@ -64,35 +65,50 @@ export default function LoginScreen() {
       return
     }
 
+    // rememberMe is UI-only and is not persisted yet.
+    void rememberMe
     setSubmitting(true)
-    await mockSignInDelay()
-    const result = signInWithMock(email, password, role)
-    setSubmitting(false)
-
-    if (!result.ok) {
-      if (result.reason === 'suspended') {
-        setFormError(null)
-        setMode('suspended')
+    try {
+      if (!isSupabaseConfigured) {
+        await mockSignInDelay()
+        const result = signInWithMock(email, password, role)
+        if (!result.ok) {
+          if (result.reason === 'suspended') {
+            setFormError(null)
+            setMode('suspended')
+            return
+          }
+          setFormError(
+            result.reason === 'role_mismatch' ? t('auth.demoRoleMismatch') : t('auth.invalidDemoCredentials'),
+          )
+          return
+        }
+        enterLocalSession({
+          role: result.account.role,
+          fullName: result.account.fullName,
+          phone: result.account.phone,
+          email: result.account.email,
+          transportLicense: result.account.transportLicense,
+          account_status: result.account.account_status,
+          carrierVerified: result.account.carrierVerified,
+          carrierVerificationStatus: result.account.carrierVerificationStatus,
+        })
         return
       }
-      setFormError(
-        result.reason === 'role_mismatch' ? t('auth.demoRoleMismatch') : t('auth.invalidDemoCredentials'),
-      )
-      return
-    }
 
-    // rememberMe is UI-only for this frontend task and is not persisted yet.
-    void rememberMe
-    enterLocalSession({
-      role: result.account.role,
-      fullName: result.account.fullName,
-      phone: result.account.phone,
-      email: result.account.email,
-      transportLicense: result.account.transportLicense,
-      account_status: result.account.account_status,
-      carrierVerified: result.account.carrierVerified,
-      carrierVerificationStatus: result.account.carrierVerificationStatus,
-    })
+      if (!supabase) {
+        return
+      }
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      })
+      if (error) {
+        setFormError(error.message)
+      }
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   function onForgotSubmit() {

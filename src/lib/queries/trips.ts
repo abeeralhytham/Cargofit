@@ -4,6 +4,8 @@
  * There is no create or complete RPC. The carrier manages their own rows
  * (RLS). Insert carrier_id, vehicle_id, origin_city, destination_city,
  * departure_date, arrival_date, available_weight_kg, available_volume_m3.
+ * Dates are calendar days (YYYY-MM-DD), never a time.
+ * origin_radius_km and destination_radius_km stay at the database default, 100.
  * status defaults to 'active'. validate_trip checks the vehicle owner,
  * payload, cargo volume, and (on insert) that departure is not in the past.
  * origin_city must differ from destination_city. arrival_date >= departure_date.
@@ -52,6 +54,8 @@ export type NewCarrierTrip = {
 
 export type CompatibleRequest = {
   requestId: string
+  /** shipment_requests.ref_no. Null when the column could not be read. */
+  refNo: number | null
   pickupCity: string
   destinationCity: string
   preferredPickupDate: string
@@ -112,6 +116,14 @@ function readNumber(value: unknown): number | null {
     return Number.isFinite(parsed) ? parsed : null
   }
   return null
+}
+
+function readRefNo(value: unknown): number | null {
+  const parsed = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : Number.NaN
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return null
+  }
+  return Math.trunc(parsed)
 }
 
 function readBool(value: unknown): boolean | null {
@@ -211,6 +223,7 @@ function parseCompatible(value: unknown): CompatibleRequest | null {
   }
   return {
     requestId: row.request_id,
+    refNo: null,
     pickupCity: readText(row.pickup_city),
     destinationCity: readText(row.destination_city),
     preferredPickupDate: readText(row.preferred_pickup_date),
@@ -332,7 +345,16 @@ export async function getCarrierTrip(carrierId: string, tripId: string): Promise
   return parseTrip(plain.data)
 }
 
-/** Inserts the carrier's own trip. Status stays the database default. */
+/** First YYYY-MM-DD in a date or date-time string. The trips columns are dates. */
+function calendarDay(value: string): string {
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(value.trim())
+  if (!match) {
+    throw new Error('invalid_date')
+  }
+  return match[1]
+}
+
+/** Inserts the carrier's own trip. Status and both radii stay at the database defaults. */
 export async function insertCarrierTrip(carrierId: string, input: NewCarrierTrip): Promise<CarrierTrip> {
   assertRealCarrier(carrierId)
   if (!supabase) {
@@ -345,8 +367,8 @@ export async function insertCarrierTrip(carrierId: string, input: NewCarrierTrip
       vehicle_id: input.vehicleId,
       origin_city: input.originCity,
       destination_city: input.destinationCity,
-      departure_date: input.departureAt,
-      arrival_date: input.arrivalAt,
+      departure_date: calendarDay(input.departureAt),
+      arrival_date: calendarDay(input.arrivalAt),
       available_weight_kg: input.availableWeightKg,
       available_volume_m3: input.availableVolumeM3,
     })
@@ -409,7 +431,36 @@ export async function listCompatibleRequests(tripId: string): Promise<Compatible
   if (error) {
     throw new Error(error.message)
   }
-  return parseCompatibleRows(data)
+  const rows = parseCompatibleRows(data)
+  const refs = await shipmentRefNos(rows.map((row) => row.requestId))
+  return rows.map((row) => ({ ...row, refNo: refs.get(row.requestId) ?? null }))
+}
+
+/** shipment_requests.ref_no for the request ids the carrier can read. */
+async function shipmentRefNos(requestIds: string[]): Promise<Map<string, number | null>> {
+  const refs = new Map<string, number | null>()
+  if (!supabase) {
+    return refs
+  }
+  const unique = [...new Set(requestIds.filter((id) => id.trim() !== ''))]
+  if (unique.length === 0) {
+    return refs
+  }
+  const { data, error } = await supabase.from('shipment_requests').select('id, ref_no').in('id', unique)
+  if (error || !Array.isArray(data)) {
+    return refs
+  }
+  for (const row of data) {
+    if (!row || typeof row !== 'object' || !('id' in row)) {
+      continue
+    }
+    const id = (row as { id: unknown }).id
+    if (typeof id !== 'string') {
+      continue
+    }
+    refs.set(id, readRefNo((row as { ref_no: unknown }).ref_no))
+  }
+  return refs
 }
 
 async function readAddresses(requestId: string): Promise<{ pickup: string; destination: string }> {

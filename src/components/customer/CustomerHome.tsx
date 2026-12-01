@@ -7,11 +7,10 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { statusMeta } from '@/lib/constants'
-import { formatDate, formatWeight } from '@/lib/format'
+import { formatDate, formatShipmentRef, formatWeight } from '@/lib/format'
 import {
   getPreviewCustomerRequests,
   getPreviewRequestDetail,
-  getPreviewShipmentTracking,
   pickCurrentRequestId,
 } from '@/lib/preview-requests'
 import {
@@ -25,8 +24,13 @@ import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 
+function shipmentNumber(refNo: number | null): string {
+  return formatShipmentRef(refNo) || t('common.emptyValue')
+}
+
 type HomeShipment = {
   id: string
+  refNo: number | null
   cargo: string
   fromCity: string
   toCity: string
@@ -69,6 +73,7 @@ function openMyRequests() {
 function fromSummary(row: CustomerRequestSummary): HomeShipment {
   return {
     id: row.id,
+    refNo: row.refNo,
     cargo: t('customer.packagesTitle'),
     fromCity: row.pickupCity,
     toCity: row.destinationCity,
@@ -85,13 +90,13 @@ function toHomeShipment(detail: CustomerRequestDetail): HomeShipment {
   const packageCount = detail.packages.reduce((sum, item) => sum + item.quantity, 0)
   const weightKg = detail.packages.reduce((sum, item) => sum + item.weightKg * item.quantity, 0)
   const cargo = detail.packages[0]?.description.trim() || t('customer.packagesTitle')
-  const tracking = getPreviewShipmentTracking(detail.id)
   return {
     id: detail.id,
+    refNo: detail.refNo,
     cargo,
     fromCity: detail.pickupCity,
     toCity: detail.destinationCity,
-    createdAt: tracking?.createdAt ?? detail.preferredPickupDate,
+    createdAt: detail.createdAt.trim() !== '' ? detail.createdAt : detail.preferredPickupDate,
     estimatedAt: detail.preferredPickupDate,
     status: detail.status,
     offerCount: detail.offersCount,
@@ -276,7 +281,7 @@ export function CustomerHome() {
       ) : current ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${t('customer.currentShipment')} ${current.id}`}
+          accessibilityLabel={`${t('customer.currentShipment')} ${shipmentNumber(current.refNo)}`}
           onPress={() => openRequest(current.id)}
           style={styles.hero}
         >
@@ -287,7 +292,7 @@ export function CustomerHome() {
             </View>
             <View style={styles.heroCopy}>
               <Text style={styles.requestId}>
-                {t('customer.requestIdLabel')}: {current.id}
+                {t('customer.requestIdLabel')}: {shipmentNumber(current.refNo)}
               </Text>
               <Text style={styles.cargo}>{current.cargo}</Text>
             </View>
@@ -323,7 +328,7 @@ export function CustomerHome() {
           </View>
           <View style={styles.rowCopy}>
             <Text style={styles.requestId}>
-              {t('customer.requestIdLabel')}: {request.id}
+              {t('customer.requestIdLabel')}: {shipmentNumber(request.refNo)}
             </Text>
             <Text style={styles.rowRoute} numberOfLines={1}>
               {request.fromCity} {t('customer.routeArrow')} {request.toCity}

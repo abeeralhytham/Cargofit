@@ -6,10 +6,12 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 
 import { RouteMap } from '@/components/shared/RouteMap'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { formatDate, formatDistanceKm, formatVolume, formatWeight } from '@/lib/format'
+import { formatDate, formatDistanceKm, formatShipmentRef, formatVolume, formatWeight } from '@/lib/format'
 import { getPreviewCompatibleDetail } from '@/lib/preview-compatible'
 import type { ShipmentPackage } from '@/lib/queries/packages'
+import { canSendOffer } from '@/lib/carrier-verification'
 import { extraDistanceKm, getCompatibleRequestDetail, type CompatibleRequestDetail } from '@/lib/queries/trips'
+import { isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
@@ -21,9 +23,10 @@ function packageVolume(item: ShipmentPackage): number {
 }
 
 export function CarrierRequestDetails({ requestId, tripId }: { requestId: string; tripId: string }) {
-  const { isPreview, profile } = useAuth()
+  const { session, isPreview, profile } = useAuth()
   const carrierId = profile?.id
-  const canSubmitOffer = profile?.role !== 'carrier' || profile.carrierVerified
+  const previewMode = session === null && (isPreview || carrierId === 'preview' || !isSupabaseConfigured)
+  const canSubmitOffer = canSendOffer(profile)
   const [detail, setDetail] = useState<CompatibleRequestDetail | null>(null)
   const [missing, setMissing] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -45,10 +48,9 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
         setLoading(true)
       }
       try {
-        const next =
-          isPreview || carrierId === 'preview'
-            ? getPreviewCompatibleDetail(tripId, requestId)
-            : await getCompatibleRequestDetail(carrierId ?? '', tripId, requestId)
+        const next = previewMode
+          ? getPreviewCompatibleDetail(tripId, requestId)
+          : await getCompatibleRequestDetail(carrierId ?? '', tripId, requestId)
         setDetail(next)
         setMissing(next === null)
         setError(null)
@@ -60,7 +62,7 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
         setRefreshing(false)
       }
     },
-    [carrierId, isPreview, requestId, tripId],
+    [carrierId, previewMode, requestId, tripId],
   )
 
   useFocusEffect(
@@ -135,7 +137,7 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
             </Text>
           </View>
           <Text style={styles.requestId}>
-            {t('carrier.browseRequestLabel')} #{detail.requestId}
+            {t('carrier.browseRequestLabel')} {formatShipmentRef(detail.refNo) || t('common.emptyValue')}
           </Text>
         </View>
 

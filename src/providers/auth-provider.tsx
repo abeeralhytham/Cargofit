@@ -2,6 +2,7 @@ import { t } from '@/lib/i18n'
 import type { Session } from '@supabase/supabase-js'
 import { useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
+import { carrierLicenceStatus } from '@/lib/carrier-verification'
 import {
   canUsePreview,
   createLocalSessionProfile,
@@ -15,14 +16,11 @@ import { AuthContext, type AppProfile, type AuthContextValue } from '@/providers
 
 export type { AppProfile } from '@/providers/auth-context'
 
-function isUnverifiedCarrier(metadata: unknown): boolean {
-  if (!metadata || typeof metadata !== 'object') {
-    return false
-  }
-  return (metadata as Record<string, unknown>).carrier_verified === false
+function readOptionalText(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() !== '' ? value : null
 }
 
-function readProfile(value: unknown, metadata: unknown): AppProfile | null {
+function readProfile(value: unknown): AppProfile | null {
   if (!value || typeof value !== 'object') {
     return null
   }
@@ -37,7 +35,9 @@ function readProfile(value: unknown, metadata: unknown): AppProfile | null {
   if (account_status !== 'active' && account_status !== 'suspended') {
     return null
   }
-  const carrierVerified = role !== 'carrier' || !isUnverifiedCarrier(metadata)
+  const licenseNumber = readOptionalText(row.license_number)
+  const licenseVerifiedAt = readOptionalText(row.license_verified_at)
+  const carrierVerified = role === 'carrier' ? licenseVerifiedAt !== null : true
   return {
     id,
     full_name,
@@ -45,7 +45,15 @@ function readProfile(value: unknown, metadata: unknown): AppProfile | null {
     role,
     account_status,
     carrierVerified,
-    carrierVerificationStatus: role === 'carrier' ? (carrierVerified ? 'verified' : 'pending') : 'verified',
+    carrierVerificationStatus:
+      role === 'carrier'
+        ? (carrierLicenceStatus({
+            license_number: licenseNumber,
+            license_verified_at: licenseVerifiedAt,
+          }) ?? undefined)
+        : 'verified',
+    license_number: licenseNumber,
+    license_verified_at: licenseVerifiedAt,
   }
 }
 
@@ -122,16 +130,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     async function loadProfile() {
+      if (!userId) {
+        return
+      }
       const { data, error } = await client
         .from('profiles')
-        .select('id, full_name, phone, role, account_status')
+        .select('id, full_name, phone, role, account_status, license_number, license_verified_at')
         .eq('id', userId)
         .single()
       if (!active) {
         return
       }
 
-      const next = readProfile(data, session?.user.user_metadata)
+      const next = readProfile(data)
       if (error || !next) {
         await rejectSession(t('auth.profileError'))
         return
@@ -153,7 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false
     }
-  }, [session, userId])
+  }, [userId])
 
   const signOut = useCallback(async () => {
     setAuthMessage(null)
@@ -181,27 +192,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setPreviewProfile(createLocalSessionProfile(options))
   }, [])
 
-  /** Rejected carriers can update the license and resubmit for local review. */
-  const resubmitCarrierLicense = useCallback((transportLicense: string) => {
-    const license = transportLicense.trim()
-    if (license.length < 3) {
-      return { ok: false as const, reason: 'missing_license' }
-    }
-    if (!previewProfile || previewProfile.role !== 'carrier') {
-      return { ok: false as const, reason: 'not_local_carrier' }
-    }
-    if (previewProfile.carrierVerificationStatus !== 'rejected') {
-      return { ok: false as const, reason: 'not_rejected' }
-    }
-    setPreviewProfile({
-      ...previewProfile,
-      transportLicense: license,
-      carrierVerified: false,
-      carrierVerificationStatus: 'pending',
-    })
-    return { ok: true as const }
-  }, [previewProfile])
-
   const isPreview = previewProfile !== null
   const profile = isPreview ? previewProfile : realProfile
   const loading = isPreview
@@ -218,7 +208,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       enterPreview,
       enterLocalSession,
-      resubmitCarrierLicense,
     }),
     [
       authMessage,
@@ -227,7 +216,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isPreview,
       loading,
       profile,
-      resubmitCarrierLicense,
       session,
       signOut,
     ],

@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { RouteMap } from '@/components/shared/RouteMap'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { formatDateTime, formatVolume, formatWeight } from '@/lib/format'
+import { formatDateTime, formatShipmentRef, formatVolume, formatWeight } from '@/lib/format'
 import { listCarrierShipmentsForTrip } from '@/lib/preview-carrier-shipments'
 import { listCarrierActiveShipments, type ActiveShipmentRow } from '@/lib/queries/shipments'
 import {
@@ -95,6 +95,7 @@ export function CarrierTripDetails({ tripId }: { tripId: string }) {
           next
             ? listCarrierShipmentsForTrip(tripId).map((row) => ({
                 shipment_id: row.shipment_id,
+                ref_no: row.ref_no,
                 pickup_city: row.pickup_city,
                 delivery_city: row.delivery_city,
                 status: row.status,
@@ -231,14 +232,14 @@ export function CarrierTripDetails({ tripId }: { tripId: string }) {
             <Pressable
               key={row.shipment_id}
               accessibilityRole="button"
-              accessibilityLabel={`${t('carrier.openShipment')} ${row.shipment_id}`}
+              accessibilityLabel={`${t('carrier.openShipment')} ${formatShipmentRef(row.ref_no) || t('common.emptyValue')}`}
               onPress={() =>
                 router.push({ pathname: '/carrier/shipments/[id]', params: { id: row.shipment_id } })
               }
               style={({ pressed }) => [styles.shipmentRow, pressed ? styles.pressed : null]}
             >
               <View style={styles.shipmentCopy}>
-                <Text style={styles.value}>{row.shipment_id}</Text>
+                <Text style={styles.value}>{formatShipmentRef(row.ref_no) || t('common.emptyValue')}</Text>
                 <Text style={styles.meta}>
                   {row.pickup_city} {t('customer.routeArrow')} {row.delivery_city}
                 </Text>

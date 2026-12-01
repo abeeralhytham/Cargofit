@@ -19,7 +19,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TextField } from '@/components/ui/TextField'
 import { packageTotals, packageVolume } from '@/lib/customer-request-packages'
-import { formatDate, formatDimensions, formatVolume, formatWeight } from '@/lib/format'
+import { formatDate, formatDimensions, formatShipmentRef, formatVolume, formatWeight } from '@/lib/format'
 import {
   cancelPreviewRequest,
   getPreviewRequestDetail,
@@ -27,7 +27,7 @@ import {
   reopenPreviewRequest,
   updatePreviewRequest,
 } from '@/lib/preview-requests'
-import type { ShipmentCarrier, StatusEvent } from '@/lib/queries/status'
+import { getCustomerShipmentTracking, type ShipmentCarrier, type StatusEvent } from '@/lib/queries/status'
 import {
   cancelCustomerRequest,
   cancellationWindow,
@@ -63,8 +63,9 @@ function display(value: string) {
 }
 
 export function CustomerRequestDetails({ requestId }: { requestId: string }) {
-  const { isPreview, profile } = useAuth()
+  const { session, isPreview, profile } = useAuth()
   const customerId = profile?.id
+  const previewActions = session === null && (isPreview || customerId === 'preview')
   const [request, setRequest] = useState<CustomerRequestDetail | null>(null)
   const [missing, setMissing] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -81,6 +82,29 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
   const [timelineCarrier, setTimelineCarrier] = useState<ShipmentCarrier | null>(null)
   const [timelineDocument, setTimelineDocument] = useState<string | null>(null)
   const nextMode = useRef<LoadMode>('initial')
+
+  const syncTimeline = useCallback(async (next: CustomerRequestDetail | null) => {
+    if (!next) {
+      setTimelineCreatedAt(null)
+      setTimelineEvents([])
+      setTimelineCarrier(null)
+      setTimelineDocument(null)
+      return
+    }
+    if (previewActions) {
+      const tracking = getPreviewShipmentTracking(next.id)
+      setTimelineCreatedAt(next.createdAt.trim() ? next.createdAt : (tracking?.createdAt ?? null))
+      setTimelineEvents(tracking?.events ?? [])
+      setTimelineCarrier(tracking?.carrier ?? null)
+      setTimelineDocument(tracking?.transportDocument ?? null)
+      return
+    }
+    const tracking = await getCustomerShipmentTracking(next.id)
+    setTimelineCreatedAt(next.createdAt.trim() ? next.createdAt : null)
+    setTimelineEvents(tracking.events)
+    setTimelineCarrier(tracking.carrier)
+    setTimelineDocument(tracking.transportDocument)
+  }, [previewActions])
 
   const load = useCallback(
     async (mode: LoadMode) => {
@@ -100,12 +124,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
         if (next && !canEditRequest(next.status)) {
           setEditing(false)
         }
-        const tracking =
-          isPreview || customerId === 'preview' ? getPreviewShipmentTracking(requestId) : null
-        setTimelineCreatedAt(tracking?.createdAt ?? null)
-        setTimelineEvents(tracking?.events ?? [])
-        setTimelineCarrier(tracking?.carrier ?? null)
-        setTimelineDocument(tracking?.transportDocument ?? null)
+        await syncTimeline(next)
       } catch (err) {
         const message =
           err instanceof Error && err.message.trim() !== ''
@@ -117,7 +136,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
         setRefreshing(false)
       }
     },
-    [customerId, isPreview, requestId],
+    [customerId, isPreview, requestId, syncTimeline],
   )
 
   useFocusEffect(
@@ -127,15 +146,6 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
       void load(mode)
     }, [load]),
   )
-
-  function applyTracking(requestId: string) {
-    const tracking =
-      isPreview || customerId === 'preview' ? getPreviewShipmentTracking(requestId) : null
-    setTimelineCreatedAt(tracking?.createdAt ?? null)
-    setTimelineEvents(tracking?.events ?? [])
-    setTimelineCarrier(tracking?.carrier ?? null)
-    setTimelineDocument(tracking?.transportDocument ?? null)
-  }
 
   async function run(action: () => Promise<CustomerRequestDetail> | CustomerRequestDetail, message: string) {
     setBusy(true)
@@ -148,7 +158,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
       setError(null)
       setEditing(false)
       setNotice(message)
-      applyTracking(next.id)
+      await syncTimeline(next)
     } catch (err) {
       const text = err instanceof Error && err.message.trim() !== '' ? requestErrorText(err.message) : t('customer.requestsErrorMessage')
       setFormError(text)
@@ -208,14 +218,14 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
     }
     if (confirm === 'reopen') {
       void run(() => {
-        if (isPreview || customerId === 'preview') {
+        if (previewActions) {
           return reopenPreviewRequest(request.id)
         }
         return reopenCustomerRequest(customerId ?? '', request.id)
       }, t('customer.requestReopened'))
     } else {
       void run(() => {
-        if (isPreview || customerId === 'preview') {
+        if (previewActions) {
           return cancelPreviewRequest(request.id)
         }
         return cancelCustomerRequest(customerId ?? '', request.id)
@@ -281,7 +291,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
           </View>
           <View style={styles.titleCopy}>
             <Text style={styles.caption}>{t('customer.requestNumber')}</Text>
-            <Text style={styles.title}>{request.id}</Text>
+            <Text style={styles.title}>{formatShipmentRef(request.refNo) || t('common.emptyValue')}</Text>
           </View>
         </View>
         <StatusBadge kind="request" value={request.status} />
@@ -400,7 +410,11 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
         transportDocument={timelineDocument}
       />
 
-      <CustomerOffers requestId={request.id} onAccepted={() => void load('focus')} />
+      <CustomerOffers
+        requestId={request.id}
+        shipmentRef={formatShipmentRef(request.refNo)}
+        onAccepted={() => void load('focus')}
+      />
 
       {notice ? <Text style={styles.note}>{notice}</Text> : null}
       {formError ? <Text style={styles.late}>{formError}</Text> : null}

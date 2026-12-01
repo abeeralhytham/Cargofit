@@ -18,6 +18,19 @@ export function asNumber(value: number | string): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
+/**
+ * Shipment number: CF- plus ref_no, zero-padded to 6 digits.
+ * A value with more than 6 digits is shown in full.
+ */
+export function formatShipmentRef(refNo: number | string | null | undefined): string {
+  const value = typeof refNo === 'number' ? refNo : typeof refNo === 'string' && refNo.trim() !== '' ? Number(refNo) : Number.NaN
+  if (!Number.isFinite(value) || value < 0) {
+    return ''
+  }
+  const digits = String(Math.trunc(value))
+  return `CF-${digits.padStart(6, '0')}`
+}
+
 export function formatDate(value: string | Date): string {
   const date = value instanceof Date ? value : new Date(value)
   if (Number.isNaN(date.getTime())) {

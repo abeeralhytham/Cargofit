@@ -32,16 +32,21 @@ function toMockOffer(row: CustomerOffer): MockOffer {
 
 export function CustomerOffers({
   requestId,
+  shipmentRef = '',
   onAccepted,
 }: {
   requestId: string
+  /** Display number such as CF-000123. The request UUID stays in requestId. */
+  shipmentRef?: string
   onAccepted?: () => void
 }) {
   const [phase, setPhase] = useState<Phase>('loading')
   const [offers, setOffers] = useState<MockOffer[]>([])
   const [reload, setReload] = useState(0)
-  const { isPreview, profile } = useAuth()
-  const previewMode = isPreview || profile?.id === 'preview' || !isSupabaseConfigured
+  const { session, isPreview, profile } = useAuth()
+  // A real session always reads get_offers and calls accept_offer.
+  // Preview offers run only when there is no session and Supabase is not configured.
+  const previewMode = session === null && (isPreview || profile?.id === 'preview' || !isSupabaseConfigured)
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [accepting, setAccepting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
@@ -122,7 +127,10 @@ export function CustomerOffers({
   return (
     <View style={styles.wrap}>
       <View style={styles.heading}>
-        <Text style={styles.section}>{t('customer.offersCompareTitle')}</Text>
+        <Text style={styles.section}>
+          {t('customer.offersCompareTitle')}
+          {shipmentRef.trim() !== '' ? ` · ${shipmentRef}` : ''}
+        </Text>
         {phase === 'ready' && offers.length > 0 ? <Text style={styles.muted}>{t('customer.offersSortedByPrice')}</Text> : null}
       </View>
 

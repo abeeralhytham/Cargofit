@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { CarrierSubmitOffer } from '@/components/carrier/CarrierSubmitOffer'
+import { canSendOffer } from '@/lib/carrier-verification'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Screen } from '@/components/ui/Screen'
 import { useAuth } from '@/providers/auth-provider'
@@ -15,7 +16,7 @@ export default function SubmitOfferScreen() {
   const params = useLocalSearchParams<{ requestId?: string; tripId?: string }>()
   const requestId = Array.isArray(params.requestId) ? params.requestId[0] : (params.requestId ?? '')
   const tripId = Array.isArray(params.tripId) ? params.tripId[0] : (params.tripId ?? '')
-  const blocked = profile?.role === 'carrier' && !profile.carrierVerified
+  const blocked = !canSendOffer(profile)
 
   useEffect(() => {
     if (!blocked) {

@@ -16,7 +16,7 @@ import { SymbolView } from 'expo-symbols'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { requestStatus, statusMeta } from '@/lib/constants'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatShipmentRef } from '@/lib/format'
 import { getPreviewCustomerRequests } from '@/lib/preview-requests'
 import {
   listCustomerRequests,
@@ -230,7 +230,7 @@ function RequestCard({ request }: { request: CustomerRequestSummary }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${t('customer.pickupLabel')} ${request.pickupCity}, ${t('customer.destinationLabel')} ${request.destinationCity}, ${status}`}
+      accessibilityLabel={`${formatShipmentRef(request.refNo) || t('common.emptyValue')}, ${t('customer.pickupLabel')} ${request.pickupCity}, ${t('customer.destinationLabel')} ${request.destinationCity}, ${status}`}
       onPress={() => openRequest(request.id)}
       style={({ pressed }) => [styles.card, pressed ? styles.pressed : null]}
     >
@@ -242,9 +242,14 @@ function RequestCard({ request }: { request: CustomerRequestSummary }) {
             size={18}
           />
         </View>
-        <Text style={styles.cardTitle} numberOfLines={1}>
-          {displayValue(request.pickupCity)} {t('customer.routeArrow')} {displayValue(request.destinationCity)}
-        </Text>
+        <View style={styles.fieldCopy}>
+          <Text style={styles.cardTitle} numberOfLines={1}>
+            {formatShipmentRef(request.refNo) || t('common.emptyValue')}
+          </Text>
+          <Text style={styles.fieldValue} numberOfLines={1}>
+            {displayValue(request.pickupCity)} {t('customer.routeArrow')} {displayValue(request.destinationCity)}
+          </Text>
+        </View>
         <SymbolView
           name={{ ios: 'chevron.forward', android: 'chevron_right', web: 'chevron_right' }}
           tintColor={colors.textMuted}

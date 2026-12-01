@@ -16,15 +16,22 @@ import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { TextField } from '@/components/ui/TextField'
-import { formatDate, formatDimensions, formatVolume, formatWeight } from '@/lib/format'
+import { formatDate, formatDimensions, formatShipmentRef, formatVolume, formatWeight } from '@/lib/format'
 import {
   advanceCarrierShipment,
   loadCarrierShipment,
   nextShipmentStatus,
-  type CarrierShipment,
   type CarrierShipmentPackage,
 } from '@/lib/preview-carrier-shipments'
 import type { RequestStatus } from '@/lib/queries/requests'
+import {
+  advanceCarrierShipmentStatus,
+  getCarrierShipment,
+  setCarrierTransportDocument,
+  type CarrierShipmentDetail,
+} from '@/lib/queries/shipments'
+import { isSupabaseConfigured } from '@/lib/supabase'
+import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
 
@@ -61,8 +68,11 @@ function successMessage(status: RequestStatus): string {
 }
 
 export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
+  const { session, isPreview, profile } = useAuth()
+  const carrierId = profile?.id ?? ''
+  const previewMode = session === null && (isPreview || carrierId === 'preview' || !isSupabaseConfigured)
   const [phase, setPhase] = useState<Phase>('loading')
-  const [shipment, setShipment] = useState<CarrierShipment | null>(null)
+  const [shipment, setShipment] = useState<CarrierShipmentDetail | null>(null)
   const [confirmNext, setConfirmNext] = useState<RequestStatus | null>(null)
   const [documentNumber, setDocumentNumber] = useState('')
   const [documentError, setDocumentError] = useState<string | null>(null)
@@ -75,14 +85,14 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
     setDocumentNumber('')
     setDocumentError(null)
     try {
-      const next = await loadCarrierShipment(shipmentId)
+      const next = previewMode ? await loadCarrierShipment(shipmentId) : await getCarrierShipment(carrierId, shipmentId)
       setShipment(next)
       setPhase(next ? 'ready' : 'empty')
     } catch {
       setShipment(null)
       setPhase('error')
     }
-  }, [shipmentId])
+  }, [carrierId, previewMode, shipmentId])
 
   useFocusEffect(
     useCallback(() => {
@@ -110,24 +120,53 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
     setBusy(false)
   }
 
-  function applyUpdate() {
+  async function applyUpdate() {
     if (!shipment || !confirmNext || busy) {
       return
     }
-    if (confirmNext === 'picked_up' && documentNumber.trim() === '') {
+    const document = documentNumber.trim()
+    if (confirmNext === 'picked_up' && document === '') {
       setDocumentError(t('carrier.transportDocumentRequired'))
       return
     }
     setBusy(true)
     try {
-      const next = advanceCarrierShipment(shipment.shipment_id, {
-        transportDocument: documentNumber,
-      })
-      setShipment(next)
-      setNotice(successMessage(next.status))
+      if (previewMode) {
+        const next = advanceCarrierShipment(shipment.shipment_id, {
+          transportDocument: documentNumber,
+        })
+        setShipment(next)
+        setNotice(successMessage(next.status))
+        setConfirmNext(null)
+        setDocumentError(null)
+        setPhase('ready')
+        return
+      }
+      const expected = shipment.status
+      if ((expected === 'confirmed' || expected === 'picked_up') && document !== '') {
+        await setCarrierTransportDocument(shipment.shipment_id, document)
+      }
+      try {
+        await advanceCarrierShipmentStatus(shipment.shipment_id, expected)
+      } catch (err) {
+        const message = err instanceof Error ? err.message : ''
+        if (!message.includes('Status already updated')) {
+          throw err
+        }
+        const fresh = await getCarrierShipment(carrierId, shipment.shipment_id)
+        setShipment(fresh)
+        setPhase(fresh ? 'ready' : 'empty')
+        setConfirmNext(null)
+        setDocumentError(null)
+        setNotice(t('carrier.statusAlreadyUpdated'))
+        return
+      }
+      const fresh = await getCarrierShipment(carrierId, shipment.shipment_id)
+      setShipment(fresh)
+      setPhase(fresh ? 'ready' : 'empty')
+      setNotice(fresh ? successMessage(fresh.status) : null)
       setConfirmNext(null)
       setDocumentError(null)
-      setPhase('ready')
     } catch (err) {
       const code = err instanceof Error ? err.message : ''
       setDocumentError(
@@ -178,7 +217,7 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
     >
       <View style={styles.card}>
         <Text style={styles.caption}>{t('carrier.shipmentIdLabel')}</Text>
-        <Text style={styles.title}>{shipment.shipment_id}</Text>
+        <Text style={styles.title}>{formatShipmentRef(shipment.ref_no) || t('common.emptyValue')}</Text>
         <StatusBadge kind="request" value={shipment.status} />
       </View>
 
@@ -226,9 +265,9 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
         <View style={styles.card}>
           <Text style={styles.section}>{confirm.title}</Text>
           <Text style={styles.muted}>{confirm.message}</Text>
-          {confirmNext === 'picked_up' ? (
+          {(previewMode ? confirmNext === 'picked_up' : shipment.status === 'confirmed' || shipment.status === 'picked_up') ? (
             <>
-              <Text style={styles.muted}>{t('carrier.transportDocumentHint')}</Text>
+              {confirmNext === 'picked_up' ? <Text style={styles.muted}>{t('carrier.transportDocumentHint')}</Text> : null}
               <TextField
                 label={t('carrier.transportDocumentLabel')}
                 value={documentNumber}
@@ -246,7 +285,7 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
           <Button
             label={t('carrier.confirmStatusUpdate')}
             variant="brand"
-            onPress={applyUpdate}
+            onPress={() => void applyUpdate()}
             disabled={busy}
           />
           <Button

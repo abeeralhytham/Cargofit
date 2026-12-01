@@ -27,6 +27,8 @@ export type OfferStatus = 'pending' | 'accepted' | 'rejected' | 'withdrawn'
 export type CarrierOffer = {
   id: string
   requestId: string
+  /** shipment_requests.ref_no. Null when the column could not be read. */
+  refNo: number | null
   tripId: string
   pickupCity: string
   destinationCity: string
@@ -66,6 +68,14 @@ function readText(value: unknown): string {
   return typeof value === 'string' ? value : ''
 }
 
+function readRefNo(value: unknown): number | null {
+  const parsed = typeof value === 'number' ? value : typeof value === 'string' && value.trim() !== '' ? Number(value) : Number.NaN
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return null
+  }
+  return Math.trunc(parsed)
+}
+
 function readNumber(value: unknown): number | null {
   if (typeof value === 'number') {
     return Number.isFinite(value) ? value : null
@@ -99,6 +109,7 @@ function parseOffer(value: unknown): CarrierOffer | null {
   return {
     id: row.id,
     requestId: readText(row.request_id),
+    refNo: readRefNo(request?.ref_no),
     tripId: readText(row.trip_id),
     pickupCity: readText(request?.pickup_city),
     destinationCity: readText(request?.destination_city),
@@ -126,8 +137,10 @@ async function requireClient() {
   return supabase
 }
 
-async function cityByRequest(requestIds: string[]): Promise<Map<string, { pickup: string; destination: string }>> {
-  const cities = new Map<string, { pickup: string; destination: string }>()
+async function cityByRequest(
+  requestIds: string[],
+): Promise<Map<string, { pickup: string; destination: string; refNo: number | null }>> {
+  const cities = new Map<string, { pickup: string; destination: string; refNo: number | null }>()
   const client = await requireClient()
   const unique = [...new Set(requestIds.filter((id) => id.trim() !== ''))]
   if (unique.length === 0) {
@@ -135,7 +148,7 @@ async function cityByRequest(requestIds: string[]): Promise<Map<string, { pickup
   }
   const { data, error } = await client
     .from('shipment_requests')
-    .select('id, pickup_city, destination_city')
+    .select('id, ref_no, pickup_city, destination_city')
     .in('id', unique)
   if (error || !Array.isArray(data)) {
     return cities
@@ -151,21 +164,26 @@ async function cityByRequest(requestIds: string[]): Promise<Map<string, { pickup
     cities.set(record.id, {
       pickup: readText(record.pickup_city),
       destination: readText(record.destination_city),
+      refNo: readRefNo(record.ref_no),
     })
   }
   return cities
 }
 
-function withCities(rows: CarrierOffer[], cities: Map<string, { pickup: string; destination: string }>): CarrierOffer[] {
+function withCities(
+  rows: CarrierOffer[],
+  cities: Map<string, { pickup: string; destination: string; refNo: number | null }>,
+): CarrierOffer[] {
   return rows.map((row) => {
     const city = cities.get(row.requestId)
-    if (!city || (row.pickupCity !== '' && row.destinationCity !== '')) {
+    if (!city || (row.pickupCity !== '' && row.destinationCity !== '' && row.refNo !== null)) {
       return row
     }
     return {
       ...row,
       pickupCity: row.pickupCity || city.pickup,
       destinationCity: row.destinationCity || city.destination,
+      refNo: row.refNo ?? city.refNo,
     }
   })
 }
@@ -176,7 +194,7 @@ export async function listCarrierOffers(carrierId: string, status?: OfferStatus)
   const client = await requireClient()
   let query = client
     .from('offers')
-    .select(`${OFFER_COLUMNS}, shipment_requests(pickup_city, destination_city)`)
+    .select(`${OFFER_COLUMNS}, shipment_requests!request_id(pickup_city, destination_city, ref_no)`)
     .eq('carrier_id', carrierId)
     .order('created_at', { ascending: false })
   if (status) {
@@ -205,7 +223,7 @@ export async function getCarrierOffer(carrierId: string, offerId: string): Promi
   const client = await requireClient()
   const embedded = await client
     .from('offers')
-    .select(`${OFFER_COLUMNS}, shipment_requests(pickup_city, destination_city)`)
+    .select(`${OFFER_COLUMNS}, shipment_requests!request_id(pickup_city, destination_city, ref_no)`)
     .eq('id', offerId)
     .eq('carrier_id', carrierId)
     .maybeSingle()

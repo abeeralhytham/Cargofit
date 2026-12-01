@@ -134,7 +134,12 @@ export function CarrierAddTrip() {
     if (saving) {
       return
     }
-    const nextErrors = validateTripInput(draft)
+    const nextErrors = previewMode
+      ? validateTripInput(draft)
+      : validateTripInput(
+          draft,
+          (vehicles ?? []).map((vehicle) => vehicle.id),
+        )
     setErrors(nextErrors)
     setFormError(null)
     if (Object.keys(nextErrors).length > 0) {
@@ -149,8 +154,8 @@ export function CarrierAddTrip() {
           vehicleId: draft.vehicleId.trim(),
           originCity: draft.originCity.trim(),
           destinationCity: draft.destinationCity.trim(),
-          departureAt: draft.departureAt.trim(),
-          arrivalAt: draft.arrivalAt.trim(),
+          departureAt: schedule.departureDate,
+          arrivalAt: schedule.arrivalDate,
           availableWeightKg: Number(draft.availableWeightKg),
           availableVolumeM3: Number(draft.availableVolumeM3),
         })
@@ -374,14 +379,18 @@ export function CarrierAddTrip() {
         />
         <FieldError message={errors.availableVolumeM3} />
 
-        <TextField
-          label={t('carrier.matchingRadius')}
-          value={draft.matchingRadiusKm}
-          onChangeText={(value) => change('matchingRadiusKm', value)}
-          keyboardType="decimal-pad"
-          appearance="brand"
-        />
-        <FieldError message={errors.matchingRadiusKm} />
+        {previewMode ? (
+          <>
+            <TextField
+              label={t('carrier.matchingRadius')}
+              value={draft.matchingRadiusKm}
+              onChangeText={(value) => change('matchingRadiusKm', value)}
+              keyboardType="decimal-pad"
+              appearance="brand"
+            />
+            <FieldError message={errors.matchingRadiusKm} />
+          </>
+        ) : null}
       </View>
 
       {formError ? <Text style={text.error}>{formError}</Text> : null}

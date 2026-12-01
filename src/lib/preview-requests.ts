@@ -16,11 +16,12 @@ import type { ShipmentCarrier, StatusEvent } from '@/lib/queries/status'
  * Mutations update this session store so the list and the details stay in sync.
  */
 
-type PreviewRequest = CustomerRequestDetail
+type PreviewRequest = Omit<CustomerRequestDetail, 'createdAt'>
 
 const previewRequests: PreviewRequest[] = [
   {
     id: 'CF-104900',
+    refNo: 101,
     pickupCity: 'Riyadh',
     pickupAddress: 'Olaya Street, Al Olaya',
     destinationCity: 'Khobar',
@@ -36,6 +37,7 @@ const previewRequests: PreviewRequest[] = [
   },
   {
     id: 'CF-104821',
+    refNo: 102,
     pickupCity: 'Diriyah, Riyadh',
     pickupAddress: 'At-Turaif, Diriyah',
     destinationCity: 'Al Hamra, Jeddah',
@@ -48,6 +50,7 @@ const previewRequests: PreviewRequest[] = [
   },
   {
     id: 'CF-104744',
+    refNo: 103,
     pickupCity: 'Jeddah',
     pickupAddress: 'Al Andalus, Jeddah',
     destinationCity: 'Riyadh',
@@ -60,6 +63,7 @@ const previewRequests: PreviewRequest[] = [
   },
   {
     id: 'CF-104510',
+    refNo: 104,
     pickupCity: 'Dammam',
     pickupAddress: 'King Saud Street, Dammam',
     destinationCity: 'Riyadh',
@@ -72,6 +76,7 @@ const previewRequests: PreviewRequest[] = [
   },
   {
     id: 'CF-104655',
+    refNo: 105,
     pickupCity: 'Riyadh',
     pickupAddress: 'Exit 10, Riyadh',
     destinationCity: 'Dammam',
@@ -84,6 +89,7 @@ const previewRequests: PreviewRequest[] = [
   },
   {
     id: 'CF-104102',
+    refNo: 106,
     pickupCity: 'Riyadh',
     pickupAddress: 'Al Yasmin, Riyadh',
     destinationCity: 'Madinah',
@@ -96,6 +102,7 @@ const previewRequests: PreviewRequest[] = [
   },
   {
     id: 'CF-104330',
+    refNo: 107,
     pickupCity: 'Riyadh',
     pickupAddress: 'Al Murabba, Riyadh',
     destinationCity: 'Abha',
@@ -276,6 +283,7 @@ function packageLine(
 function copyDetail(row: PreviewRequest): CustomerRequestDetail {
   return {
     ...row,
+    createdAt: trackingFor(row.id).createdAt,
     packages: row.packages.map((item) => ({ ...item })),
   }
 }
@@ -291,6 +299,7 @@ function findRequest(id: string): PreviewRequest {
 export function getPreviewCustomerRequests(): CustomerRequestSummary[] {
   return previewRequests.map((request) => ({
     id: request.id,
+    refNo: request.refNo,
     pickupCity: request.pickupCity,
     destinationCity: request.destinationCity,
     preferredPickupDate: request.preferredPickupDate,
@@ -335,6 +344,10 @@ export function reopenPreviewRequest(id: string): CustomerRequestDetail {
   return copyDetail(row)
 }
 
+function nextPreviewRef(): number {
+  return previewRequests.reduce((max, request) => Math.max(max, request.refNo ?? 0), 100) + 1
+}
+
 function nextPreviewId(): string {
   const highest = previewRequests.reduce((max, request) => {
     const match = /^CF-(\d+)$/.exec(request.id)
@@ -362,6 +375,7 @@ export function createPreviewRequest(edits: RequestEdits, packages: NewPackageIn
   const id = nextPreviewId()
   const row: PreviewRequest = {
     id,
+    refNo: nextPreviewRef(),
     pickupAddress: edits.pickupAddress.trim(),
     pickupCity: edits.pickupCity.trim(),
     destinationAddress: edits.destinationAddress.trim(),

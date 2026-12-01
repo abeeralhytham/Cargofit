@@ -16,7 +16,7 @@ import {
 import { dashboardHref } from '@/components/auth/auth-role'
 import { BackButton, navigateBack } from '@/components/shared/BackButton'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { formatDate, formatDistanceKm, formatVolume, formatWeight } from '@/lib/format'
+import { formatDate, formatDistanceKm, formatShipmentRef, formatVolume, formatWeight } from '@/lib/format'
 import { listPreviewCarrierTrips, listPreviewCompatibleRequests } from '@/lib/preview-compatible'
 import {
   extraDistanceKm,
@@ -25,6 +25,7 @@ import {
   type CarrierTrip,
   type CompatibleRequest,
 } from '@/lib/queries/trips'
+import { isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
@@ -44,8 +45,9 @@ function openRequest(tripId: string, requestId: string) {
 }
 
 export function CarrierBrowse() {
-  const { isPreview, profile } = useAuth()
+  const { session, isPreview, profile } = useAuth()
   const carrierId = profile?.id
+  const previewMode = session === null && (isPreview || carrierId === 'preview' || !isSupabaseConfigured)
   const [trips, setTrips] = useState<CarrierTrip[] | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [requests, setRequests] = useState<CompatibleRequest[] | null>(null)
@@ -68,8 +70,7 @@ export function CarrierBrowse() {
       setError(null)
 
       try {
-        const nextTrips =
-          isPreview || carrierId === 'preview' ? listPreviewCarrierTrips() : await listActiveTrips(carrierId ?? '')
+        const nextTrips = previewMode ? listPreviewCarrierTrips() : await listActiveTrips(carrierId ?? '')
         if (ticket !== seq.current) {
           return
         }
@@ -82,10 +83,9 @@ export function CarrierBrowse() {
           setRequests([])
           return
         }
-        const nextRequests =
-          isPreview || carrierId === 'preview'
-            ? listPreviewCompatibleRequests(nextId)
-            : await listCompatibleRequests(nextId)
+        const nextRequests = previewMode
+          ? listPreviewCompatibleRequests(nextId)
+          : await listCompatibleRequests(nextId)
         if (ticket !== seq.current) {
           return
         }
@@ -103,7 +103,7 @@ export function CarrierBrowse() {
         }
       }
     },
-    [carrierId, isPreview],
+    [carrierId, previewMode],
   )
 
   useFocusEffect(
@@ -282,7 +282,7 @@ function RequestCard({ request, onPress }: { request: CompatibleRequest; onPress
             {submitted ? t('carrier.browseOfferSubmitted') : t('carrier.browseCompatible')}
           </Text>
         </View>
-        <Text style={styles.requestId}>{request.requestId}</Text>
+        <Text style={styles.requestId}>{formatShipmentRef(request.refNo) || t('common.emptyValue')}</Text>
       </View>
 
       <View style={styles.routeRow}>

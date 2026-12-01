@@ -26,6 +26,7 @@ export type CarrierShipmentPackage = {
 /** Carrier shipment row shaped for a future backend mapping. */
 export type CarrierShipment = {
   shipment_id: string
+  ref_no: number | null
   customer_name: string
   customer_phone: string
   pickup_address: string
@@ -104,6 +105,7 @@ function buildShipment(id: string): CarrierShipment | null {
   const total_volume = request.packages.reduce((sum, item) => sum + packageVolumeM3(item), 0)
   return {
     shipment_id: request.id,
+    ref_no: request.refNo,
     customer_name: meta.customer_name,
     customer_phone: meta.customer_phone,
     pickup_address: request.pickupAddress,

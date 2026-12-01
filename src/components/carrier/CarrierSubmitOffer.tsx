@@ -25,7 +25,8 @@ import {
   riyadhInputToDate,
   toPickerValue,
 } from '@/components/carrier/submit-offer-fields'
-import { formatDate, formatDateTime, formatVolume, formatWeight } from '@/lib/format'
+import { canSendOffer } from '@/lib/carrier-verification'
+import { formatDate, formatDateTime, formatShipmentRef, formatVolume, formatWeight } from '@/lib/format'
 import { createPreviewCarrierOffer } from '@/lib/preview-carrier-offers'
 import { markPreviewOfferSent, previewOfferCase, type PreviewOfferCase } from '@/lib/preview-compatible'
 import type { ShipmentPackage } from '@/lib/queries/packages'
@@ -72,10 +73,10 @@ function formatOfferPrice(amount: number): string {
 }
 
 export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; tripId: string }) {
-  const { isPreview, profile } = useAuth()
+  const { session, isPreview, profile } = useAuth()
   const carrierId = profile?.id
-  const previewMode = isPreview || carrierId === 'preview' || !isSupabaseConfigured
-  const verified = profile?.role !== 'carrier' || profile.carrierVerified
+  const previewMode = session === null && (isPreview || carrierId === 'preview' || !isSupabaseConfigured)
+  const verified = canSendOffer(profile)
   const [offerCase, setOfferCase] = useState<OfferCase | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -154,6 +155,7 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
         }
         const created = createPreviewCarrierOffer({
           requestId: result.detail.requestId,
+          refNo: result.detail.refNo,
           tripId,
           pickupCity: result.detail.pickupCity,
           destinationCity: result.detail.destinationCity,
@@ -277,7 +279,7 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
           </View>
           <View style={styles.idPill}>
             <Text style={styles.idPillLabel}>
-              {t('carrier.submitReqPrefix')} #{detail.requestId}
+              {t('carrier.submitReqPrefix')} {formatShipmentRef(detail.refNo) || t('common.emptyValue')}
             </Text>
           </View>
         </View>

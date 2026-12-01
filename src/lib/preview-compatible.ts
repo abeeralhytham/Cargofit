@@ -34,18 +34,22 @@ const cityPoint: Record<SaudiCity, { lat: number; lng: number }> = {
   'Khamis Mushait': { lat: 18.3, lng: 42.7333 },
   Tabuk: { lat: 28.3838, lng: 36.555 },
   Hail: { lat: 27.5114, lng: 41.7208 },
-  Buraydah: { lat: 26.326, lng: 43.975 },
+  Buraidah: { lat: 26.326, lng: 43.975 },
   Unaizah: { lat: 26.0879, lng: 43.9875 },
   Jazan: { lat: 16.8892, lng: 42.5511 },
   Najran: { lat: 17.4933, lng: 44.1277 },
   Yanbu: { lat: 24.0895, lng: 38.0618 },
   Jubail: { lat: 27.0174, lng: 49.6225 },
-  'Al Ahsa': { lat: 25.3832, lng: 49.5868 },
-  Qassim: { lat: 26.2076, lng: 43.4837 },
+  Hofuf: { lat: 25.38, lng: 49.588 },
+  'Al Kharj': { lat: 24.1556, lng: 47.312 },
+  'Al Baha': { lat: 20.0129, lng: 41.4677 },
+  Arar: { lat: 30.9753, lng: 41.0381 },
+  Sakaka: { lat: 29.9697, lng: 40.2064 },
 }
 
 type PreviewLoad = {
   id: string
+  refNo: number
   pickupCity: string
   pickupAddress: string
   destinationCity: string
@@ -70,6 +74,7 @@ function line(
 const loads: PreviewLoad[] = [
   {
     id: 'CF-2101',
+    refNo: 2101,
     pickupCity: 'Riyadh',
     pickupAddress: 'Al Olaya, Riyadh',
     destinationCity: 'Jeddah',
@@ -83,6 +88,7 @@ const loads: PreviewLoad[] = [
   },
   {
     id: 'CF-2102',
+    refNo: 2102,
     pickupCity: 'Riyadh',
     pickupAddress: 'Al Nakheel, Riyadh',
     destinationCity: 'Makkah',
@@ -93,6 +99,7 @@ const loads: PreviewLoad[] = [
   },
   {
     id: 'CF-2103',
+    refNo: 2103,
     pickupCity: 'Riyadh',
     pickupAddress: 'Al Malqa, Riyadh',
     destinationCity: 'Jeddah',
@@ -103,6 +110,7 @@ const loads: PreviewLoad[] = [
   },
   {
     id: 'CF-2191',
+    refNo: 2191,
     pickupCity: 'Dammam',
     pickupAddress: 'King Saud Street, Dammam',
     destinationCity: 'Jeddah',
@@ -113,6 +121,7 @@ const loads: PreviewLoad[] = [
   },
   {
     id: 'CF-2192',
+    refNo: 2192,
     pickupCity: 'Riyadh',
     pickupAddress: 'Al Yasmin, Riyadh',
     destinationCity: 'Jeddah',
@@ -123,6 +132,7 @@ const loads: PreviewLoad[] = [
   },
   {
     id: 'CF-2193',
+    refNo: 2193,
     pickupCity: 'Riyadh',
     pickupAddress: 'Exit 5, Riyadh',
     destinationCity: 'Jeddah',
@@ -248,6 +258,7 @@ export function matches(trip: PreviewTrip): Match[] {
       ...load,
       summary: {
         requestId: load.id,
+        refNo: load.refNo,
         pickupCity: load.pickupCity,
         destinationCity: load.destinationCity,
         preferredPickupDate: load.preferredPickupDate,
@@ -343,6 +354,7 @@ export function previewOfferCase(tripId: string, requestId: string): PreviewOffe
   const totals = cargoTotals(load.packages)
   const detail = toDetail(trip, load, {
     requestId: load.id,
+    refNo: load.refNo,
     pickupCity: load.pickupCity,
     destinationCity: load.destinationCity,
     preferredPickupDate: load.preferredPickupDate,

@@ -19,7 +19,7 @@ import { RouteMap } from '@/components/shared/RouteMap'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { groupPrice, parsePrice, riyadhInputToDate, toRiyadhInput } from '@/components/carrier/offer-details-fields'
-import { formatDate, formatDateTime, formatSAR } from '@/lib/format'
+import { formatDate, formatDateTime, formatSAR, formatShipmentRef } from '@/lib/format'
 import {
   getPreviewCarrierOffer,
   updatePreviewCarrierOffer,
@@ -49,9 +49,9 @@ function actionError(err: unknown): string {
 }
 
 export function CarrierOfferDetails({ offerId }: { offerId: string }) {
-  const { isPreview, profile } = useAuth()
+  const { session, isPreview, profile } = useAuth()
   const carrierId = profile?.id ?? ''
-  const previewMode = isPreview || carrierId === 'preview' || !isSupabaseConfigured
+  const previewMode = session === null && (isPreview || carrierId === 'preview' || !isSupabaseConfigured)
   const [offer, setOffer] = useState<CarrierOffer | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -220,7 +220,7 @@ export function CarrierOfferDetails({ offerId }: { offerId: string }) {
           </View>
           <View style={styles.copy}>
             <Text style={styles.requestId}>
-              {t('carrier.offersRequestLabel')} #{offer.requestId}
+              {t('carrier.offersRequestLabel')} {formatShipmentRef(offer.refNo) || t('common.emptyValue')}
             </Text>
             <Text style={styles.route}>
               {offer.pickupCity} {t('customer.routeArrow')} {offer.destinationCity}
