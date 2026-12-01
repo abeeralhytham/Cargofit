@@ -1,6 +1,6 @@
 import { requestErrorText, t } from '@/lib/i18n'
 import { useFocusEffect } from 'expo-router'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Pressable,
@@ -16,10 +16,13 @@ import { CustomerOffers } from '@/components/customer/CustomerOffers'
 import { ShipmentTimeline } from '@/components/customer/ShipmentTimeline'
 import { RouteMap } from '@/components/shared/RouteMap'
 import { StatusBadge } from '@/components/shared/StatusBadge'
+import { DateOrTimeField } from '@/components/ui/DateOrTimeField'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { SelectField } from '@/components/ui/SelectField'
 import { TextField } from '@/components/ui/TextField'
 import { packageTotals, packageVolume } from '@/lib/customer-request-packages'
 import { formatDate, formatDimensions, formatShipmentRef, formatVolume, formatWeight } from '@/lib/format'
+import { saudiCities } from '@/lib/saudi-cities'
 import {
   cancelPreviewRequest,
   getPreviewRequestDetail,
@@ -36,6 +39,7 @@ import {
   canReopenRequest,
   getCustomerRequest,
   reopenCustomerRequest,
+  riyadhToday,
   updateCustomerRequest,
   validateRequestEdits,
   type CustomerRequestDetail,
@@ -55,6 +59,13 @@ function editsFrom(request: CustomerRequestDetail): RequestEdits {
     destinationCity: request.destinationCity,
     preferredPickupDate: request.preferredPickupDate.slice(0, 10),
   }
+}
+
+function displayIsoDate(value: string): string {
+  if (value.trim() === '') {
+    return ''
+  }
+  return formatDate(`${value.trim()}T12:00:00+03:00`)
 }
 
 function display(value: string) {
@@ -77,6 +88,9 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
   const [draft, setDraft] = useState<RequestEdits | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<'reopen' | 'cancel' | null>(null)
+  const [openField, setOpenField] = useState<'pickupCity' | 'destinationCity' | 'pickupDate' | null>(null)
+  const today = riyadhToday()
+  const minimumPickupDate = useMemo(() => new Date(`${today}T12:00:00+03:00`), [today])
   const [timelineCreatedAt, setTimelineCreatedAt] = useState<string | null>(null)
   const [timelineEvents, setTimelineEvents] = useState<StatusEvent[]>([])
   const [timelineCarrier, setTimelineCarrier] = useState<ShipmentCarrier | null>(null)
@@ -172,6 +186,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
       return
     }
     setDraft(editsFrom(request))
+    setOpenField(null)
     setFormError(null)
     setNotice(null)
     setConfirm(null)
@@ -302,11 +317,17 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
       <View style={styles.card}>
         {editing && draft ? (
           <>
-            <TextField
+            <SelectField
               label={t('customer.pickupLabel')}
               value={draft.pickupCity}
-              onChangeText={(pickupCity) => setDraft({ ...draft, pickupCity })}
-              appearance="brand"
+              placeholder={t('carrier.chooseCity')}
+              open={openField === 'pickupCity'}
+              onToggle={() => setOpenField(openField === 'pickupCity' ? null : 'pickupCity')}
+              options={saudiCities.map((city) => ({ key: city, label: city }))}
+              onSelect={(pickupCity) => {
+                setDraft({ ...draft, pickupCity })
+                setOpenField(null)
+              }}
             />
             <TextField
               label={`${t('customer.pickupLabel')} ${t('customer.addressLabel')}`}
@@ -314,11 +335,17 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
               onChangeText={(pickupAddress) => setDraft({ ...draft, pickupAddress })}
               appearance="brand"
             />
-            <TextField
+            <SelectField
               label={t('customer.destinationLabel')}
               value={draft.destinationCity}
-              onChangeText={(destinationCity) => setDraft({ ...draft, destinationCity })}
-              appearance="brand"
+              placeholder={t('carrier.chooseCity')}
+              open={openField === 'destinationCity'}
+              onToggle={() => setOpenField(openField === 'destinationCity' ? null : 'destinationCity')}
+              options={saudiCities.map((city) => ({ key: city, label: city }))}
+              onSelect={(destinationCity) => {
+                setDraft({ ...draft, destinationCity })
+                setOpenField(null)
+              }}
             />
             <TextField
               label={`${t('customer.destinationLabel')} ${t('customer.addressLabel')}`}
@@ -326,12 +353,19 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
               onChangeText={(destinationAddress) => setDraft({ ...draft, destinationAddress })}
               appearance="brand"
             />
-            <TextField
+            <DateOrTimeField
               label={`${t('customer.preferredPickupLabel')} (${t('customer.dateHint')})`}
+              mode="date"
               value={draft.preferredPickupDate}
-              onChangeText={(preferredPickupDate) => setDraft({ ...draft, preferredPickupDate })}
-              autoCapitalize="none"
-              appearance="brand"
+              displayValue={displayIsoDate(draft.preferredPickupDate)}
+              placeholder={t('carrier.chooseDate')}
+              open={openField === 'pickupDate'}
+              minimumDate={minimumPickupDate}
+              onOpen={() => setOpenField(openField === 'pickupDate' ? null : 'pickupDate')}
+              onClose={() => setOpenField(null)}
+              onChange={(preferredPickupDate) => setDraft({ ...draft, preferredPickupDate })}
+              companionDate={draft.preferredPickupDate}
+              companionTime=""
             />
           </>
         ) : (

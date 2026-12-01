@@ -117,6 +117,9 @@ export function validateRequestEdits(edits: RequestEdits): string | null {
   if (pickupAddress.toLowerCase() === destinationAddress.toLowerCase()) {
     return 'same_address'
   }
+  if (pickupCity.toLowerCase() === destinationCity.toLowerCase()) {
+    return 'same_address'
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(preferredPickupDate)) {
     return 'invalid_date'
   }

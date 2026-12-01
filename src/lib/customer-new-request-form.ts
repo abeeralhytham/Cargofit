@@ -134,6 +134,13 @@ export function applyRouteErrors(edits: RequestEdits, errors: FieldErrors) {
   ) {
     errors.destinationAddress = requestErrorText('same_address')
   }
+  if (
+    pickupCity !== '' &&
+    destinationCity !== '' &&
+    pickupCity.toLowerCase() === destinationCity.toLowerCase()
+  ) {
+    errors.destinationCity = requestErrorText('same_address')
+  }
 }
 
 export function readPackage(draft: PackageDraft, errors: FieldErrors): NewPackageInput | null {

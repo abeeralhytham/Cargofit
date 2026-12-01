@@ -1,28 +1,28 @@
 import { requestErrorText, t } from '@/lib/i18n'
-import { DateTimePicker } from '@expo/ui/community/datetime-picker'
 import { router } from 'expo-router'
 import { useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SymbolView } from 'expo-symbols'
 
 import { dashboardHref } from '@/components/auth/auth-role'
 import { BackButton, navigateBack } from '@/components/shared/BackButton'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { DateOrTimeField } from '@/components/ui/DateOrTimeField'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { SelectField } from '@/components/ui/SelectField'
 import { TextField } from '@/components/ui/TextField'
 import {
   blankErrors,
-  dateFromIso,
   emptyEdits,
   emptyPackage,
-  formatPickupDate,
   readForm,
   type FieldErrors,
   type PackageDraft,
   type PackageField,
 } from '@/lib/customer-new-request-form'
 import { formatDate, formatShipmentRef } from '@/lib/format'
+import { saudiCities } from '@/lib/saudi-cities'
 import { createPreviewRequest } from '@/lib/preview-requests'
 import {
   insertRequestPackages,
@@ -39,6 +39,13 @@ type IconName = {
   ios: 'mappin' | 'flag.fill' | 'calendar' | 'shippingbox.fill'
   android: 'location_on' | 'flag' | 'calendar_month' | 'inventory_2'
   web: 'location_on' | 'flag' | 'calendar_month' | 'inventory_2'
+}
+
+function displayIsoDate(value: string): string {
+  if (value.trim() === '') {
+    return ''
+  }
+  return formatDate(`${value.trim()}T12:00:00+03:00`)
 }
 
 const ICONS = {
@@ -87,6 +94,11 @@ export function CustomerNewRequest() {
   const [postedId, setPostedId] = useState<string | null>(null)
   const [postedRef, setPostedRef] = useState<number | null>(null)
   const routeLocked = pendingRequestId !== null
+  const [openCity, setOpenCity] = useState<'pickup' | 'destination' | null>(null)
+  const [dateOpen, setDateOpen] = useState(false)
+  const today = riyadhToday()
+  const minimumPickupDate = useMemo(() => new Date(`${today}T12:00:00+03:00`), [today])
+  const fieldsLocked = saving || routeLocked
 
   function changeRoute(key: keyof RequestEdits, value: string) {
     setEdits((current) => ({ ...current, [key]: value }))
@@ -229,13 +241,21 @@ export function CustomerNewRequest() {
           appearance="brand"
         />
         <FieldMessage message={errors.pickupAddress} />
-        <TextField
+        <SelectField
           label={t('customer.pickupCityLabel')}
           value={edits.pickupCity}
-          onChangeText={(value) => changeRoute('pickupCity', value)}
-          autoCapitalize="words"
-          editable={!saving && !routeLocked}
-          appearance="brand"
+          placeholder={t('carrier.chooseCity')}
+          open={openCity === 'pickup'}
+          disabled={fieldsLocked}
+          onToggle={() => {
+            setDateOpen(false)
+            setOpenCity(openCity === 'pickup' ? null : 'pickup')
+          }}
+          options={saudiCities.map((city) => ({ key: city, label: city }))}
+          onSelect={(key) => {
+            changeRoute('pickupCity', key)
+            setOpenCity(null)
+          }}
         />
         <FieldMessage message={errors.pickupCity} />
       </Card>
@@ -250,25 +270,46 @@ export function CustomerNewRequest() {
           appearance="brand"
         />
         <FieldMessage message={errors.destinationAddress} />
-        <TextField
+        <SelectField
           label={t('customer.destinationCityLabel')}
           value={edits.destinationCity}
-          onChangeText={(value) => changeRoute('destinationCity', value)}
-          autoCapitalize="words"
-          editable={!saving && !routeLocked}
-          appearance="brand"
+          placeholder={t('carrier.chooseCity')}
+          open={openCity === 'destination'}
+          disabled={fieldsLocked}
+          onToggle={() => {
+            setDateOpen(false)
+            setOpenCity(openCity === 'destination' ? null : 'destination')
+          }}
+          options={saudiCities.map((city) => ({ key: city, label: city }))}
+          onSelect={(key) => {
+            changeRoute('destinationCity', key)
+            setOpenCity(null)
+          }}
         />
         <FieldMessage message={errors.destinationCity} />
       </Card>
 
       <Card>
         <SectionTitle icon={ICONS.date} label={t('customer.preferredPickupLabel')} />
-        <PickupDateField
+        <DateOrTimeField
+          label={`${t('customer.preferredPickupLabel')} (${t('customer.dateHint')})`}
+          mode="date"
           value={edits.preferredPickupDate}
+          displayValue={displayIsoDate(edits.preferredPickupDate)}
+          placeholder={t('carrier.chooseDate')}
+          open={dateOpen}
+          disabled={fieldsLocked}
+          minimumDate={minimumPickupDate}
+          onOpen={() => {
+            setOpenCity(null)
+            setDateOpen((current) => !current)
+          }}
+          onClose={() => setDateOpen(false)}
           onChange={(value) => changeRoute('preferredPickupDate', value)}
-          disabled={saving || routeLocked}
-          error={errors.preferredPickupDate}
+          companionDate={edits.preferredPickupDate}
+          companionTime=""
         />
+        <FieldMessage message={errors.preferredPickupDate} />
       </Card>
 
       <View style={styles.packageHeader}>
@@ -412,58 +453,6 @@ function PackageCard({
   )
 }
 
-function PickupDateField({
-  value,
-  onChange,
-  disabled,
-  error,
-}: {
-  value: string
-  onChange: (value: string) => void
-  disabled: boolean
-  error?: string
-}) {
-  const today = riyadhToday()
-  const minimumDate = useMemo(() => dateFromIso(today) ?? new Date(), [today])
-  const selected = dateFromIso(value) ?? minimumDate
-
-  if (Platform.OS === 'web') {
-    return (
-      <>
-        <TextField
-          label={`${t('customer.preferredPickupLabel')} (${t('customer.dateHint')})`}
-          value={value}
-          onChangeText={onChange}
-          autoCapitalize="none"
-          editable={!disabled}
-          appearance="brand"
-        />
-        <FieldMessage message={error} />
-      </>
-    )
-  }
-
-  return (
-    <View pointerEvents={disabled ? 'none' : 'auto'} style={disabled ? styles.lockedDate : null}>
-      <Text style={styles.hint}>{t('customer.datePickerHint')}</Text>
-      <DateTimePicker
-        value={selected}
-        mode="date"
-        display="inline"
-        presentation="inline"
-        minimumDate={minimumDate}
-        accentColor={colors.petrol}
-        themeVariant="light"
-        locale="en_GB"
-        disabled={disabled}
-        onValueChange={(_event, date) => onChange(formatPickupDate(date))}
-      />
-      {dateFromIso(value) ? <Text style={styles.note}>{formatDate(value)}</Text> : null}
-      <FieldMessage message={error} />
-    </View>
-  )
-}
-
 function SectionTitle({ icon, label }: { icon: IconName; label: string }) {
   return (
     <View style={styles.sectionRow}>
@@ -532,9 +521,6 @@ const styles = StyleSheet.create({
     color: colors.petrol,
     fontSize: 14,
     fontWeight: '600',
-  },
-  lockedDate: {
-    opacity: 0.6,
   },
   requestId: {
     color: colors.petrol,

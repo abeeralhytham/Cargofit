@@ -1,17 +1,13 @@
 import { t } from '@/lib/i18n'
-import { DateTimePicker } from '@expo/ui/community/datetime-picker'
 import { router, useFocusEffect } from 'expo-router'
-import { SymbolView } from 'expo-symbols'
-import { createElement, useCallback, useId, useState } from 'react'
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useCallback, useState } from 'react'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { queueTripSavedNotice } from '@/components/carrier/CarrierTrips'
+import { DateOrTimeField } from '@/components/ui/DateOrTimeField'
+import { SelectField } from '@/components/ui/SelectField'
 import { TextField } from '@/components/ui/TextField'
-import {
-  combineDateTime,
-  formatPickedDate,
-  formatPickedTime,
-} from '@/lib/carrier-trip-schedule'
+import { combineDateTime } from '@/lib/carrier-trip-schedule'
 import { formatDate } from '@/lib/format'
 import {
   createPreviewTrip,
@@ -62,16 +58,6 @@ function displayDate(value: string): string {
     return ''
   }
   return formatDate(`${value.trim()}T12:00:00+03:00`)
-}
-
-function parsePartToDate(date: string, time: string, mode: 'date' | 'time'): Date {
-  const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : '2026-01-01'
-  const safeTime = /^\d{2}:\d{2}$/.test(time) ? time : mode === 'time' ? '09:00' : '12:00'
-  const parsed = new Date(`${safeDate}T${safeTime}:00+03:00`)
-  if (Number.isNaN(parsed.getTime())) {
-    return new Date()
-  }
-  return parsed
 }
 
 export function CarrierAddTrip() {
@@ -412,185 +398,6 @@ export function CarrierAddTrip() {
   )
 }
 
-function DateOrTimeField({
-  label,
-  mode,
-  value,
-  displayValue,
-  placeholder,
-  open,
-  onOpen,
-  onClose,
-  onChange,
-  companionDate,
-  companionTime,
-}: {
-  label: string
-  mode: 'date' | 'time'
-  value: string
-  displayValue: string
-  placeholder: string
-  open: boolean
-  onOpen: () => void
-  onClose: () => void
-  onChange: (value: string) => void
-  companionDate: string
-  companionTime: string
-}) {
-  const inputId = useId()
-  const selected = parsePartToDate(companionDate, companionTime, mode)
-  const icon =
-    mode === 'date'
-      ? ({ ios: 'calendar', android: 'calendar_today', web: 'calendar_today' } as const)
-      : ({ ios: 'clock', android: 'schedule', web: 'schedule' } as const)
-
-  function openWebPicker() {
-    if (typeof document === 'undefined') {
-      return
-    }
-    const node = document.getElementById(inputId) as HTMLInputElement | null
-    if (!node) {
-      return
-    }
-    if (typeof node.showPicker === 'function') {
-      try {
-        node.showPicker()
-        return
-      } catch {
-        // Fall through to click().
-      }
-    }
-    node.click()
-  }
-
-  return (
-    <View style={styles.selectWrap}>
-      <Text style={styles.selectLabel}>{label}</Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        onPress={() => {
-          if (Platform.OS === 'web') {
-            openWebPicker()
-            return
-          }
-          onOpen()
-        }}
-        style={styles.selectButton}
-      >
-        <Text style={displayValue ? styles.selectValue : styles.selectPlaceholder}>
-          {displayValue || placeholder}
-        </Text>
-        <SymbolView name={icon} tintColor={colors.petrol} size={18} />
-      </Pressable>
-
-      {Platform.OS === 'web'
-        ? createElement('input', {
-            id: inputId,
-            type: mode,
-            value: value || '',
-            onChange: (event: { target: { value: string } }) => {
-              onChange(event.target.value)
-            },
-            style: {
-              position: 'absolute',
-              opacity: 0,
-              pointerEvents: 'none',
-              width: 1,
-              height: 1,
-              border: 0,
-              padding: 0,
-              margin: 0,
-            },
-            'aria-hidden': true,
-            tabIndex: -1,
-          })
-        : null}
-
-      {Platform.OS !== 'web' && open ? (
-        <View style={styles.pickerPanel}>
-          <DateTimePicker
-            value={selected}
-            mode={mode}
-            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-            presentation={Platform.OS === 'android' ? 'dialog' : 'inline'}
-            is24Hour
-            accentColor={colors.petrol}
-            themeVariant="light"
-            locale="en_GB"
-            timeZoneName="Asia/Riyadh"
-            onValueChange={(_event, date) => {
-              if (!date) {
-                return
-              }
-              onChange(mode === 'date' ? formatPickedDate(date) : formatPickedTime(date))
-              if (Platform.OS === 'android') {
-                onClose()
-              }
-            }}
-            onDismiss={onClose}
-          />
-          {Platform.OS === 'ios' ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={onClose}
-              style={({ pressed }) => [styles.pickerDone, pressed ? styles.pressed : null]}
-            >
-              <Text style={styles.pickerDoneLabel}>{t('common.done')}</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
-    </View>
-  )
-}
-
-function SelectField({
-  label,
-  value,
-  placeholder,
-  open,
-  onToggle,
-  options,
-  onSelect,
-}: {
-  label: string
-  value: string
-  placeholder: string
-  open: boolean
-  onToggle: () => void
-  options: { key: string; label: string }[]
-  onSelect: (key: string) => void
-}) {
-  return (
-    <View style={styles.selectWrap}>
-      <Text style={styles.selectLabel}>{label}</Text>
-      <Pressable accessibilityRole="button" onPress={onToggle} style={styles.selectButton}>
-        <Text style={value ? styles.selectValue : styles.selectPlaceholder}>{value || placeholder}</Text>
-        <SymbolView
-          name={{ ios: 'chevron.down', android: 'arrow_drop_down', web: 'arrow_drop_down' }}
-          tintColor={colors.petrol}
-          size={18}
-        />
-      </Pressable>
-      {open ? (
-        <View style={styles.menu}>
-          {options.map((option) => (
-            <Pressable
-              key={option.key}
-              accessibilityRole="button"
-              onPress={() => onSelect(option.key)}
-              style={({ pressed }) => [styles.menuItem, pressed ? styles.pressed : null]}
-            >
-              <Text style={styles.menuLabel}>{option.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-    </View>
-  )
-}
-
 function FieldError({ message }: { message?: string }) {
   if (!message) {
     return null
@@ -627,74 +434,6 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     padding: spacing.md,
     gap: spacing.sm,
-  },
-  selectWrap: {
-    gap: spacing.xs,
-    zIndex: 2,
-  },
-  selectLabel: {
-    color: colors.petrol,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  selectButton: {
-    minHeight: 52,
-    borderRadius: 16,
-    backgroundColor: colors.ice,
-    paddingHorizontal: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  selectValue: {
-    color: colors.petrol,
-    fontSize: 16,
-    flex: 1,
-  },
-  selectPlaceholder: {
-    color: colors.textMuted,
-    fontSize: 16,
-    flex: 1,
-  },
-  menu: {
-    borderRadius: 16,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: '#D5E6EA',
-    overflow: 'hidden',
-    maxHeight: 220,
-  },
-  menuItem: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
-  },
-  menuLabel: {
-    color: colors.petrol,
-    fontSize: 15,
-  },
-  pickerPanel: {
-    borderRadius: 16,
-    backgroundColor: colors.ice,
-    borderWidth: 1,
-    borderColor: '#D5E6EA',
-    padding: spacing.sm,
-    gap: spacing.sm,
-    overflow: 'hidden',
-  },
-  pickerDone: {
-    alignSelf: 'flex-end',
-    minHeight: 36,
-    borderRadius: 12,
-    paddingHorizontal: spacing.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.petrol,
-  },
-  pickerDoneLabel: {
-    color: colors.ice,
-    fontSize: 14,
-    fontWeight: '700',
   },
   save: {
     minHeight: 56,

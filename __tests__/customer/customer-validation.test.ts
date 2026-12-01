@@ -154,6 +154,22 @@ describe('Forms and Calculations', () => {
       expect(hasErrors({ items: { 'pkg-1': {} } })).toBe(false)
       expect(hasErrors({ packages: t('customer.packagesRequired'), items: {} })).toBe(true)
     })
+
+    it('UT-M139: rejects the same pickup and destination city, including different case and spaces', () => {
+      const same = blankErrors()
+      applyRouteErrors(validEdits({ pickupCity: 'Riyadh', destinationCity: 'Riyadh' }), same)
+      expect(same.destinationCity).toBe(requestErrorText('same_address'))
+      expect(hasErrors(same)).toBe(true)
+
+      const spaced = blankErrors()
+      applyRouteErrors(validEdits({ pickupCity: '  riyadh ', destinationCity: 'RIYADH' }), spaced)
+      expect(spaced.destinationCity).toBe(requestErrorText('same_address'))
+
+      const different = blankErrors()
+      applyRouteErrors(validEdits({ pickupCity: 'Riyadh', destinationCity: 'Jeddah' }), different)
+      expect(different.destinationCity).toBeUndefined()
+      expect(hasErrors(different)).toBe(false)
+    })
   })
 
   describe('readPackage', () => {

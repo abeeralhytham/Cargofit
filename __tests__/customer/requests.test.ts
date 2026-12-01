@@ -159,4 +159,14 @@ describe('validateRequestEdits', () => {
       'invalid_date',
     )
   })
+
+  it('UT-M140: rejects the same pickup and destination city, including different case and spaces', () => {
+    expect(validateRequestEdits(validEdits({ pickupCity: 'Dammam', destinationCity: 'Dammam' }))).toBe(
+      'same_address',
+    )
+    expect(
+      validateRequestEdits(validEdits({ pickupCity: '  jeddah ', destinationCity: 'Jeddah' })),
+    ).toBe('same_address')
+    expect(validateRequestEdits(validEdits({ pickupCity: 'Riyadh', destinationCity: 'Khobar' }))).toBeNull()
+  })
 })
