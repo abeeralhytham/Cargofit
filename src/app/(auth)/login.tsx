@@ -152,7 +152,7 @@ export default function LoginScreen() {
             }}
           />
 
-          <View accessibilityRole="image" accessibilityLabel="CARGOFIT" style={styles.logoFrame}>
+          <View accessibilityRole="image" accessibilityLabel="Cargofit" style={styles.logoFrame}>
             <Image
               source={require('../../../assets/images/logo-text.svg')}
               style={styles.logo}

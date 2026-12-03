@@ -41,7 +41,7 @@ export default function ChooseRoleScreen() {
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <AuthBackdrop watermark={false} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View accessibilityRole="image" accessibilityLabel="CARGOFIT" style={styles.logoFrame}>
+        <View accessibilityRole="image" accessibilityLabel="Cargofit" style={styles.logoFrame}>
           <Image
             source={require('../../../assets/images/logo-text.svg')}
             style={styles.logo}
