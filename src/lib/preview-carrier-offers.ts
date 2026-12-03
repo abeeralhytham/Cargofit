@@ -4,10 +4,12 @@
  */
 
 import { clearPreviewOfferSent } from '@/lib/preview-compatible'
+import { getPreviewTrip } from '@/lib/preview-trips'
+import { getPreviewVehicle } from '@/lib/preview-vehicles'
 
 export type CarrierOfferStatus = 'pending' | 'accepted' | 'rejected' | 'withdrawn'
 
-export type PreviewCarrierOffer = {
+type StoredCarrierOffer = {
   id: string
   requestId: string
   refNo: number | null
@@ -20,6 +22,13 @@ export type PreviewCarrierOffer = {
   status: CarrierOfferStatus
 }
 
+export type PreviewCarrierOffer = StoredCarrierOffer & {
+  tripOriginCity: string
+  tripDestinationCity: string
+  tripDepartureAt: string
+  tripPlate: string
+}
+
 export type CreateCarrierOfferInput = {
   requestId: string
   refNo: number | null
@@ -30,7 +39,7 @@ export type CreateCarrierOfferInput = {
   proposedPickupAt: string
 }
 
-const offers: PreviewCarrierOffer[] = [
+const offers: StoredCarrierOffer[] = [
   {
     id: 'off-3001',
     requestId: 'CF-2103',
@@ -83,8 +92,16 @@ const offers: PreviewCarrierOffer[] = [
 
 let nextId = 3100
 
-function copy(row: PreviewCarrierOffer): PreviewCarrierOffer {
-  return { ...row }
+function copy(row: StoredCarrierOffer): PreviewCarrierOffer {
+  const trip = getPreviewTrip(row.tripId)
+  const plate = trip ? (getPreviewVehicle(trip.vehicleId)?.plateNumber ?? '') : ''
+  return {
+    ...row,
+    tripOriginCity: trip?.originCity ?? '',
+    tripDestinationCity: trip?.destinationCity ?? '',
+    tripDepartureAt: trip?.departureAt ?? '',
+    tripPlate: plate.trim(),
+  }
 }
 
 function sortOffers(rows: PreviewCarrierOffer[]): PreviewCarrierOffer[] {
@@ -107,7 +124,7 @@ export function createPreviewCarrierOffer(input: CreateCarrierOfferInput): Previ
   if (existing) {
     return copy(existing)
   }
-  const row: PreviewCarrierOffer = {
+  const row: StoredCarrierOffer = {
     id: `off-${nextId++}`,
     requestId: input.requestId,
     refNo: input.refNo,

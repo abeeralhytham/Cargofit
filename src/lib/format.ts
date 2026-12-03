@@ -31,6 +31,25 @@ export function formatShipmentRef(refNo: number | string | null | undefined): st
   return `CF-${digits.padStart(6, '0')}`
 }
 
+/** Route, Riyadh departure date, and plate. Empty parts are left out. */
+export function formatTripLabel(input: {
+  originCity: string
+  destinationCity: string
+  departureAt: string
+  plate?: string
+}): string {
+  const origin = input.originCity.trim()
+  const destination = input.destinationCity.trim()
+  const route =
+    origin !== '' && destination !== ''
+      ? `${origin} ${t('customer.routeArrow')} ${destination}`
+      : origin || destination
+  const departure = input.departureAt.trim()
+  const date = departure !== '' ? formatDate(departure) : ''
+  const plate = input.plate?.trim() ?? ''
+  return [route, date, plate].filter((part) => part !== '').join(' · ')
+}
+
 export function formatDate(value: string | Date): string {
   const date = value instanceof Date ? value : new Date(value)
   if (Number.isNaN(date.getTime())) {

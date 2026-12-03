@@ -81,8 +81,43 @@ describe('Route map', () => {
         token: 'pk.clamp',
         dark: false,
       })
-      expect(clamped).toContain('/auto/1280x1@2x?access_token=pk.clamp')
+      expect(clamped).toContain('/auto/1280x1?access_token=pk.clamp')
+      expect(clamped.includes('@2x')).toBe(false)
       expect(clamped.includes('padding=')).toBe(false)
+    })
+
+    it('UT-M141: requests @2x only when width and height stay within 1280 px at that scale', () => {
+      const retina = buildRouteMapUrl({
+        pickup,
+        destination,
+        width: 640,
+        height: 320,
+        token: 'pk.retina',
+        dark: false,
+      })
+      expect(retina).toContain('/auto/640x320@2x?access_token=pk.retina&padding=40')
+
+      const wide = buildRouteMapUrl({
+        pickup,
+        destination,
+        width: 641,
+        height: 320,
+        token: 'pk.wide',
+        dark: false,
+      })
+      expect(wide).toContain('/auto/641x320?access_token=pk.wide&padding=40')
+      expect(wide.includes('@2x')).toBe(false)
+
+      const tall = buildRouteMapUrl({
+        pickup,
+        destination,
+        width: 400,
+        height: 641,
+        token: 'pk.tall',
+        dark: false,
+      })
+      expect(tall).toContain('/auto/400x641?access_token=pk.tall&padding=40')
+      expect(tall.includes('@2x')).toBe(false)
     })
   })
 })

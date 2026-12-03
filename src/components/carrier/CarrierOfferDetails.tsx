@@ -17,9 +17,10 @@ import {
 import { navigateBack } from '@/components/shared/BackButton'
 import { RouteMap } from '@/components/shared/RouteMap'
 import { StatusBadge } from '@/components/shared/StatusBadge'
+import { DateOrTimeField } from '@/components/ui/DateOrTimeField'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { groupPrice, parsePrice, riyadhInputToDate, toRiyadhInput } from '@/components/carrier/offer-details-fields'
-import { formatDate, formatDateTime, formatSAR, formatShipmentRef } from '@/lib/format'
+import { formatDate, formatDateTime, formatSAR, formatShipmentRef, formatTripLabel } from '@/lib/format'
 import {
   getPreviewCarrierOffer,
   updatePreviewCarrierOffer,
@@ -36,6 +37,29 @@ import { isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
+
+function pickupParts(value: string): { date: string; time: string } {
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(value)
+  return { date: match?.[1] ?? '', time: match?.[2] ?? '' }
+}
+
+/** Keep the stored `YYYY-MM-DDTHH:mm` Riyadh value. A new date keeps 10:00 until a time is chosen. */
+function pickupWithPart(current: string, part: 'date' | 'time', next: string): string {
+  const parts = pickupParts(current)
+  const date = part === 'date' ? next : parts.date
+  const time = part === 'time' ? next : parts.time !== '' ? parts.time : '10:00'
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) {
+    return current
+  }
+  return `${date}T${time}`
+}
+
+function pickupDateLabel(date: string): string {
+  if (date === '') {
+    return ''
+  }
+  return formatDate(`${date}T12:00:00+03:00`)
+}
 
 function actionError(err: unknown): string {
   const message = err instanceof Error ? err.message : ''
@@ -239,7 +263,7 @@ export function CarrierOfferDetails({ offerId }: { offerId: string }) {
                 setPrice(groupPrice(value))
                 setPriceError(null)
               }}
-              keyboardType="decimal-pad"
+              keyboardType={Platform.select({ ios: 'decimal-pad', android: 'numeric', default: 'decimal-pad' })}
               placeholder="0"
               placeholderTextColor="#8AA0A6"
               style={styles.input}
@@ -259,6 +283,14 @@ export function CarrierOfferDetails({ offerId }: { offerId: string }) {
                   style: webDateStyle,
                 })}
               </View>
+            ) : Platform.OS === 'android' ? (
+              <AndroidPickupFields
+                pickup={pickup}
+                onChange={(value) => {
+                  setPickup(value)
+                  setPickupError(null)
+                }}
+              />
             ) : (
               <Pressable
                 accessibilityRole="button"
@@ -271,12 +303,12 @@ export function CarrierOfferDetails({ offerId }: { offerId: string }) {
                 </Text>
               </Pressable>
             )}
-            {Platform.OS !== 'web' && pickerOpen ? (
+            {Platform.OS === 'ios' && pickerOpen ? (
               <DateTimePicker
                 value={pickupDate ?? new Date()}
                 mode="datetime"
-                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                presentation={Platform.OS === 'android' ? 'dialog' : 'inline'}
+                display="spinner"
+                presentation="inline"
                 accentColor={colors.petrol}
                 themeVariant="light"
                 locale="en_GB"
@@ -287,9 +319,6 @@ export function CarrierOfferDetails({ offerId }: { offerId: string }) {
                   }
                   setPickup(toRiyadhInput(date.toISOString()))
                   setPickupError(null)
-                  if (Platform.OS === 'android') {
-                    setPickerOpen(false)
-                  }
                 }}
                 onDismiss={() => setPickerOpen(false)}
               />
@@ -303,7 +332,17 @@ export function CarrierOfferDetails({ offerId }: { offerId: string }) {
           </>
         )}
         <DetailLine label={t('carrier.offersSubmittedAt')} value={formatDate(offer.createdAt)} />
-        <DetailLine label={t('carrier.offersTripLabel')} value={`#${offer.tripId}`} />
+        <DetailLine
+          label={t('carrier.offersTripLabel')}
+          value={
+            formatTripLabel({
+              originCity: offer.tripOriginCity,
+              destinationCity: offer.tripDestinationCity,
+              departureAt: offer.tripDepartureAt,
+              plate: offer.tripPlate,
+            }) || t('common.emptyValue')
+          }
+        />
         <DetailLine label={t('carrier.offersPickupCity')} value={offer.pickupCity} />
         <DetailLine label={t('carrier.offersDeliveryCity')} value={offer.destinationCity} />
       </View>
@@ -395,6 +434,42 @@ export function CarrierOfferDetails({ offerId }: { offerId: string }) {
         <Text style={styles.secondaryLabel}>{t('carrier.backToOffers')}</Text>
       </Pressable>
     </ScrollView>
+  )
+}
+
+function AndroidPickupFields({ pickup, onChange }: { pickup: string; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState<'date' | 'time' | null>(null)
+  const { date, time } = pickupParts(pickup)
+
+  return (
+    <>
+      <DateOrTimeField
+        label={t('carrier.chooseDate')}
+        mode="date"
+        value={date}
+        displayValue={pickupDateLabel(date)}
+        placeholder={t('carrier.chooseDate')}
+        open={open === 'date'}
+        onOpen={() => setOpen(open === 'date' ? null : 'date')}
+        onClose={() => setOpen(null)}
+        onChange={(value) => onChange(pickupWithPart(pickup, 'date', value))}
+        companionDate={date}
+        companionTime={time}
+      />
+      <DateOrTimeField
+        label={t('carrier.chooseTime')}
+        mode="time"
+        value={time}
+        displayValue={time}
+        placeholder={t('carrier.chooseTime')}
+        open={open === 'time'}
+        onOpen={() => setOpen(open === 'time' ? null : 'time')}
+        onClose={() => setOpen(null)}
+        onChange={(value) => onChange(pickupWithPart(pickup, 'time', value))}
+        companionDate={date}
+        companionTime={time}
+      />
+    </>
   )
 }
 

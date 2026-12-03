@@ -1,7 +1,7 @@
 import { requestErrorText, t } from '@/lib/i18n'
 import { router } from 'expo-router'
 import { useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SymbolView } from 'expo-symbols'
 
 import { dashboardHref } from '@/components/auth/auth-role'
@@ -375,6 +375,12 @@ export function CustomerNewRequest() {
   )
 }
 
+const decimalKeyboard = Platform.select({
+  ios: 'decimal-pad',
+  android: 'numeric',
+  default: 'decimal-pad',
+} as const)
+
 function PackageCard({
   index,
   draft,
@@ -407,7 +413,7 @@ function PackageCard({
         label={t('customer.lengthLabel')}
         value={draft.lengthCm}
         onChangeText={(value) => onChange('lengthCm', value)}
-        keyboardType="decimal-pad"
+        keyboardType={decimalKeyboard}
         editable={!disabled}
         appearance="brand"
       />
@@ -416,7 +422,7 @@ function PackageCard({
         label={t('customer.widthLabel')}
         value={draft.widthCm}
         onChangeText={(value) => onChange('widthCm', value)}
-        keyboardType="decimal-pad"
+        keyboardType={decimalKeyboard}
         editable={!disabled}
         appearance="brand"
       />
@@ -425,7 +431,7 @@ function PackageCard({
         label={t('customer.heightLabel')}
         value={draft.heightCm}
         onChangeText={(value) => onChange('heightCm', value)}
-        keyboardType="decimal-pad"
+        keyboardType={decimalKeyboard}
         editable={!disabled}
         appearance="brand"
       />
@@ -434,7 +440,7 @@ function PackageCard({
         label={t('customer.weightKgLabel')}
         value={draft.weightKg}
         onChangeText={(value) => onChange('weightKg', value)}
-        keyboardType="decimal-pad"
+        keyboardType={decimalKeyboard}
         editable={!disabled}
         appearance="brand"
       />

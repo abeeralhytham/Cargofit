@@ -9,7 +9,7 @@ type Props = {
   value: string
   onChangeText: (value: string) => void
   secureTextEntry?: boolean
-  keyboardType?: 'default' | 'email-address' | 'phone-pad' | 'number-pad' | 'decimal-pad'
+  keyboardType?: 'default' | 'email-address' | 'phone-pad' | 'number-pad' | 'decimal-pad' | 'numeric'
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters'
   editable?: boolean
   appearance?: 'default' | 'brand'

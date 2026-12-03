@@ -90,5 +90,7 @@ export function buildRouteMapUrl({
   const style = dark ? 'dark-v11' : 'light-v11'
   const path = `path-${PATH_WIDTH}+${PATH_COLOR}-1(${encodeURIComponent(encodePolyline([pickup, destination]))})`
   const overlay = `${path},${pin(PICKUP_COLOR, pickup)},${pin(DESTINATION_COLOR, destination)}`
-  return `https://api.mapbox.com/styles/v1/mapbox/${style}/static/${overlay}/auto/${widthPx}x${heightPx}@2x?access_token=${encodeURIComponent(token)}${paddingQuery(widthPx, heightPx)}`
+  // @2x doubles both sides. Mapbox rejects an image larger than 1280 px, so retina is only safe at 640 or below.
+  const scale = widthPx * 2 <= MAX_IMAGE_PX && heightPx * 2 <= MAX_IMAGE_PX ? '@2x' : ''
+  return `https://api.mapbox.com/styles/v1/mapbox/${style}/static/${overlay}/auto/${widthPx}x${heightPx}${scale}?access_token=${encodeURIComponent(token)}${paddingQuery(widthPx, heightPx)}`
 }

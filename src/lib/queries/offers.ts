@@ -30,6 +30,10 @@ export type CarrierOffer = {
   /** shipment_requests.ref_no. Null when the column could not be read. */
   refNo: number | null
   tripId: string
+  tripOriginCity: string
+  tripDestinationCity: string
+  tripDepartureAt: string
+  tripPlate: string
   pickupCity: string
   destinationCity: string
   priceSar: number
@@ -44,6 +48,15 @@ export type OfferEdits = {
 }
 
 const OFFER_COLUMNS = 'id, request_id, trip_id, price_sar, proposed_pickup_at, created_at, status'
+const OFFER_EMBED =
+  `${OFFER_COLUMNS}, shipment_requests!request_id(pickup_city, destination_city, ref_no), trips!trip_id(origin_city, destination_city, departure_date, vehicles(plate_number))`
+
+type TripSummary = {
+  origin: string
+  destination: string
+  departure: string
+  plate: string
+}
 
 export function canChangeOffer(status: OfferStatus): boolean {
   return status === 'pending'
@@ -96,6 +109,17 @@ function relatedRecord(value: unknown): Record<string, unknown> | null {
   return row && typeof row === 'object' ? (row as Record<string, unknown>) : null
 }
 
+function readTripSummary(value: unknown): TripSummary {
+  const trip = relatedRecord(value)
+  const vehicle = relatedRecord(trip?.vehicles)
+  return {
+    origin: readText(trip?.origin_city),
+    destination: readText(trip?.destination_city),
+    departure: readText(trip?.departure_date),
+    plate: readText(vehicle?.plate_number).trim(),
+  }
+}
+
 function parseOffer(value: unknown): CarrierOffer | null {
   if (!value || typeof value !== 'object') {
     return null
@@ -106,11 +130,16 @@ function parseOffer(value: unknown): CarrierOffer | null {
     return null
   }
   const request = relatedRecord(row.shipment_requests)
+  const trip = readTripSummary(row.trips)
   return {
     id: row.id,
     requestId: readText(row.request_id),
     refNo: readRefNo(request?.ref_no),
     tripId: readText(row.trip_id),
+    tripOriginCity: trip.origin,
+    tripDestinationCity: trip.destination,
+    tripDepartureAt: trip.departure,
+    tripPlate: trip.plate,
     pickupCity: readText(request?.pickup_city),
     destinationCity: readText(request?.destination_city),
     priceSar,
@@ -170,6 +199,55 @@ async function cityByRequest(
   return cities
 }
 
+async function tripById(tripIds: string[]): Promise<Map<string, TripSummary>> {
+  const trips = new Map<string, TripSummary>()
+  const client = await requireClient()
+  const unique = [...new Set(tripIds.filter((id) => id.trim() !== ''))]
+  if (unique.length === 0) {
+    return trips
+  }
+  const embedded = await client
+    .from('trips')
+    .select('id, origin_city, destination_city, departure_date, vehicles(plate_number)')
+    .in('id', unique)
+  const data = embedded.error
+    ? (await client.from('trips').select('id, origin_city, destination_city, departure_date').in('id', unique)).data
+    : embedded.data
+  if (!Array.isArray(data)) {
+    return trips
+  }
+  for (const row of data) {
+    if (!row || typeof row !== 'object') {
+      continue
+    }
+    const record = row as Record<string, unknown>
+    if (typeof record.id !== 'string') {
+      continue
+    }
+    trips.set(record.id, readTripSummary(record))
+  }
+  return trips
+}
+
+function withTrips(rows: CarrierOffer[], trips: Map<string, TripSummary>): CarrierOffer[] {
+  return rows.map((row) => {
+    if (row.tripOriginCity !== '' || row.tripDestinationCity !== '' || row.tripDepartureAt !== '') {
+      return row
+    }
+    const trip = trips.get(row.tripId)
+    if (!trip) {
+      return row
+    }
+    return {
+      ...row,
+      tripOriginCity: trip.origin,
+      tripDestinationCity: trip.destination,
+      tripDepartureAt: trip.departure,
+      tripPlate: row.tripPlate || trip.plate,
+    }
+  })
+}
+
 function withCities(
   rows: CarrierOffer[],
   cities: Map<string, { pickup: string; destination: string; refNo: number | null }>,
@@ -194,7 +272,7 @@ export async function listCarrierOffers(carrierId: string, status?: OfferStatus)
   const client = await requireClient()
   let query = client
     .from('offers')
-    .select(`${OFFER_COLUMNS}, shipment_requests!request_id(pickup_city, destination_city, ref_no)`)
+    .select(OFFER_EMBED)
     .eq('carrier_id', carrierId)
     .order('created_at', { ascending: false })
   if (status) {
@@ -214,7 +292,11 @@ export async function listCarrierOffers(carrierId: string, status?: OfferStatus)
     throw new Error(result.error.message)
   }
   const rows = parseOffers(result.data)
-  return withCities(rows, await cityByRequest(rows.map((row) => row.requestId)))
+  const [cities, trips] = await Promise.all([
+    cityByRequest(rows.map((row) => row.requestId)),
+    tripById(rows.map((row) => row.tripId)),
+  ])
+  return withTrips(withCities(rows, cities), trips)
 }
 
 export async function getCarrierOffer(carrierId: string, offerId: string): Promise<CarrierOffer | null> {
@@ -223,7 +305,7 @@ export async function getCarrierOffer(carrierId: string, offerId: string): Promi
   const client = await requireClient()
   const embedded = await client
     .from('offers')
-    .select(`${OFFER_COLUMNS}, shipment_requests!request_id(pickup_city, destination_city, ref_no)`)
+    .select(OFFER_EMBED)
     .eq('id', offerId)
     .eq('carrier_id', carrierId)
     .maybeSingle()
@@ -244,7 +326,8 @@ export async function getCarrierOffer(carrierId: string, offerId: string): Promi
   if (!row) {
     return null
   }
-  const [withCity] = withCities([row], await cityByRequest([row.requestId]))
+  const [cities, trips] = await Promise.all([cityByRequest([row.requestId]), tripById([row.tripId])])
+  const [withCity] = withTrips(withCities([row], cities), trips)
   return withCity ?? null
 }
 
