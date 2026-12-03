@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react'
 import {
   ActivityIndicator,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -78,19 +79,28 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
   const [documentError, setDocumentError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
 
-  const load = useCallback(async () => {
-    setPhase('loading')
-    setConfirmNext(null)
-    setDocumentNumber('')
-    setDocumentError(null)
+  const load = useCallback(async (mode: 'initial' | 'pull' = 'initial') => {
+    if (mode === 'pull') {
+      setRefreshing(true)
+    } else {
+      setPhase('loading')
+      setConfirmNext(null)
+      setDocumentNumber('')
+      setDocumentError(null)
+    }
     try {
       const next = previewMode ? await loadCarrierShipment(shipmentId) : await getCarrierShipment(carrierId, shipmentId)
       setShipment(next)
       setPhase(next ? 'ready' : 'empty')
     } catch {
-      setShipment(null)
-      setPhase('error')
+      if (mode !== 'pull') {
+        setShipment(null)
+        setPhase('error')
+      }
+    } finally {
+      setRefreshing(false)
     }
   }, [carrierId, previewMode, shipmentId])
 
@@ -214,6 +224,14 @@ export function CarrierShipmentDetails({ shipmentId }: { shipmentId: string }) {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => void load('pull')}
+          tintColor={colors.petrol}
+          colors={[colors.petrol]}
+        />
+      }
     >
       <View style={styles.card}>
         <Text style={styles.caption}>{t('carrier.shipmentIdLabel')}</Text>
