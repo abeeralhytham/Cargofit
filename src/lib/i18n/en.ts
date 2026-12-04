@@ -251,7 +251,7 @@ export const en = {
     proposedPickupAtLabel: 'Proposed pickup',
     acceptOffer: 'Accept offer',
     acceptOfferTitle: 'Accept this offer?',
-    acceptOfferMessage: 'This keeps the price and pickup time on this screen. Nothing is sent to the server.',
+    acceptOfferMessage: 'Accepting confirms the shipment with this carrier and rejects the other offers.',
     confirmAccept: 'Accept',
     keepComparing: 'Keep comparing',
     offerAccepted: 'Offer accepted.',

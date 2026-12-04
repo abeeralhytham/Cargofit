@@ -251,7 +251,7 @@ export const ar = {
     proposedPickupAtLabel: 'موعد الاستلام المقترح',
     acceptOffer: 'قبول العرض',
     acceptOfferTitle: 'هل تريد قبول هذا العرض؟',
-    acceptOfferMessage: 'سيُثبَّت السعر وموعد الاستلام على هذه الشاشة. لا يُرسل شيء إلى الخادم في وضع المعاينة.',
+    acceptOfferMessage: 'القبول يؤكد الشحنة مع هذا الناقل ويرفض العروض الأخرى.',
     confirmAccept: 'قبول',
     keepComparing: 'متابعة المقارنة',
     offerAccepted: 'تم قبول العرض.',
