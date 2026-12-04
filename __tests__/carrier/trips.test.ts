@@ -66,8 +66,12 @@ describe('Trips', () => {
       expect(parsePositive(' 12.5 ')).toBe(12.5)
       expect(parsePositive('0.1')).toBe(0.1)
       expect(parsePositive('1e2')).toBe(100)
+      expect(parsePositive('40,5')).toBe(40.5)
+      expect(parsePositive('١٫٥')).toBe(1.5)
+      expect(parsePositive('١٢')).toBe(12)
 
       expect(parsePositive('')).toBeNull()
+      expect(parsePositive('1,500,000')).toBeNull()
       expect(parsePositive('   ')).toBeNull()
       expect(parsePositive('0')).toBeNull()
       expect(parsePositive('0.0')).toBeNull()

@@ -61,8 +61,13 @@ describe('Forms and Calculations', () => {
       expect(parsePositive('12')).toBe(12)
       expect(parsePositive(' 12.5 ')).toBe(12.5)
       expect(parsePositive('0.1')).toBe(0.1)
+      expect(parsePositive('40,5')).toBe(40.5)
+      expect(parsePositive('40،5')).toBe(40.5)
+      expect(parsePositive('١٫٥')).toBe(1.5)
+      expect(parsePositive('١٢')).toBe(12)
 
       expect(parsePositive('')).toBeNull()
+      expect(parsePositive('1,500,000')).toBeNull()
       expect(parsePositive('   ')).toBeNull()
       expect(parsePositive('0')).toBeNull()
       expect(parsePositive('0.0')).toBeNull()
@@ -77,10 +82,13 @@ describe('Forms and Calculations', () => {
     it('UT-M34: accepts whole quantities >= 1 and rejects fractions, zero, negatives, and padded junk', () => {
       expect(parseQuantity('1')).toBe(1)
       expect(parseQuantity(' 42 ')).toBe(42)
+      expect(parseQuantity('١٢')).toBe(12)
 
       expect(parseQuantity('')).toBeNull()
       expect(parseQuantity('0')).toBeNull()
       expect(parseQuantity('1.5')).toBeNull()
+      expect(parseQuantity('40,5')).toBeNull()
+      expect(parseQuantity('١٫٥')).toBeNull()
       expect(parseQuantity('-2')).toBeNull()
       expect(parseQuantity('01')).toBe(1)
       expect(parseQuantity('1e2')).toBeNull()

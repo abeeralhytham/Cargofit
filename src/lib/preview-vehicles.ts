@@ -4,6 +4,7 @@
  */
 
 import { t } from '@/lib/i18n'
+import { parsePositiveAmount } from '@/lib/user-number'
 
 export type PreviewVehicle = {
   id: string
@@ -43,15 +44,7 @@ function copy(row: PreviewVehicle): PreviewVehicle {
 }
 
 function parsePositive(value: string): number | null {
-  const trimmed = value.trim()
-  if (trimmed === '') {
-    return null
-  }
-  const parsed = Number(trimmed)
-  if (!Number.isFinite(parsed) || parsed <= 0) {
-    return null
-  }
-  return parsed
+  return parsePositiveAmount(value)
 }
 
 export function listPreviewVehicles(): PreviewVehicle[] {

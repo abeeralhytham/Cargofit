@@ -4,6 +4,7 @@
  */
 
 import { t } from '@/lib/i18n'
+import { parsePositiveAmount } from '@/lib/user-number'
 import {
   getPreviewVehicle,
   listPreviewVehicles,
@@ -62,15 +63,7 @@ function copy(row: PreviewTrip): PreviewTrip {
 
 /** Shared by trip validation and create. Exported for unit tests. */
 export function parsePositive(value: string): number | null {
-  const trimmed = value.trim()
-  if (trimmed === '') {
-    return null
-  }
-  const parsed = Number(trimmed)
-  if (!Number.isFinite(parsed) || parsed <= 0) {
-    return null
-  }
-  return parsed
+  return parsePositiveAmount(value)
 }
 
 /** Shared by trip validation and create. Exported for unit tests. */

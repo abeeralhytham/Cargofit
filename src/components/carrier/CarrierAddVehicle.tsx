@@ -12,6 +12,7 @@ import {
   type VehicleInput,
 } from '@/lib/preview-vehicles'
 import { insertCarrierVehicle } from '@/lib/queries/vehicles'
+import { parsePositiveAmount } from '@/lib/user-number'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
@@ -66,10 +67,14 @@ export function CarrierAddVehicle() {
       if (previewMode) {
         createPreviewVehicle(draft)
       } else {
-        const lengthCm = Number(draft.cargoLengthCm)
-        const widthCm = Number(draft.cargoWidthCm)
-        const heightCm = Number(draft.cargoHeightCm)
-        const payloadKg = Number(draft.maxPayloadKg)
+        const lengthCm = parsePositiveAmount(draft.cargoLengthCm)
+        const widthCm = parsePositiveAmount(draft.cargoWidthCm)
+        const heightCm = parsePositiveAmount(draft.cargoHeightCm)
+        const payloadKg = parsePositiveAmount(draft.maxPayloadKg)
+        if (lengthCm === null || widthCm === null || heightCm === null || payloadKg === null) {
+          setFormError(t('carrier.vehicleSaveFailed'))
+          return
+        }
         const created = await insertCarrierVehicle(carrierId, {
           vehicleType: draft.vehicleType.trim(),
           plateNumber: draft.plateNumber.trim(),

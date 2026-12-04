@@ -11,6 +11,7 @@ import { combineDateTime } from '@/lib/carrier-trip-schedule'
 import { formatDate } from '@/lib/format'
 import {
   createPreviewTrip,
+  parsePositive,
   validateTripInput,
   vehicleOptionLabel,
   type TripFieldErrors,
@@ -136,14 +137,20 @@ export function CarrierAddTrip() {
       if (previewMode) {
         createPreviewTrip(draft)
       } else {
+        const availableWeightKg = parsePositive(draft.availableWeightKg)
+        const availableVolumeM3 = parsePositive(draft.availableVolumeM3)
+        if (availableWeightKg === null || availableVolumeM3 === null) {
+          setFormError(t('carrier.tripSaveFailed'))
+          return
+        }
         const created = await insertCarrierTrip(carrierId, {
           vehicleId: draft.vehicleId.trim(),
           originCity: draft.originCity.trim(),
           destinationCity: draft.destinationCity.trim(),
           departureAt: schedule.departureDate,
           arrivalAt: schedule.arrivalDate,
-          availableWeightKg: Number(draft.availableWeightKg),
-          availableVolumeM3: Number(draft.availableVolumeM3),
+          availableWeightKg,
+          availableVolumeM3,
         })
         if (!created.id) {
           setFormError(t('carrier.tripSaveFailed'))

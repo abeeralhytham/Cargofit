@@ -75,6 +75,16 @@ describe('Vehicles (preview-vehicles)', () => {
       expect(
         validateVehicleInput(
           validInput({
+            cargoLengthCm: '40,5',
+            cargoWidthCm: '١٫٥',
+            cargoHeightCm: '١٢',
+            maxPayloadKg: '٤٠,٥',
+          }),
+        ),
+      ).toEqual({})
+      expect(
+        validateVehicleInput(
+          validInput({
             vehicleType: '  Refrigerated van  ',
             plateNumber: '  DMM 2211  ',
             cargoLengthCm: '1e2',

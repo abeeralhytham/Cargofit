@@ -4,6 +4,7 @@
  */
 
 import { requestErrorText, t } from '@/lib/i18n'
+import { normalizeUserNumber } from '@/lib/user-number'
 import { validateNewPackage, type NewPackageInput } from '@/lib/queries/packages'
 import { validateRequestEdits, type RequestEdits } from '@/lib/queries/requests'
 
@@ -56,11 +57,11 @@ export function blankErrors(): FieldErrors {
 }
 
 export function parsePositive(value: string): number | null {
-  const trimmed = value.trim()
-  if (!/^\d+(\.\d+)?$/.test(trimmed)) {
+  const normalized = normalizeUserNumber(value)
+  if (normalized === null || !/^\d+(\.\d+)?$/.test(normalized)) {
     return null
   }
-  const parsed = Number(trimmed)
+  const parsed = Number(normalized)
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null
 }
 
@@ -87,11 +88,11 @@ export function formatPickupDate(date: Date): string {
 }
 
 export function parseQuantity(value: string): number | null {
-  const trimmed = value.trim()
-  if (!/^\d+$/.test(trimmed)) {
+  const normalized = normalizeUserNumber(value)
+  if (normalized === null || !/^\d+$/.test(normalized)) {
     return null
   }
-  const parsed = Number(trimmed)
+  const parsed = Number(normalized)
   return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : null
 }
 
