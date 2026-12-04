@@ -95,9 +95,15 @@ export function CarrierAddVehicle() {
       } else {
         router.replace('/carrier/my-vehicles')
       }
-    } catch {
+    } catch (err) {
       if (!succeeded) {
-        setFormError(t('carrier.vehicleSaveFailed'))
+        console.error(err)
+        const raw = err instanceof Error ? err.message : ''
+        if (raw.includes('vehicles_plate_number_key')) {
+          setErrors((current) => ({ ...current, plateNumber: t('carrier.plateDuplicate') }))
+        } else {
+          setFormError(t('common.actionFailed'))
+        }
       }
     } finally {
       if (!succeeded) {

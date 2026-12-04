@@ -55,8 +55,8 @@ export function CarrierRequestDetails({ requestId, tripId }: { requestId: string
         setMissing(next === null)
         setError(null)
       } catch (err) {
-        const message = err instanceof Error && err.message.trim() !== '' ? err.message : t('customer.requestsErrorMessage')
-        setError(message)
+        console.error(err)
+        setError(t('common.actionFailed'))
       } finally {
         setLoading(false)
         setRefreshing(false)

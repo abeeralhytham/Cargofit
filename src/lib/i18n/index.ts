@@ -62,38 +62,40 @@ export function departureOffsetText(days: number): string {
   return `${count} ${unit} ${when}`
 }
 
-/** Maps stored error codes from request actions to localized copy. */
+const REQUEST_ERROR_KEYS: Record<string, string> = {
+  missing: 'customer.editMissing',
+  same_address: 'customer.editSameAddress',
+  invalid_date: 'customer.editInvalidDate',
+  edit_only_open: 'customer.editOnlyOpen',
+  reopen_only_offered: 'customer.reopenOnlyOffered',
+  cancel_closed: 'customer.cancelBlocked',
+  not_found: 'customer.requestMissing',
+  package_description: 'customer.descriptionRequired',
+  package_size: 'customer.packageSizeInvalid',
+  package_weight: 'customer.weightInvalid',
+  package_quantity: 'customer.quantityInvalid',
+  packages_required: 'customer.packagesRequired',
+  create_unconfirmed: 'customer.createUnconfirmed',
+  'Request not found': 'customer.requestMissing',
+  'Only requests with offers can be reopened': 'customer.reopenOnlyOffered',
+  'The shipment has already been picked up': 'customer.cancelBlocked',
+  'This shipment cannot be cancelled': 'customer.cancelBlocked',
+  'Preferred pickup date is in the past': 'customer.editInvalidDate',
+  'Not allowed': 'customer.requestNotAllowed',
+}
+
+/** Maps stored error codes and known database phrases to localized copy. */
 export function requestErrorText(message: string): string {
-  switch (message) {
-    case 'missing':
-      return t('customer.editMissing')
-    case 'same_address':
-      return t('customer.editSameAddress')
-    case 'invalid_date':
-      return t('customer.editInvalidDate')
-    case 'edit_only_open':
-      return t('customer.editOnlyOpen')
-    case 'reopen_only_offered':
-      return t('customer.reopenOnlyOffered')
-    case 'cancel_closed':
-      return t('customer.cancelBlocked')
-    case 'not_found':
-      return t('customer.requestMissing')
-    case 'package_description':
-      return t('customer.descriptionRequired')
-    case 'package_size':
-      return t('customer.packageSizeInvalid')
-    case 'package_weight':
-      return t('customer.weightInvalid')
-    case 'package_quantity':
-      return t('customer.quantityInvalid')
-    case 'packages_required':
-      return t('customer.packagesRequired')
-    case 'create_unconfirmed':
-      return t('customer.createUnconfirmed')
-    default:
-      return message
+  const trimmed = message.trim()
+  if (trimmed === '') {
+    return ''
   }
+  const exact = REQUEST_ERROR_KEYS[trimmed]
+  if (exact) {
+    return t(exact)
+  }
+  const phrase = Object.keys(REQUEST_ERROR_KEYS).find((key) => key.includes(' ') && trimmed.includes(key))
+  return phrase ? t(REQUEST_ERROR_KEYS[phrase]) : t('common.actionFailed')
 }
 
 function applyWebDirection(direction: TextDirection) {

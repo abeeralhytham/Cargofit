@@ -145,8 +145,8 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
       }
       setError(null)
     } catch (err) {
-      const message = err instanceof Error && err.message.trim() !== '' ? err.message : t('customer.requestsErrorMessage')
-      setError(message)
+      console.error(err)
+      setError(t('common.actionFailed'))
     } finally {
       setLoading(false)
     }

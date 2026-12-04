@@ -98,21 +98,35 @@ describe('Localization', () => {
   })
 
   describe('requestErrorText', () => {
-    it('UT-M115: maps every request error code in both languages and returns an unknown message unchanged', () => {
+    it('UT-M115: maps request codes and known database phrases, and uses a general message otherwise', () => {
       for (const [code, english] of REQUEST_ERRORS) {
         expect(requestErrorText(code)).toBe(english)
       }
-      expect(requestErrorText('unknown_code')).toBe('unknown_code')
+      expect(requestErrorText('  missing  ')).toBe('Enter the pickup and destination city and address.')
+      expect(requestErrorText('Request not found')).toBe('Request not found.')
+      expect(requestErrorText('Only requests with offers can be reopened')).toBe(
+        'Only an offered request can be reopened.',
+      )
+      expect(requestErrorText('The shipment has already been picked up')).toBe(
+        'This shipment can no longer be cancelled. Pickup has already started.',
+      )
+      expect(requestErrorText('Preferred pickup date is in the past')).toBe(
+        'Use a pickup date of today or later, as YYYY-MM-DD.',
+      )
+      expect(requestErrorText('Not allowed')).toBe('You cannot change this request.')
+      expect(requestErrorText('unknown_code')).toBe('Something went wrong. Try again.')
       expect(requestErrorText('')).toBe('')
-      expect(requestErrorText('  missing  ')).toBe('  missing  ')
-      expect(requestErrorText('MISSING')).toBe('MISSING')
+      expect(requestErrorText('MISSING')).toBe('Something went wrong. Try again.')
 
       setAppLocaleSync('ar')
       for (const [code, , arabic] of REQUEST_ERRORS) {
         expect(requestErrorText(code)).toBe(arabic)
       }
-      expect(requestErrorText('same_address ')).toBe('same_address ')
-      expect(requestErrorText('not a code')).toBe('not a code')
+      expect(requestErrorText('same_address ')).toBe('يجب أن يختلف موقع الاستلام عن موقع التسليم.')
+      expect(requestErrorText('not a code')).toBe('حدث خطأ. حاول مرة أخرى.')
+      expect(requestErrorText('The shipment has already been picked up')).toBe(
+        'لا يمكن إلغاء هذه الشحنة؛ بدأ الاستلام بالفعل.',
+      )
     })
   })
 

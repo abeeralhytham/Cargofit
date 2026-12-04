@@ -57,7 +57,9 @@ export function getPreviewVehicle(id: string): PreviewVehicle | null {
 }
 
 /** Cargo volume in m³ from stored centimetres. */
-export function vehicleCargoVolumeM3(vehicle: PreviewVehicle): number {
+export function vehicleCargoVolumeM3(
+  vehicle: Pick<PreviewVehicle, 'cargoLengthCm' | 'cargoWidthCm' | 'cargoHeightCm'>,
+): number {
   return (vehicle.cargoLengthCm * vehicle.cargoWidthCm * vehicle.cargoHeightCm) / 1_000_000
 }
 

@@ -140,6 +140,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
         }
         await syncTimeline(next)
       } catch (err) {
+        console.error(err)
         const message =
           err instanceof Error && err.message.trim() !== ''
             ? requestErrorText(err.message)
@@ -174,6 +175,7 @@ export function CustomerRequestDetails({ requestId }: { requestId: string }) {
       setNotice(message)
       await syncTimeline(next)
     } catch (err) {
+      console.error(err)
       const text = err instanceof Error && err.message.trim() !== '' ? requestErrorText(err.message) : t('customer.requestsErrorMessage')
       setFormError(text)
     } finally {

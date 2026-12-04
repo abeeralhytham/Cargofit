@@ -104,7 +104,9 @@ export default function LoginScreen() {
         password,
       })
       if (error) {
-        setFormError(error.message)
+        console.error(error)
+        const raw = error.message.trim()
+        setFormError(raw === 'Invalid login credentials' ? t('auth.invalidCredentials') : t('common.actionFailed'))
       }
     } finally {
       setSubmitting(false)

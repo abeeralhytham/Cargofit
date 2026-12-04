@@ -211,6 +211,27 @@ describe('Trips', () => {
       expect(validateTripInput(validInput({ matchingRadiusKm: 'abc' })).matchingRadiusKm).toBe(
         t('carrier.tripRadiusInvalid'),
       )
+
+      const outsidePreview = {
+        maxPayloadKg: 1000,
+        cargoLengthCm: 100,
+        cargoWidthCm: 100,
+        cargoHeightCm: 100,
+      }
+      expect(
+        validateTripInput(
+          validInput({ vehicleId: 'real-vehicle', availableWeightKg: '1000.1' }),
+          ['real-vehicle'],
+          outsidePreview,
+        ).availableWeightKg,
+      ).toBe(t('carrier.tripWeightExceeds', { max: 1000 }))
+      expect(
+        validateTripInput(
+          validInput({ vehicleId: 'real-vehicle', availableVolumeM3: '2' }),
+          ['real-vehicle'],
+          outsidePreview,
+        ).availableVolumeM3,
+      ).toBe(t('carrier.tripVolumeExceeds', { max: 1 }))
     })
   })
 

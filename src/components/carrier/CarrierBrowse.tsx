@@ -94,8 +94,8 @@ export function CarrierBrowse() {
         if (ticket !== seq.current) {
           return
         }
-        const message = err instanceof Error && err.message.trim() !== '' ? err.message : t('customer.requestsErrorMessage')
-        setError(message)
+        console.error(err)
+        setError(t('common.actionFailed'))
       } finally {
         if (ticket === seq.current) {
           setLoading(false)

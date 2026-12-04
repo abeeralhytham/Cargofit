@@ -65,7 +65,7 @@ function packageFailureText(err: unknown): string {
   if (raw === '' || raw === 'packages_required' || raw.startsWith('package_')) {
     return t('customer.packagesSaveFailed')
   }
-  return `${t('customer.packagesSaveFailed')} ${requestErrorText(raw)}`
+  return requestErrorText(raw)
 }
 
 async function packagesLanded(requestId: string, count: number): Promise<boolean> {
@@ -189,12 +189,14 @@ export function CustomerNewRequest() {
       } catch (err) {
         const landed = await packagesLanded(requestId, nextPackages.length)
         if (!landed) {
+          console.error(err)
           setFormError(packageFailureText(err))
           return
         }
       }
       finish(requestId, refNo)
     } catch (err) {
+      console.error(err)
       setFormError(submissionText(err))
     } finally {
       savingRef.current = false

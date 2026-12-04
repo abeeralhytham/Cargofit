@@ -121,12 +121,13 @@ export function CarrierAddTrip() {
     if (saving) {
       return
     }
-    const nextErrors = previewMode
-      ? validateTripInput(draft)
-      : validateTripInput(
-          draft,
-          (vehicles ?? []).map((vehicle) => vehicle.id),
-        )
+    const fleet = vehicles ?? []
+    const selected = fleet.find((vehicle) => vehicle.id === draft.vehicleId) ?? null
+    const nextErrors = validateTripInput(
+      draft,
+      fleet.map((vehicle) => vehicle.id),
+      selected,
+    )
     setErrors(nextErrors)
     setFormError(null)
     if (Object.keys(nextErrors).length > 0) {
@@ -163,8 +164,16 @@ export function CarrierAddTrip() {
       } else {
         router.replace('/carrier/my-trips')
       }
-    } catch {
-      setFormError(t('carrier.tripSaveFailed'))
+    } catch (err) {
+      console.error(err)
+      const raw = err instanceof Error ? err.message : ''
+      if (raw.includes('Available weight exceeds the vehicle payload')) {
+        setErrors((current) => ({ ...current, availableWeightKg: t('carrier.tripCapacityTooLarge') }))
+      } else if (raw.includes('Available volume exceeds the vehicle cargo space')) {
+        setErrors((current) => ({ ...current, availableVolumeM3: t('carrier.tripCapacityTooLarge') }))
+      } else {
+        setFormError(t('common.actionFailed'))
+      }
     } finally {
       setSaving(false)
     }

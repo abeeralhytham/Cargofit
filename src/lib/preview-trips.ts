@@ -118,7 +118,11 @@ export function tripVehicleLabel(trip: PreviewTrip): string {
   return `${vehicle.vehicleType} · ${vehicle.plateNumber}`
 }
 
-export function validateTripInput(input: TripInput, vehicleIds?: readonly string[]): TripFieldErrors {
+export function validateTripInput(
+  input: TripInput,
+  vehicleIds?: readonly string[],
+  selectedVehicle?: Pick<PreviewVehicle, 'maxPayloadKg' | 'cargoLengthCm' | 'cargoWidthCm' | 'cargoHeightCm'> | null,
+): TripFieldErrors {
   const errors: TripFieldErrors = {}
   const allowed = vehicleIds ?? listPreviewVehicles().map((vehicle) => vehicle.id)
   const vehicleId = input.vehicleId.trim()
@@ -167,7 +171,7 @@ export function validateTripInput(input: TripInput, vehicleIds?: readonly string
   const weight = parsePositive(input.availableWeightKg)
   const volume = parsePositive(input.availableVolumeM3)
   const radius = parsePositive(input.matchingRadiusKm)
-  const vehicle = getPreviewVehicle(input.vehicleId)
+  const vehicle = selectedVehicle !== undefined ? selectedVehicle : getPreviewVehicle(input.vehicleId)
 
   if (weight === null) {
     errors.availableWeightKg = t('carrier.tripWeightInvalid')

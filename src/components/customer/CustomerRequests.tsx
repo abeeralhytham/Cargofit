@@ -101,6 +101,7 @@ export function CustomerRequests() {
         if (ticket !== seq.current) {
           return
         }
+        console.error(err)
         const message =
           err instanceof Error && err.message.trim() !== ''
             ? requestErrorText(err.message)
