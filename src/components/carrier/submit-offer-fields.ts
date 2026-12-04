@@ -8,25 +8,117 @@ export function riyadhInputToDate(value: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
+/** Arabic-Indic and Eastern Arabic-Indic digits. */
+const WESTERN_DIGIT: Record<string, string> = {
+  '٠': '0',
+  '١': '1',
+  '٢': '2',
+  '٣': '3',
+  '٤': '4',
+  '٥': '5',
+  '٦': '6',
+  '٧': '7',
+  '٨': '8',
+  '٩': '9',
+  '۰': '0',
+  '۱': '1',
+  '۲': '2',
+  '۳': '3',
+  '۴': '4',
+  '۵': '5',
+  '۶': '6',
+  '۷': '7',
+  '۸': '8',
+  '۹': '9',
+}
+
+function isDecimalSeparator(char: string): boolean {
+  return char === '.' || char === ',' || char === '،' || char === '٫'
+}
+
+function westernDigit(char: string): string | null {
+  if (WESTERN_DIGIT[char]) {
+    return WESTERN_DIGIT[char]
+  }
+  return /^\d$/.test(char) ? char : null
+}
+
+/** Digits stay, and each decimal separator becomes a dot. Nothing else is kept. */
+function canonicalPrice(raw: string): string {
+  let normalized = ''
+  for (const char of raw) {
+    const digit = westernDigit(char)
+    if (digit !== null) {
+      normalized += digit
+      continue
+    }
+    if (isDecimalSeparator(char)) {
+      normalized += '.'
+    }
+  }
+  return normalized
+}
+
+function trimWhole(digits: string): string {
+  if (digits === '') {
+    return ''
+  }
+  return digits.replace(/^0+(?=\d)/, '')
+}
+
+/**
+ * One dot or one comma (including Arabic comma and Arabic decimal separator) is the decimal mark.
+ * At most two decimal places. A thousands separator is left in place and rejected.
+ */
 export function parsePrice(value: string): number | null {
-  const normalized = value.replace(/,/g, '').trim()
-  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) {
+  const trimmed = value.trim()
+  if (trimmed === '') {
     return null
   }
-  const amount = Number(normalized)
+  let whole = ''
+  let fraction = ''
+  let separated = false
+  for (const char of trimmed) {
+    const digit = westernDigit(char)
+    if (digit !== null) {
+      if (separated) {
+        fraction += digit
+        if (fraction.length > 2) {
+          return null
+        }
+      } else {
+        whole += digit
+      }
+      continue
+    }
+    if (isDecimalSeparator(char)) {
+      if (separated || whole === '') {
+        return null
+      }
+      separated = true
+      continue
+    }
+    return null
+  }
+  if (whole === '' || (separated && fraction === '')) {
+    return null
+  }
+  const amount = Number(separated ? `${whole}.${fraction}` : whole)
   return Number.isFinite(amount) && amount > 0 ? amount : null
 }
 
 export function groupPrice(raw: string): string {
-  const cleaned = raw.replace(/,/g, '').replace(/[^\d.]/g, '')
-  const dot = cleaned.indexOf('.')
-  const whole = (dot === -1 ? cleaned : cleaned.slice(0, dot)).replace(/^0+(?=\d)/, '')
-  const fraction = dot === -1 ? '' : cleaned.slice(dot + 1).replace(/\./g, '').slice(0, 2)
-  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  const normalized = canonicalPrice(raw)
+  const dot = normalized.indexOf('.')
   if (dot === -1) {
-    return grouped
+    return trimWhole(normalized)
   }
-  return `${grouped === '' ? '0' : grouped}.${fraction}`
+  if (normalized.indexOf('.', dot + 1) !== -1) {
+    return normalized
+  }
+  const whole = trimWhole(normalized.slice(0, dot))
+  const fraction = normalized.slice(dot + 1, dot + 3)
+  return `${whole === '' ? '0' : whole}.${fraction}`
 }
 
 export function defaultPickup(preferredPickupDate: string): string {

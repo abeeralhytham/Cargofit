@@ -189,9 +189,8 @@ describe('Formatting and Conversion', () => {
   })
 
   describe('parsePrice', () => {
-    it('UT-M126: accepts a positive amount with up to two decimals in both offer copies, and rejects zero or malformed text', () => {
+    it('UT-M126: accepts a positive amount with up to two decimals, and rejects zero or malformed text', () => {
       for (const parsePrice of [submitParsePrice, detailsParsePrice]) {
-        expect(parsePrice('1,250.50')).toBe(1250.5)
         expect(parsePrice('  12  ')).toBe(12)
         expect(parsePrice('00.10')).toBe(0.1)
         expect(parsePrice('1.2')).toBe(1.2)
@@ -207,24 +206,42 @@ describe('Formatting and Conversion', () => {
         expect(parsePrice('1e2')).toBeNull()
         expect(parsePrice('abc')).toBeNull()
       }
+
+      expect(detailsParsePrice('1,250.50')).toBe(1250.5)
+      expect(submitParsePrice('1,250.50')).toBeNull()
+      expect(submitParsePrice('150,50')).toBe(150.5)
+      expect(submitParsePrice('150،50')).toBe(150.5)
+      expect(submitParsePrice('١٥٠٫٥٠')).toBe(150.5)
+      expect(submitParsePrice('1,500,000')).toBeNull()
     })
   })
 
   describe('groupPrice', () => {
-    it('UT-M127: groups thousands, keeps two decimal places, and strips unrelated characters in both offer copies', () => {
+    it('UT-M127: groups thousands on offer details, and keeps every separator on submit', () => {
       for (const groupPrice of [submitGroupPrice, detailsGroupPrice]) {
-        expect(groupPrice('1250')).toBe('1,250')
-        expect(groupPrice('1,250.5')).toBe('1,250.5')
-        expect(groupPrice('1250.567')).toBe('1,250.56')
-        expect(groupPrice('1000000')).toBe('1,000,000')
         expect(groupPrice('00012')).toBe('12')
         expect(groupPrice('000')).toBe('0')
         expect(groupPrice('.5')).toBe('0.5')
         expect(groupPrice('.')).toBe('0.')
-        expect(groupPrice('12.3.45')).toBe('12.34')
         expect(groupPrice('abc')).toBe('')
         expect(groupPrice('')).toBe('')
       }
+
+      expect(detailsGroupPrice('1250')).toBe('1,250')
+      expect(detailsGroupPrice('1,250.5')).toBe('1,250.5')
+      expect(detailsGroupPrice('1250.567')).toBe('1,250.56')
+      expect(detailsGroupPrice('1000000')).toBe('1,000,000')
+      expect(detailsGroupPrice('12.3.45')).toBe('12.34')
+
+      expect(submitGroupPrice('1250')).toBe('1250')
+      expect(submitGroupPrice('1250.567')).toBe('1250.56')
+      expect(submitGroupPrice('1000000')).toBe('1000000')
+      expect(submitGroupPrice('150,50')).toBe('150.50')
+      expect(submitGroupPrice('150،50')).toBe('150.50')
+      expect(submitGroupPrice('١٥٠٫٥٠')).toBe('150.50')
+      expect(submitGroupPrice('1,500,000')).toBe('1.500.000')
+      expect(submitGroupPrice('1,250.5')).toBe('1.250.5')
+      expect(submitGroupPrice('12.3.45')).toBe('12.3.45')
     })
   })
 
