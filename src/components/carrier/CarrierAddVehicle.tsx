@@ -1,6 +1,6 @@
 import { t } from '@/lib/i18n'
 import { router } from 'expo-router'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { queueVehicleSavedNotice } from '@/components/carrier/CarrierVehicles'
@@ -35,6 +35,7 @@ export function CarrierAddVehicle() {
   const [errors, setErrors] = useState<VehicleFieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const savingRef = useRef(false)
 
   function change<K extends keyof VehicleInput>(key: K, value: VehicleInput[K]) {
     setDraft((current) => ({ ...current, [key]: value }))
@@ -49,7 +50,7 @@ export function CarrierAddVehicle() {
   }
 
   async function save() {
-    if (saving) {
+    if (savingRef.current) {
       return
     }
     const nextErrors = validateVehicleInput(draft)
@@ -58,7 +59,9 @@ export function CarrierAddVehicle() {
     if (Object.keys(nextErrors).length > 0) {
       return
     }
+    savingRef.current = true
     setSaving(true)
+    let succeeded = false
     try {
       if (previewMode) {
         createPreviewVehicle(draft)
@@ -81,14 +84,20 @@ export function CarrierAddVehicle() {
         }
       }
       queueVehicleSavedNotice()
+      succeeded = true
       if (router.canGoBack()) {
         router.back()
       } else {
         router.replace('/carrier/my-vehicles')
       }
     } catch {
-      setFormError(t('carrier.vehicleSaveFailed'))
+      if (!succeeded) {
+        setFormError(t('carrier.vehicleSaveFailed'))
+      }
     } finally {
+      if (!succeeded) {
+        savingRef.current = false
+      }
       setSaving(false)
     }
   }

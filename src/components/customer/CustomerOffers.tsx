@@ -1,5 +1,5 @@
 import { t } from '@/lib/i18n'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { SymbolView } from 'expo-symbols'
 
@@ -51,6 +51,7 @@ export function CustomerOffers({
   const [accepting, setAccepting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const acceptingRef = useRef(false)
   const requestKey = `${requestId}:${reload}`
   const [seenKey, setSeenKey] = useState(requestKey)
   const selected = offers.find((offer) => offer.id === confirmId) ?? null
@@ -63,6 +64,7 @@ export function CustomerOffers({
     setAccepting(false)
     setNotice(null)
     setActionError(null)
+    acceptingRef.current = false
   }
 
   useEffect(() => {
@@ -91,12 +93,14 @@ export function CustomerOffers({
   }, [previewMode, requestId, reload])
 
   async function acceptSelected() {
-    if (!selected || accepting) {
+    if (!selected || acceptingRef.current) {
       return
     }
+    acceptingRef.current = true
     setAccepting(true)
     setNotice(null)
     setActionError(null)
+    let succeeded = false
     try {
       if (previewMode) {
         setOffers(acceptPreviewShipmentOffer(requestId, selected.id))
@@ -114,12 +118,17 @@ export function CustomerOffers({
       }
       setConfirmId(null)
       setNotice(t('customer.offerAccepted'))
+      succeeded = true
       onAccepted?.()
     } catch {
-      setConfirmId(null)
-      setNotice(null)
-      setActionError(t('customer.offerUnavailable'))
+      if (!succeeded) {
+        setConfirmId(null)
+        setActionError(t('customer.offerUnavailable'))
+      }
     } finally {
+      if (!succeeded) {
+        acceptingRef.current = false
+      }
       setAccepting(false)
     }
   }

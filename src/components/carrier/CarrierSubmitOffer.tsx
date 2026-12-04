@@ -122,6 +122,7 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [sent, setSent] = useState<{ price: number; pickupAt: string } | null>(null)
+  const submittingRef = useRef(false)
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
 
   const load = useCallback(async () => {
@@ -161,7 +162,7 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
   )
 
   async function submit() {
-    if (!verified || !offerCase || offerCase.status === 'incompatible' || offerCase.status === 'sent' || submitting) {
+    if (!verified || !offerCase || offerCase.status === 'incompatible' || offerCase.status === 'sent' || submittingRef.current) {
       return
     }
     const amount = parsePrice(price)
@@ -178,7 +179,9 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
       return
     }
     const pickupAt = when.toISOString()
+    submittingRef.current = true
     setSubmitting(true)
+    let succeeded = false
     try {
       if (previewMode) {
         const result = markPreviewOfferSent(tripId, requestId)
@@ -201,6 +204,7 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
           return
         }
         setSent({ price: created.priceSar, pickupAt: created.proposedPickupAt })
+        succeeded = true
         return
       }
       const created = await insertCarrierOffer(carrierId ?? '', {
@@ -210,10 +214,15 @@ export function CarrierSubmitOffer({ requestId, tripId }: { requestId: string; t
         proposedPickupAt: pickupAt,
       })
       setSent({ price: created.priceSar, pickupAt: created.proposedPickupAt })
+      succeeded = true
     } catch {
-      setSent(null)
-      setSubmitError(t('carrier.submitFailed'))
+      if (!succeeded) {
+        setSubmitError(t('carrier.submitFailed'))
+      }
     } finally {
+      if (!succeeded) {
+        submittingRef.current = false
+      }
       setSubmitting(false)
     }
   }
