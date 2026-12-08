@@ -1,7 +1,8 @@
 import { t } from '@/lib/i18n'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
 
+import { gccCountries, normalizeGccPhone } from '@/components/auth/auth-role'
 import { LanguageSettings } from '@/components/shared/LanguageSettings'
 import { StatusBadge } from '@/components/shared/StatusBadge'
 import { Button } from '@/components/ui/Button'
@@ -14,6 +15,7 @@ import {
   type LocalCustomerProfile,
   type ProfileErrors,
 } from '@/lib/preview-profile'
+import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { useAuth } from '@/providers/auth-provider'
 import { colors } from '@/theme/colors'
 import { spacing } from '@/theme/spacing'
@@ -34,6 +36,13 @@ function initials(fullName: string): string {
   return first.slice(0, 1).toUpperCase()
 }
 
+/** Same rule as registration: Saudi Arabia unless the number already has a GCC dial prefix. */
+function dialForPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, '')
+  const match = gccCountries.find((country) => digits.startsWith(country.dial))
+  return match?.dial ?? gccCountries[0].dial
+}
+
 export function CustomerProfile() {
   const { profile, session, signOut } = useAuth()
   const profileId = profile?.id ?? ''
@@ -48,6 +57,11 @@ export function CustomerProfile() {
   const [draft, setDraft] = useState<LocalCustomerProfile>(emptyProfile)
   const [errors, setErrors] = useState<ProfileErrors>({})
   const [notice, setNotice] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const savingRef = useRef(false)
+  const activeProfileId = useRef(profileId)
+  activeProfileId.current = profileId
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [currentPassword, setCurrentPassword] = useState('')
   const [nextPassword, setNextPassword] = useState('')
@@ -64,6 +78,9 @@ export function CustomerProfile() {
     setDraft(emptyProfile)
     setErrors({})
     setNotice(null)
+    setSaveError(null)
+    setSaving(false)
+    savingRef.current = false
     setPasswordOpen(false)
     setConfirmSignOut(false)
     setPasswordNotice(null)
@@ -94,27 +111,86 @@ export function CustomerProfile() {
     setDraft(view)
     setErrors({})
     setNotice(null)
+    setSaveError(null)
     setEditing(true)
   }
 
   function cancelEdit() {
+    if (savingRef.current) {
+      return
+    }
     setDraft(view)
     setErrors({})
+    setSaveError(null)
     setEditing(false)
   }
 
-  function saveEdit() {
+  async function saveEdit() {
+    if (savingRef.current) {
+      return
+    }
     const nextErrors = validateProfile(draft)
     setErrors(nextErrors)
+    setSaveError(null)
     if (Object.keys(nextErrors).length > 0 || !profileId) {
       setNotice(null)
       return
     }
-    const stored = saveLocalCustomerProfile(profileId, draft)
-    setView(stored)
-    setDraft(stored)
-    setEditing(false)
-    setNotice(t('customer.profileSaved'))
+    const phone = normalizeGccPhone(draft.phone, dialForPhone(draft.phone))
+    if (!phone) {
+      setErrors({ phone: t('customer.profilePhoneFormat') })
+      setNotice(null)
+      return
+    }
+    const next: LocalCustomerProfile = {
+      fullName: draft.fullName.trim(),
+      email: draft.email.trim(),
+      phone,
+    }
+    if (!isSupabaseConfigured) {
+      const stored = saveLocalCustomerProfile(profileId, next)
+      setView(stored)
+      setDraft(stored)
+      setEditing(false)
+      setNotice(t('customer.profileSaved'))
+      return
+    }
+    if (!supabase) {
+      setNotice(null)
+      setSaveError(t('customer.profileSaveFailed'))
+      return
+    }
+    const targetId = profileId
+    savingRef.current = true
+    setSaving(true)
+    setNotice(null)
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ full_name: next.fullName, phone: next.phone })
+        .eq('id', targetId)
+      if (activeProfileId.current !== targetId) {
+        return
+      }
+      if (error) {
+        setSaveError(t('customer.profileSaveFailed'))
+        return
+      }
+      setView(next)
+      setDraft(next)
+      setEditing(false)
+      setNotice(t('customer.profileSaved'))
+    } catch {
+      if (activeProfileId.current !== targetId) {
+        return
+      }
+      setSaveError(t('customer.profileSaveFailed'))
+    } finally {
+      savingRef.current = false
+      if (activeProfileId.current === targetId) {
+        setSaving(false)
+      }
+    }
   }
 
   function closePassword() {
@@ -201,8 +277,17 @@ export function CustomerProfile() {
                 appearance="brand"
               />
               {errors.phone ? <Text style={text.error}>{errors.phone}</Text> : null}
-              <Button label={t('customer.profileSave')} variant="brand" onPress={saveEdit} />
-              <Button label={t('customer.profileCancel')} variant="secondary" onPress={cancelEdit} />
+              {saveError ? <Text style={text.error}>{saveError}</Text> : null}
+              {saving ? <ActivityIndicator color={colors.petrol} /> : null}
+              <Button
+                label={saving ? t('customer.profileSaving') : t('customer.profileSave')}
+                variant="brand"
+                onPress={() => {
+                  void saveEdit()
+                }}
+                disabled={saving}
+              />
+              <Button label={t('customer.profileCancel')} variant="secondary" onPress={cancelEdit} disabled={saving} />
             </>
           ) : (
             <>
