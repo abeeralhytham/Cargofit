@@ -68,6 +68,8 @@ export const ar = {
     invalidDemoCredentials: 'بيانات الدخول التجريبية غير صحيحة. تحقق من البريد وكلمة المرور.',
     invalidCredentials: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
     demoRoleMismatch: 'هذه البيانات تخص نوع حساب آخر. ارجع واختر النوع المناسب.',
+    signedInAsCarrier: 'هذا الحساب مسجّل كناقل، تم تحويلك إلى صفحة الناقل.',
+    signedInAsCustomer: 'هذا الحساب مسجّل كعميل، تم تحويلك إلى صفحة العميل.',
     accountSuspendedTitle: 'الحساب موقوف',
     accountSuspendedMessage:
       'هذا الحساب موقوف ولا يمكنه استخدام Cargofit. تواصل مع الدعم إذا ظننت أن ذلك خطأ.',

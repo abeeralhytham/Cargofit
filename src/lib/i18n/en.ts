@@ -68,6 +68,8 @@ export const en = {
     invalidDemoCredentials: 'Those demo credentials are not recognized. Check the email and password.',
     invalidCredentials: 'The email or password is wrong.',
     demoRoleMismatch: 'Those credentials belong to a different account type. Go back and choose the matching role.',
+    signedInAsCarrier: 'This account is registered as a carrier. You were redirected to the carrier page.',
+    signedInAsCustomer: 'This account is registered as a customer. You were redirected to the customer page.',
     accountSuspendedTitle: 'Account suspended',
     accountSuspendedMessage:
       'This account has been suspended and cannot access Cargofit. Contact support if you think this is a mistake.',

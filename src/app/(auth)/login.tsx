@@ -1,8 +1,8 @@
 import { t } from '@/lib/i18n'
 import { Image } from 'expo-image'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useEffect, useState } from 'react'
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { AuthBackdrop } from '../../components/auth/AuthBackdrop'
@@ -23,9 +23,27 @@ import { spacing } from '@/theme/spacing'
  * Forgot password stays on this screen until that step. Sign up stays in register.tsx.
  */
 export default function LoginScreen() {
-  const { authMessage, enterLocalSession } = useAuth()
+  const { authMessage, enterLocalSession, profile } = useAuth()
   const params = useLocalSearchParams<{ role?: string | string[] }>()
   const role = readAuthRole(params.role)
+  const profileRef = useRef(profile)
+  profileRef.current = profile
+  const pendingRoleNotice = useRef(false)
+
+  useEffect(() => {
+    if (!pendingRoleNotice.current) {
+      return
+    }
+    const actual = profile?.role
+    if (actual !== 'customer' && actual !== 'carrier') {
+      return
+    }
+    pendingRoleNotice.current = false
+    if (role && actual !== role) {
+      Alert.alert(actual === 'carrier' ? t('auth.signedInAsCarrier') : t('auth.signedInAsCustomer'))
+    }
+  }, [profile, role])
+
   useDashboardRedirect()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -107,6 +125,15 @@ export default function LoginScreen() {
         console.error(error)
         const raw = error.message.trim()
         setFormError(raw === 'Invalid login credentials' ? t('auth.invalidCredentials') : t('common.actionFailed'))
+        return
+      }
+      pendingRoleNotice.current = true
+      const actual = profileRef.current?.role
+      if (actual === 'customer' || actual === 'carrier') {
+        pendingRoleNotice.current = false
+        if (actual !== role) {
+          Alert.alert(actual === 'carrier' ? t('auth.signedInAsCarrier') : t('auth.signedInAsCustomer'))
+        }
       }
     } finally {
       setSubmitting(false)
